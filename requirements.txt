@@ -5,5 +5,7 @@ itsdangerous
 pandas
 openpyxl
 pypdf
+reportlab
+pillow
 # Veu local (recomanat):
 # faster-whisper
