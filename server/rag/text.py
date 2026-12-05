@@ -28,7 +28,7 @@ SINONIMS = {
     "ventilador": "ventilador", "extractor": "extractor", "timbre": "timbre", "porter": "portero", "antena": "antena",
     "carregador": "cargador", "cotxe": "vehiculo", "recarrega": "recarga",
 }
-STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros"}
+STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}
 
 def normalitza(s: str) -> str:
     """Text indexable: minúscules, sense accents, decimals '2,5'->'2p5', lletra/número separats."""
@@ -48,10 +48,10 @@ def termes_consulta(q: str):
         if t in STOP or (len(t) == 1 and not t.isdigit()):
             continue
         alt = {t}
-        if t in SINONIMS:
-            alt.update(SINONIMS[t].split())          # alternatives (OR)
         if t.endswith('s') and len(t) > 3:
-            alt.add(t[:-1])
+            alt.add(t[:-1])                           # plural -> singular (magnetotermics -> magnetotermic)
+        for x in list(alt):
+            if x in SINONIMS: alt.update(SINONIMS[x].split())   # alternatives (OR)
         grups.append(sorted(alt))
     return grups
 

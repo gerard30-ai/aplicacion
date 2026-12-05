@@ -139,6 +139,19 @@ def regles(ordre):
 # ------------------------------------------------------------------ CERCADOR
 SIST_TRIA = "Tria l'article del catàleg que correspon millor a la petició. Retorna NOMÉS JSON {\"index\": número} (0 si cap encaixa, començant per 1)."
 
+MARQUES_NOMS = {'efapel', 'chint', 'unex', 'hager', 'schneider', 'simon', 'legrand', 'abb', 'niessen', 'jung', 'siemens', 'saltoki',
+                'kosner', 'daikin', 'mitsubishi', 'fujitsu', 'baxi', 'saunier', 'junkers', 'vaillant', 'ariston', 'roca', 'grohe', 'ducasa', 'irsap'}
+GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric', 'electrico', 'pressupost', 'presupuesto', 'ppto', 'feina', 'trabajo', 'instalacio', 'instalacion'}
+
+def _encaixa(q, c):
+    """L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
+    Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
+    desc = set(normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or '')).split())
+    for g in termes_consulta(q):
+        if any(x in MARQUES_NOMS or x.isdigit() or x in GENERIC or re.fullmatch(r'\d+p\d+|\d+[a-z]+', x) for x in g): continue
+        return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)
+    return True
+
 def cerca(entrada, ex: Execucio):
     accions = copy.deepcopy(entrada['accions'])
     for a in accions:
@@ -146,7 +159,7 @@ def cerca(entrada, ex: Execucio):
         a['cerca'] = re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip()   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
-        cands = propies + cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques)
+        cands = propies + [c for c in cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if len(cands) > 1 and entrada.get('via') == 'model':
