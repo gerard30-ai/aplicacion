@@ -9,7 +9,7 @@ async function carregaU() {
   const us = await api('/api/admin/usuaris');
   tu.innerHTML = us.map(u => `<tr><td><b>${esc(u.empresa || u.nom || '—')}</b><div class="mut pet">${esc(u.email)}</div></td><td><span class="xip">${u.rol}</span></td>
    <td>${u.configurat ? '<span class="xip fet">sí</span>' : '<span class="xip">pendent</span>'}</td><td>${u.pressupostos}</td><td>${u.execucions}</td><td class="pet mut">${esc(u.ultim_acces || 'mai')}</td>
-   <td style="white-space:nowrap"><button class="btn sec pet" onclick="resta(${u.id},'${esc(u.email)}')">Nova contrasenya</button> <button class="btn sec pet" onclick="actiu(${u.id},${u.actiu ? 0 : 1})">${u.actiu ? 'Desactivar' : 'Activar'}</button></td></tr>`).join('');
+   <td style="white-space:nowrap"><button class="btn sec pet" onclick="veuCfg(${u.id},'${esc(u.empresa || u.email)}')">Configuració</button> <button class="btn sec pet" onclick="resta(${u.id},'${esc(u.email)}')">Nova contrasenya</button> <button class="btn sec pet" onclick="actiu(${u.id},${u.actiu ? 0 : 1})">${u.actiu ? 'Desactivar' : 'Activar'}</button></td></tr>`).join('');
   filtreU.innerHTML = '<option value="">Tots els clients</option>' + us.map(u => `<option value="${u.id}">${esc(u.empresa || u.email)}</option>`).join('');
 }
 function mostraCred(email, pw) { cred.innerHTML = `<div class="card apareix" style="margin-top:16px;border-color:var(--ok)"><b>Credencials creades</b> (copia-les ara, no es tornaran a mostrar)<pre>Adreça: ${location.origin}/login\nCorreu: ${esc(email)}\nContrasenya: ${esc(pw)}</pre><button class="btn sec pet" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent);toast('Copiat')">Copiar</button></div>`; }
@@ -61,3 +61,22 @@ async function carregaS() { const d = await api('/api/admin/agents'), f = await 
    <h3 style="margin-top:20px">Veu (Whisper local)</h3><p>${d.veu ? '<span class="xip fet">instal·lada</span>' : '<span class="xip">no instal·lada</span> <span class="mut pet">pip install faster-whisper</span>'}</p>
    <h3 style="margin-top:20px">Catàlegs (RAG propi)</h3><table>${f.map(x => `<tr><td>${esc(x.nom)}</td><td>${x.n.toLocaleString('ca-ES')} articles</td><td class="mut pet">${esc(x.actualitzat)}</td></tr>`).join('')}</table>`; }
 carregaU();
+
+// ---- configuració d'un client ----
+let cfgU = null;
+async function veuCfg(id, nom) { cfgU = id; cfgTitol.textContent = 'Configuració · ' + nom;
+  cfgTxt.value = JSON.stringify(await api(`/api/admin/usuaris/${id}/configuracio`), null, 2);
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('act', s.id === 's-cfg')); }
+async function desaCfg() { try { await api(`/api/admin/usuaris/${cfgU}/configuracio`, {method: 'PUT', body: JSON.parse(cfgTxt.value)}); toast('Desat'); } catch (x) { toast(x.message); } }
+// ---- proveïdors nous ----
+fTarifa.onchange = async () => { const fd = new FormData(); fd.append('fitxer', fTarifa.files[0]);
+  const r = await fetch('/api/admin/fonts/puja', {method: 'POST', body: fd}); const d = await r.json(); if (!r.ok) { toast(d.detail); return; }
+  const op = '<option value="">—</option>' + d.columnes.map(c => `<option>${esc(c)}</option>`).join('');
+  const camp = (k, t) => `<div><label>${t}</label><select data-k="${k}">${op}</select></div>`;
+  mapa.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px;margin-top:10px"><div><label>Nom del proveïdor</label><input id="fNom" value="${esc(d.fitxer.replace(/\.[^.]+$/, ''))}"></div>
+   <div><label>Prioritat (1 normal, 3 preferent)</label><input id="fPrio" type="number" value="1"></div><div></div>
+   ${camp('descripcio', 'Descripció *')}${camp('pvp', 'Preu (PVP) *')}${camp('ref', 'Referència')}${camp('codi', 'Codi')}${camp('categoria', 'Família / categoria')}${camp('unitat', 'Unitat')}</div>
+   <pre>${esc(JSON.stringify(d.mostra.slice(0, 3), null, 1))}</pre><button class="btn" id="fOk">Afegir al cercador</button>`;
+  fOk.onclick = async () => { const col = {}; mapa.querySelectorAll('select').forEach(s => col[s.dataset.k] = s.value);
+    try { const x = await api('/api/admin/fonts/afegeix', {method: 'POST', body: {fitxer: d.fitxer, nom: fNom.value, prioritat: fPrio.value, columnes: col}});
+      toast(x.missatge, 5000); setTimeout(carregaS, 6000); } catch (e) { toast(e.message); } }; };

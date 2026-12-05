@@ -1,5 +1,5 @@
 """Servidor de l'app de pressupostos per veu.  Arrencar:  uvicorn server.main:app --host 0.0.0.0 --port 8000"""
-import asyncio, json, os, queue, smtplib, threading
+import asyncio, json, os, queue, re, smtplib, threading
 from email.message import EmailMessage
 from fastapi import FastAPI, Request, HTTPException, Depends, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse
@@ -8,6 +8,8 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature
 from . import db, config, veu
 from .agents import runner, flux, llm
 from .pressupost import model as M
+from .pressupost import estil as estil_mod
+from .pressupost import partides as PP
 
 WEB = os.path.join(config.ARREL, 'web')
 app = FastAPI(title='Pressupostos per veu')
@@ -57,7 +59,13 @@ def login_pg(req: Request):
 def app_pg(req: Request):
     u = usuari_actual(req)
     if not u: return RedirectResponse('/login')
+    if not u['configurat']: return RedirectResponse('/configuracio')
     return pagina('app.html')
+@app.get('/configuracio')
+def config_pg(req: Request):
+    if not usuari_actual(req): return RedirectResponse('/login')
+    return pagina('configuracio.html')
+
 @app.get('/admin')
 def admin_pg(req: Request):
     u = usuari_actual(req)
@@ -131,12 +139,86 @@ def api_config(u=Depends(cal_usuari)): return config_usuari(u['id'])
 
 @app.put('/api/configuracio')
 async def api_config_desa(req: Request, u=Depends(cal_usuari)):
-    vell = config_usuari(u['id']); d = {**vell, **(await req.json())}
-    if u['rol'] != 'admin':   # la plantilla PDF pròpia (codi) només la pot assignar l'administrador
-        d.setdefault('empresa', {})['plantilla_pdf'] = (vell.get('empresa') or {}).get('plantilla_pdf')
-    db.q("INSERT INTO configuracions(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades, actualitzat=datetime('now')",
-         (u['id'], json.dumps(d, ensure_ascii=False)))
+    vell = config_usuari(u['id']); nou = await req.json(); d = {**vell, **nou}
+    d['empresa'] = {**(vell.get('empresa') or {}), **(nou.get('empresa') or {})}
+    if u['rol'] != 'admin':   # la plantilla PDF pròpia (codi) i el logo (camí) els posa el servidor/admin
+        d['empresa']['plantilla_pdf'] = (vell.get('empresa') or {}).get('plantilla_pdf')
+        d['empresa']['logo'] = (vell.get('empresa') or {}).get('logo')
+    desa_config(u['id'], d)
     return d
+
+def desa_config(uid, d):
+    db.q("INSERT INTO configuracions(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades, actualitzat=datetime('now')",
+         (uid, json.dumps(d, ensure_ascii=False)))
+
+def carpeta_usuari(uid, sub):
+    p = os.path.join(config.DADES, 'usuaris', str(uid), sub); os.makedirs(p, exist_ok=True); return p
+
+EXT_OK = ('.pdf', '.xlsx', '.xls', '.csv', '.txt', '.png', '.jpg', '.jpeg')
+
+@app.post('/api/configuracio/fitxers')
+async def api_config_fitxers(tipus: str, fitxers: list[UploadFile] = File(...), u=Depends(cal_usuari)):
+    """tipus = 'logo' | 'exemple'. Els fitxers es queden a dades/usuaris/<id>/ (mai al repositori)."""
+    cfg = config_usuari(u['id']); desats = []
+    dirp = carpeta_usuari(u['id'], 'logo' if tipus == 'logo' else 'exemples')
+    for f in fitxers[:30]:
+        nom = os.path.basename(f.filename or 'fitxer').replace('..', '')
+        if not nom.lower().endswith(EXT_OK): raise HTTPException(400, f'Format no admès: {nom}')
+        dades = await f.read()
+        if len(dades) > 20 * 1024 * 1024: raise HTTPException(413, f'{nom} és massa gran')
+        path = os.path.join(dirp, nom); open(path, 'wb').write(dades); desats.append(path)
+    if tipus == 'logo':
+        cfg.setdefault('empresa', {})['logo'] = desats[-1]; desa_config(u['id'], cfg); return {'logo': os.path.basename(desats[-1])}
+    tots = [os.path.join(dirp, x) for x in sorted(os.listdir(dirp))]
+    estil = await asyncio.to_thread(estil_mod.analitza, tots, llm if llm.estat().get('ok') else None)
+    cfg['estil'] = estil
+    for k in ('preu_oficial', 'preu_ajudant', 'idioma', 'ultim_numero'):
+        if estil.get(k) and not cfg.get(k): cfg[k] = estil[k]
+    if estil.get('condicions') and not cfg.get('condicions'): cfg['condicions'] = estil['condicions']
+    if estil.get('nif') and not (cfg.get('empresa') or {}).get('nif'): cfg.setdefault('empresa', {})['nif'] = estil['nif']
+    desa_config(u['id'], cfg)
+    return {'estil': estil, 'config': cfg}
+
+@app.post('/api/configuracio/acaba')
+def api_config_acaba(u=Depends(cal_usuari)):
+    db.q("UPDATE usuaris SET configurat=1 WHERE id=?", (u['id'],)); return {'ok': True}
+
+@app.get('/api/informes')
+def api_informes(u=Depends(cal_usuari)):
+    per_client = db.q("""SELECT COALESCE(NULLIF(client,''), 'Sense client') AS client, COUNT(*) AS n, ROUND(SUM(total),2) AS total,
+        SUM(estat='acceptat') AS acceptats, ROUND(SUM(CASE WHEN estat='acceptat' THEN total ELSE 0 END),2) AS total_acceptat,
+        MAX(actualitzat) AS ultim FROM pressupostos WHERE usuari_id=? GROUP BY 1 ORDER BY total DESC""", (u['id'],))
+    per_estat = db.q("SELECT estat, COUNT(*) AS n, ROUND(SUM(total),2) AS total FROM pressupostos WHERE usuari_id=? GROUP BY estat", (u['id'],))
+    per_mes = db.q("""SELECT substr(creat,1,7) AS mes, COUNT(*) AS n, ROUND(SUM(total),2) AS total, SUM(estat='acceptat') AS acceptats
+        FROM pressupostos WHERE usuari_id=? GROUP BY 1 ORDER BY 1 DESC LIMIT 12""", (u['id'],))
+    return {'per_client': per_client, 'per_estat': per_estat, 'per_mes': per_mes}
+
+# ---------- API: partides pròpies ----------
+def _partida_dades(d):
+    comps = [{'art': str(c.get('art', ''))[:200], 'q': float(c.get('q') or 1), 'p': float(c.get('p') or 0), 'ref': str(c.get('ref') or '')}
+             for c in (d.get('components') or []) if c.get('art')]
+    if not (d.get('nom') or '').strip(): raise HTTPException(400, 'Cal un nom per a la partida')
+    return (d['nom'].strip().upper(), d.get('unitat') or 'ud', json.dumps(comps, ensure_ascii=False),
+            float(d.get('hores_oficial') or 0), float(d.get('hores_ajudant') or 0), d.get('notes') or '')
+
+@app.get('/api/partides')
+def api_partides(u=Depends(cal_usuari)): return PP.llista(u['id'], config_usuari(u['id']))
+
+@app.post('/api/partides')
+async def api_partida_nova(req: Request, u=Depends(cal_usuari)):
+    v = _partida_dades(await req.json())
+    pid = db.q("INSERT INTO partides(usuari_id, nom, unitat, components, hores_oficial, hores_ajudant, notes) VALUES (?,?,?,?,?,?,?)", (u['id'], *v))
+    return {'id': pid}
+
+@app.put('/api/partides/{pid}')
+async def api_partida_desa(pid: int, req: Request, u=Depends(cal_usuari)):
+    v = _partida_dades(await req.json())
+    db.q("UPDATE partides SET nom=?, unitat=?, components=?, hores_oficial=?, hores_ajudant=?, notes=?, actualitzat=datetime('now') WHERE id=? AND usuari_id=?", (*v, pid, u['id']))
+    return {'ok': True}
+
+@app.delete('/api/partides/{pid}')
+def api_partida_esborra(pid: int, u=Depends(cal_usuari)):
+    db.q("DELETE FROM partides WHERE id=? AND usuari_id=?", (pid, u['id'])); return {'ok': True}
 
 # ---------- API: pressupostos ----------
 def _pres(uid, pid):
@@ -184,7 +266,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
     if not ordre: raise HTTPException(400, 'Ordre buida')
     cfg = config_usuari(u['id']); qq = queue.Queue()
     def corre():
-        try: qq.put({'tipus': 'fi', **flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put)})
+        try: qq.put({'tipus': 'fi', **flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg)})
         except Exception as e: qq.put({'tipus': 'fi', 'error': str(e)})
     threading.Thread(target=corre, daemon=True).start()
     async def gen():
@@ -233,6 +315,39 @@ async def adm_config_desa(uid: int, req: Request, a=Depends(cal_admin)):
     db.q("INSERT INTO configuracions(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades, actualitzat=datetime('now')",
          (uid, json.dumps(d, ensure_ascii=False)))
     return d
+
+@app.post('/api/admin/fonts/puja')
+async def adm_font_puja(fitxer: UploadFile = File(...), a=Depends(cal_admin)):
+    """Pas 1 per afegir un proveïdor: puja la tarifa (CSV/XLSX) i retorna les columnes per triar-les."""
+    import pandas as pd
+    nom = os.path.basename(fitxer.filename or 'tarifa').replace('..', '')
+    if not nom.lower().endswith(('.csv', '.xlsx', '.xls')): raise HTTPException(400, 'Cal un CSV o un Excel')
+    dirp = os.path.join(config.DADES, 'fonts'); path = os.path.join(dirp, nom)
+    open(path, 'wb').write(await fitxer.read())
+    df = pd.read_csv(path, dtype=str, nrows=5, sep=None, engine='python') if nom.lower().endswith('.csv') else pd.read_excel(path, dtype=str, nrows=5)
+    return {'fitxer': nom, 'columnes': list(df.columns), 'mostra': df.fillna('').to_dict('records')}
+
+def _separador(path):
+    l = open(path, encoding='utf-8', errors='ignore').readline()
+    return max((';', ',', '\t', '|'), key=l.count)
+
+@app.post('/api/admin/fonts/afegeix')
+async def adm_font_afegeix(req: Request, a=Depends(cal_admin)):
+    """Pas 2: guarda la font a fonts.json i reindexa el catàleg (en segon pla)."""
+    from .rag import index as rindex
+    d = await req.json(); col = {k: v for k, v in (d.get('columnes') or {}).items() if v}
+    if not d.get('fitxer') or not col.get('descripcio') or not col.get('pvp'): raise HTTPException(400, 'Cal el fitxer i les columnes de descripció i preu')
+    pc = os.path.join(rindex.FONTS, 'fonts.json')
+    conf = json.load(open(pc, encoding='utf-8')) if os.path.exists(pc) else {'fonts': []}
+    fid = re.sub(r'[^a-z0-9_]', '_', (d.get('id') or d['fitxer'].rsplit('.', 1)[0]).lower())
+    conf['fonts'] = [f for f in conf['fonts'] if f['id'] != fid] + [{'id': fid, 'nom': d.get('nom') or fid, 'fitxer': d['fitxer'],
+                                                                     'prioritat': int(d.get('prioritat') or 1), 'columnes': col,
+                                                                     **({'separador': _separador(os.path.join(rindex.FONTS, d['fitxer']))} if d['fitxer'].lower().endswith('.csv') else {})}]
+    json.dump(conf, open(pc, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    def reindexa():
+        rindex.construeix(); flux.reinicia_cercador()
+    threading.Thread(target=reindexa, daemon=True).start()
+    return {'ok': True, 'id': fid, 'missatge': 'Reindexant el catàleg (uns segons)'}
 
 @app.get('/api/admin/contactes')
 def adm_contactes(a=Depends(cal_admin)): return db.q("SELECT * FROM contactes ORDER BY creat DESC LIMIT 200")

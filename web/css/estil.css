@@ -8,7 +8,7 @@ nav.top .wrap{display:flex;align-items:center;justify-content:space-between;heig
 .marca{display:flex;align-items:center;gap:10px;font-weight:650;text-decoration:none}
 .marca i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#93c5fd,var(--acc) 55%,var(--acc2));box-shadow:0 0 18px #2563eb55}
 nav.top .enll{display:flex;gap:22px;align-items:center}nav.top .enll a{text-decoration:none;color:var(--mut);font-size:15px}nav.top .enll a:hover{color:var(--fg)}
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--fg);background:var(--fg);color:#fff;padding:10px 18px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer;text-decoration:none;transition:.2s}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--fg);background:var(--fg);color:#fff;padding:10px 18px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer;text-decoration:none;transition:.2s}
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px #0001}.btn.sec{background:transparent;color:var(--fg);border-color:var(--line)}.btn.pet{padding:6px 12px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px}

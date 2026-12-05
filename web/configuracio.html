@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuració · Pressupost per veu</title>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+body{min-height:100vh}.cont{max-width:760px;margin:0 auto;padding:40px 24px 80px}
+.progres{display:flex;gap:6px;margin:22px 0 30px}.progres span{flex:1;height:4px;border-radius:4px;background:var(--line);transition:.4s}.progres span.fet{background:var(--fg)}
+.pas{display:none}.pas.act{display:block;animation:ap .5s forwards}
+.xips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.xips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+.xips button.on{background:var(--fg);color:#fff;border-color:var(--fg)}.peu{display:flex;justify-content:space-between;margin-top:30px}
+.zona{border:2px dashed var(--line);border-radius:var(--r);padding:34px;text-align:center;cursor:pointer;transition:.2s;background:#fff}.zona:hover,.zona.sobre{border-color:var(--acc);background:#eff6ff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+</style></head><body>
+<nav class="top"><div class="wrap"><a class="marca" href="/app"><i></i><span data-marca></span></a><div class="enll"><a href="#" onclick="surt()" class="pet">Sortir</a></div></div></nav>
+<div class="cont">
+ <div style="display:flex;align-items:center;gap:18px"><div class="bola pensa" style="--mida:64px;margin:0"><div class="aura"></div><div class="nucli"></div></div>
+  <div><h1 style="font-size:30px;margin:0">Configurem el teu espai</h1><p class="mut" style="margin:4px 0 0">Unes quantes preguntes perquè els agents treballin com tu. Ho pots canviar quan vulguis.</p></div></div>
+ <div class="progres" id="progres"></div>
+
+ <section class="pas" data-t="La teva empresa"><h2>La teva empresa</h2><p class="mut">Surt a la capçalera dels pressupostos.</p>
+  <div class="g2"><div><label>Nom o raó social</label><input id="e_nom"></div><div><label>NIF</label><input id="e_nif"></div>
+  <div><label>Adreça i població</label><input id="e_adreca"></div><div><label>Telèfon</label><input id="e_telefon"></div>
+  <div><label>Correu</label><input id="e_email" type="email"></div><div><label>Logo</label><input id="e_logo" type="file" accept="image/*" style="padding:8px"></div></div></section>
+
+ <section class="pas" data-t="Proveïdors"><h2>Proveïdors principals</h2><p class="mut">On compres el material. Els agents buscaran primer als seus catàlegs.</p>
+  <div class="xips" data-camp="proveidors"></div><input id="altres_prov" placeholder="Altres (separats per comes)" style="margin-top:12px">
+  <h3 style="margin-top:26px">Marques preferides</h3><p class="mut pet">Si no dius cap marca a l'ordre, faran servir aquestes.</p><div class="xips" data-camp="marques"></div>
+  <input id="altres_marq" placeholder="Altres marques (separades per comes)" style="margin-top:12px"></section>
+
+ <section class="pas" data-t="Tipus d'obra"><h2>Quin tipus de feines fas?</h2><p class="mut">Ajuda els agents a entendre les ordres i a proposar les partides adequades.</p>
+  <div class="xips" data-camp="tipus_obra"></div><input id="altres_obra" placeholder="Altres (separats per comes)" style="margin-top:12px"></section>
+
+ <section class="pas" data-t="Preus i condicions"><h2>Preus i condicions</h2>
+  <div class="g2"><div><label>Preu hora oficial (€)</label><input id="c_oficial" type="number" step="0.01" value="40"></div><div><label>Preu hora ajudant (€)</label><input id="c_ajudant" type="number" step="0.01" value="30"></div>
+  <div><label>Comissió sobre subcontractes (%)</label><input id="c_sub" type="number" step="1" value="15"></div><div><label>Idioma per defecte</label><select id="c_idioma"><option value="ca">Català</option><option value="es">Castellà</option></select></div>
+  <div><label>Número de l'últim pressupost que has fet</label><input id="c_num" type="number" value="0"></div></div>
+  <label>Condicions (una per línia)</label><textarea id="c_cond" rows="5">VALIDESA DE LA OFERTA 60 DIES
+
+35% A LA FIRMA DEL PRESSUPOST.
+35% A L'INICI DELS TREBALLS.
+30% AL FINALITZAR ELS TREBALLS.</textarea>
+  <label>Altres indicacions per als agents (opcional)</label><textarea id="c_notes" rows="3" placeholder="Mai apliquis descomptes. Els quadres sempre de superfície. Tub rígid a les escomeses..."></textarea></section>
+
+ <section class="pas" data-t="Exemples"><h2>Els teus pressupostos i factures</h2><p class="mut">Puja'n alguns d'exemple (PDF o Excel). Els analitzo per copiar les partides, les condicions i el format. Es queden al teu servidor.</p>
+  <div class="zona" id="zona"><b>Arrossega aquí els fitxers</b><br><span class="mut pet">o clica per triar-los</span><input type="file" id="fx" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" hidden></div>
+  <div id="resEstil" style="margin-top:16px"></div></section>
+
+ <section class="pas" data-t="Llest"><div style="text-align:center;padding:30px 0"><div class="bola escolta" style="--mida:140px"><div class="aura"></div><div class="nucli"></div></div>
+  <h2 style="margin-top:20px">Tot a punt</h2><p class="mut">Ja pots fer el primer pressupost parlant.</p><button class="btn" onclick="acaba()">Començar</button></div></section>
+
+ <div class="peu"><button class="btn sec" id="enrere">Enrere</button><button class="btn" id="seguent">Següent</button></div>
+</div>
+<script src="/static/js/comu.js"></script><script src="/static/js/configuracio.js"></script></body></html>

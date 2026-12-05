@@ -18,7 +18,7 @@ def num(v):
 def llegeix(f):
     p = os.path.join(FONTS, f['fitxer'])
     if p.endswith('.csv'):
-        return pd.read_csv(p, dtype=str, keep_default_na=False)
+        return pd.read_csv(p, dtype=str, keep_default_na=False, sep=f.get('separador', ','))
     return pd.read_excel(p, sheet_name=f.get('full', 0), dtype=str).fillna('')
 
 def construeix(db_path=DB):

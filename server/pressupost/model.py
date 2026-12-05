@@ -13,7 +13,7 @@ def nou(num, config=None):
     cfg = config or {}
     return {'num': str(num), 'idioma': cfg.get('idioma', 'ca'), 'data': datetime.date.today().strftime('%d/%m/%Y'),
             'client': ['', '', '', ''], 'telefons': '', 'nif': '', 'titol': '', 'obra': '',
-            'capitols': [], 'ma_obra': {}, 'comissio_company': 0, 'condicions': None,
+            'capitols': [], 'ma_obra': {}, 'comissio_company': 0, 'condicions': cfg.get('condicions') or None,
             'tarifes': {'oficial': cfg.get('preu_oficial', OFICIAL), 'ajudant': cfg.get('preu_ajudant', AJUDANT),
                         'parella': cfg.get('preu_parella', PARELLA), 'subcontracta': cfg.get('comissio_subcontracta', SUBCONTRACTA)}}
 
@@ -81,7 +81,7 @@ def versio_intern(d):
             l['p'] = preu_linia(l, t)
             if l.get('sub') is not None: l['art'] += f" (SUBCONTRACTA {l['sub']:.2f} € + {round((t.get('subcontracta', 1.15) - 1) * 100)} %)"
             if l.get('intern'): l['art'] += ' [NO SURT AL CLIENT]'
-            if l.get('font'): l['desc'] = f"Font: {l['font']}{' · ref. ' + l['ref'] if l.get('ref') else ''}"
+            if l.get('font'): l['desc'] = f"Font: {l['font']}{' · ref. ' + l['ref'] if l.get('ref') else ''}" + (f" · {l['desc_intern']}" if l.get('desc_intern') else '')
     mo = d.get('ma_obra') or {}
     if (mo.get('preu_tancat') or any(mo.get(k) for k in ('oficial', 'ajudant', 'parella'))):
         cap = _cap_mo(D['capitols'], mo.get('capitol'), lang)

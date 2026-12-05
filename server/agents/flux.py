@@ -8,10 +8,15 @@ from ..rag.search import Cercador
 from ..rag.text import normalitza
 from ..pressupost import model as M
 from ..pressupost import pdf as PDF
+from ..pressupost import partides as PP
 from .. import db
 from ..config import DADES
 
 _cercador = None
+def reinicia_cercador():
+    global _cercador
+    _cercador = None
+
 def cercador():
     global _cercador
     if _cercador is None: _cercador = Cercador()
@@ -40,11 +45,21 @@ Operacions:
 - partida: crear una partida buida amb "nom".   - comissio: "percentatge" de comissió per a un company (5 = 5 %).
 No inventis preus ni descomptes. Les quantitats en metres van en metres."""
 
+def context_empresa(cfg):
+    if not cfg: return ''
+    parts = []
+    if cfg.get('tipus_obra'): parts.append('Tipus d\'obra habituals: ' + ', '.join(cfg['tipus_obra']))
+    if cfg.get('marques'): parts.append('Marques preferides (fes-les servir a "cerca" si no en diu cap altra): ' + ', '.join(cfg['marques']))
+    if (cfg.get('estil') or {}).get('partides_habituals'): parts.append('Partides habituals: ' + ', '.join(cfg['estil']['partides_habituals'][:10]))
+    if cfg.get('notes_ia'): parts.append('Indicacions de l\'empresa: ' + cfg['notes_ia'])
+    return '\n'.join(parts)
+
 def interpret(entrada, ex: Execucio):
     ordre, estat = entrada['ordre'], entrada['estat']
     try:
+        ctx = context_empresa(entrada.get('config'))
         txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n\nORDRE: {ordre}"}],
-                      sistema=SIST, json_mode=ESQUEMA)
+                      sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions")
         return {**entrada, 'accions': d.get('accions', []), 'resposta': d.get('resposta', ''), 'via': 'model'}
@@ -91,8 +106,10 @@ def cerca(entrada, ex: Execucio):
     accions = copy.deepcopy(entrada['accions'])
     for a in accions:
         if a['op'] != 'afegir': continue
-        cands = cercador().cerca(a.get('cerca', ''), n=6)
-        a['candidats'] = [{k: c[k] for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores')} for c in cands]
+        marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
+        propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
+        cands = propies + cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques)
+        a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if len(cands) > 1 and entrada.get('via') == 'model':
             try:
@@ -116,6 +133,9 @@ def calcula(entrada, ex: Execucio):
                           'font': c['font'], 'categoria': c.get('categoria')}
             if c.get('tipus') == 'partida' and c.get('hores'):
                 a['linia']['hores_ofi_u'] = c['hores']
+            if c.get('components') is not None:   # partida pròpia: el detall intern mostra què porta
+                a['linia']['desc_intern'] = ' + '.join(f"{x.get('q', 1):g} {x['art']}" for x in c['components']) + \
+                    f" + {c.get('hores_oficial') or 0:g} h oficial + {c.get('hores_ajudant') or 0:g} h ajudant"
         if a['op'] == 'subcontracta':
             a['linia'] = {'art': (a.get('text') or 'SUBCONTRACTA').upper(), 'q': 1, 'sub': a.get('cost') or 0}
     return entrada
@@ -216,18 +236,18 @@ def maqueta(entrada, ex: Execucio):
     return {**entrada, 'pdfs': pdfs}
 
 # ------------------------------------------------------------------ EXECUCIÓ
-def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None):
+def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None):
     p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
     estat = json.loads(p['dades'])
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
     try:
-        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat})
+        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}})
         x = ex.pas('cercador', cerca, x)
         x = ex.pas('calculista', calcula, x)
         x = ex.pas('redactor', redacta, x)
         ex.emet_client({'tipus': 'estat', 'estat': x['estat'], 'totals': M.totals(x['estat'])})
         x = ex.pas('revisor', revisa, x)
-        x['empresa'] = empresa
+        x['empresa'] = empresa; x.pop('config', None)
         x = ex.pas('maquetador', maqueta, x)
         d = x['estat']; t = x['totals']
         db.q("UPDATE pressupostos SET dades=?, client=?, obra=?, total=?, actualitzat=datetime('now') WHERE id=?",

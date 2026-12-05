@@ -39,4 +39,7 @@ Per copiar exactament el format d'una empresa: carpeta `dades/plantilles/<nom>/g
 ## Estat
 - Fase 1 (feta): cercador, usuaris i credencials, landing/contacte, monitor d'agents, xat escrit amb vista prèvia, gravació de veu.
 - Fase 2 (feta): flux d'agents complet, edició per ordres, vista prèvia en directe, PDF client + detall intern, llista per client.
-- Fase 3: configuració inicial (proveïdors, tipus d'obra, pujar exemples), informes per client.
+- Fase 3 (feta): assistent de configuració inicial a `/configuracio` (empresa i logo, proveïdors, marques preferides, tipus d'obra,
+  preus/hora, comissió de subcontractes, condicions, últim número, exemples de pressupostos i factures que s'analitzen en local),
+  partides pròpies de cada empresa (material + hores, es busquen abans que el catàleg), informes per client i per mes,
+  i a l'admin: configuració de cada client i afegir proveïdors nous (pujar tarifa + triar columnes → reindexa).

@@ -17,7 +17,7 @@ body{height:100vh;display:flex;flex-direction:column}main{flex:1;display:grid;gr
 @media(max-width:1100px){main{grid-template-columns:1fr 1fr}.llista{display:none}}@media(max-width:760px){main{grid-template-columns:1fr}.vista{display:none}}
 </style></head><body>
 <nav class="top"><div class="wrap" style="max-width:none"><a class="marca" href="/app"><i></i><span data-marca></span></a>
- <div class="enll"><div class="pestanyes"><button class="act" data-p="xat">Pressupost</button><button data-p="cataleg">Catàleg</button></div><span id="qui" class="mut pet"></span><a href="#" onclick="surt()" class="pet">Sortir</a></div></div></nav>
+ <div class="enll"><div class="pestanyes"><button class="act" data-p="xat">Pressupost</button><button data-p="cataleg">Catàleg</button><button data-p="partides">Partides</button><button data-p="informes">Informes</button></div><a href="/configuracio" class="pet">Configuració</a><span id="qui" class="mut pet"></span><a href="#" onclick="surt()" class="pet">Sortir</a></div></div></nav>
 <main id="p-xat">
  <aside class="llista"><button class="btn" style="width:100%;justify-content:center" onclick="nouPressupost()">+ Nou pressupost</button><div id="llista"></div></aside>
  <section class="xat">
@@ -35,4 +35,13 @@ body{height:100vh;display:flex;flex-direction:column}main{flex:1;display:grid;gr
  <h2>Catàleg</h2><p class="mut">Cerca en català o castellà: «endoll efapel blanc», «cable 3x2,5», «split kosner 12».</p>
  <input id="cq" placeholder="Què busques?" style="font-size:17px;padding:14px 18px"><p id="cfonts" class="mut pet"></p>
  <div class="card" style="padding:8px 16px;margin-top:12px"><table><thead><tr><th>Article</th><th>Ref.</th><th>Font</th><th style="text-align:right">PVP</th></tr></thead><tbody id="cres"></tbody></table></div></div></main>
+<main id="p-partides" style="display:none;grid-template-columns:1fr;overflow:auto"><div class="wrap" style="padding-top:32px;width:100%">
+ <div style="display:flex;justify-content:space-between;align-items:center"><div><h2 style="margin:0">Les teves partides</h2><p class="mut">Conjunts de material i hores que fas sovint. Els agents les fan servir abans que el catàleg (per exemple, «3 punts de llum complets»).</p></div><button class="btn" onclick="editaPartida()">+ Nova partida</button></div>
+ <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px;margin-top:12px">
+  <div class="card" style="padding:8px 16px"><table><thead><tr><th>Partida</th><th style="text-align:right">Preu</th></tr></thead><tbody id="tPart"></tbody></table></div>
+  <div class="card" id="edPart"><p class="mut">Tria una partida o crea'n una de nova.</p></div></div></div></main>
+<main id="p-informes" style="display:none;grid-template-columns:1fr;overflow:auto"><div class="wrap" style="padding-top:32px;width:100%">
+ <h2>Informes</h2><div id="kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0"></div>
+ <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px"><div class="card" style="padding:8px 16px"><h3 style="margin:12px 0">Per client</h3><table><thead><tr><th>Client</th><th>Pressup.</th><th style="text-align:right">Pressupostat</th><th>Acceptats</th><th style="text-align:right">Acceptat</th></tr></thead><tbody id="iCli"></tbody></table></div>
+ <div class="card" style="padding:8px 16px"><h3 style="margin:12px 0">Per mes</h3><table><thead><tr><th>Mes</th><th>Pressup.</th><th style="text-align:right">Import</th><th>Acceptats</th></tr></thead><tbody id="iMes"></tbody></table></div></div></div></main>
 <script src="/static/js/comu.js"></script><script src="/static/js/app.js"></script></body></html>

@@ -1,6 +1,7 @@
 """Cercador local del catàleg (BM25 sobre SQLite FTS5 + prioritat de font)."""
 import json, os, sqlite3
-from .text import termes_consulta, normalitza
+from .text import termes_consulta, normalitza, MARQUES
+PREFIX = {v: k for k, v in MARQUES.items()}
 from .index import DB
 
 class Cercador:
@@ -16,7 +17,7 @@ class Cercador:
             parts.append('(' + ' OR '.join(alt) + ')')
         return ' AND '.join(parts)
 
-    def cerca(self, q, n=10, font=None, tipus=None, nomes_amb_preu=True):
+    def cerca(self, q, n=10, font=None, tipus=None, nomes_amb_preu=True, prefereix=()):
         grups = termes_consulta(q)
         if not grups: return []
         res = []
@@ -35,10 +36,16 @@ class Cercador:
             punt = -d.pop('score') + 1.5 * self.prio.get(d['font'], 1)
             paraules = [w for w in normalitza(d['descripcio']).split() if w not in ('ml', 'ud', 'm2')][:3]
             if any(w.startswith(t) for t in grups[0] for w in paraules[:2]): punt += 2.5   # l'article ÉS el que es busca
+            if prefereix:
+                txt = ' ' + normalitza(d['descripcio']) + ' '
+                if any(f' {m} ' in txt or (PREFIX.get(m) and txt.startswith(' ' + PREFIX[m] + ' ')) for m in prefereix): punt += 1.5
             d['puntuacio'] = round(punt, 3)
             out.append(d)
         out.sort(key=lambda d: -d['puntuacio'])
         return out[:n]
+
+    def recarrega(self):
+        self.prio = {r['id']: r['prioritat'] for r in self.db.execute("SELECT id, prioritat FROM fonts")}
 
     def fonts(self):
         return [dict(r) for r in self.db.execute("SELECT * FROM fonts ORDER BY prioritat DESC")]

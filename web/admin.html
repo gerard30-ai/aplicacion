@@ -35,6 +35,10 @@ pre{background:#f4f4f5;padding:12px;border-radius:10px;font-size:12px;overflow:a
   <div class="card" style="margin-top:20px"><h3>Logs</h3><div id="logs" class="mut pet">Selecciona una execució.</div></div>
  </section>
  <section class="sec" id="s-contactes"><h2>Missatges de contacte</h2><div class="card" style="padding:8px 16px"><table><thead><tr><th>Data</th><th>Nom</th><th>Empresa</th><th>Correu / Telèfon</th><th>Missatge</th></tr></thead><tbody id="tc"></tbody></table></div></section>
- <section class="sec" id="s-sistema"><h2>Sistema</h2><div id="sis" class="card"></div></section>
+ <section class="sec" id="s-sistema"><h2>Sistema</h2><div id="sis" class="card"></div>
+  <div class="card" style="margin-top:20px"><h3>Afegir un proveïdor o tarifa</h3><p class="mut pet">Puja la tarifa (CSV o Excel), indica quina columna és cada dada i el cercador la incorporarà. El fitxer es queda al servidor.</p>
+   <input type="file" id="fTarifa" accept=".csv,.xlsx,.xls" style="padding:8px"><div id="mapa"></div></div></section>
+ <section class="sec" id="s-cfg"><h2 id="cfgTitol">Configuració del client</h2><p class="mut">Pots ajustar qualsevol camp. <code>empresa.plantilla_pdf</code> = carpeta de dades/plantilles amb el seu format propi.</p>
+  <textarea id="cfgTxt" rows="24" style="font:12px ui-monospace,monospace"></textarea><button class="btn" style="margin-top:12px" onclick="desaCfg()">Desar</button></section>
 </div></div>
 <script src="/static/js/comu.js"></script><script src="/static/js/admin.js"></script></body></html>

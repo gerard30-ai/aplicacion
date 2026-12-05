@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS execucions(id INTEGER PRIMARY KEY, usuari_id INTEGER,
   estat TEXT DEFAULT 'en_curs', inici TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')), fi TEXT, error TEXT);
 CREATE TABLE IF NOT EXISTS passos(id INTEGER PRIMARY KEY, execucio_id INTEGER REFERENCES execucions(id), agent TEXT, estat TEXT,
   inici TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')), fi TEXT, entrada TEXT, sortida TEXT, error TEXT);
+CREATE TABLE IF NOT EXISTS partides(id INTEGER PRIMARY KEY, usuari_id INTEGER REFERENCES usuaris(id), nom TEXT NOT NULL, unitat TEXT DEFAULT 'ud',
+  components TEXT DEFAULT '[]', hores_oficial REAL DEFAULT 0, hores_ajudant REAL DEFAULT 0, notes TEXT,
+  creat TEXT DEFAULT (datetime('now')), actualitzat TEXT DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY, execucio_id INTEGER, agent TEXT, nivell TEXT, missatge TEXT,
   moment TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now')));
 """

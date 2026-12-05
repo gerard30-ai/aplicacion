@@ -7,7 +7,20 @@ document.querySelectorAll('nav .pestanyes button').forEach(b => b.onclick = () =
   document.querySelectorAll('nav .pestanyes button').forEach(x => x.classList.toggle('act', x === b));
   document.getElementById('p-xat').style.display = b.dataset.p === 'xat' ? '' : 'none';
   document.getElementById('p-cataleg').style.display = b.dataset.p === 'cataleg' ? 'grid' : 'none';
+  document.getElementById('p-informes').style.display = b.dataset.p === 'informes' ? 'grid' : 'none';
+  document.getElementById('p-partides').style.display = b.dataset.p === 'partides' ? 'grid' : 'none';
+  if (b.dataset.p === 'informes') informes();
+  if (b.dataset.p === 'partides') carregaPartides();
 });
+async function informes() {
+  const d = await api('/api/informes'), t = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
+  const ok = (t.acceptat || {}).n || 0, dec = ok + ((t.rebutjat || {}).n || 0);
+  kpis.innerHTML = [['Pressupostos', n], ['Import pressupostat', eur(d.per_estat.reduce((a, e) => a + (e.total || 0), 0))],
+    ['Acceptats', `${ok} · ${eur((t.acceptat || {}).total || 0)}`], ['Taxa d\'acceptació', dec ? Math.round(ok / dec * 100) + ' %' : '—']]
+    .map(([k, v]) => `<div class="card" style="padding:16px"><div class="mut pet">${k}</div><div style="font-size:22px;font-weight:600;margin-top:4px">${v}</div></div>`).join('');
+  iCli.innerHTML = d.per_client.map(c => `<tr><td>${esc(c.client)}</td><td>${c.n}</td><td style="text-align:right">${eur(c.total)}</td><td>${c.acceptats}</td><td style="text-align:right">${eur(c.total_acceptat)}</td></tr>`).join('') || '<tr><td colspan=5 class="mut">Encara no hi ha dades</td></tr>';
+  iMes.innerHTML = d.per_mes.map(m => `<tr><td>${esc(m.mes)}</td><td>${m.n}</td><td style="text-align:right">${eur(m.total)}</td><td>${m.acceptats}</td></tr>`).join('');
+}
 function msg(t, qui = 'ia') { const e = document.createElement('div'); e.className = 'm ' + qui; e.textContent = t; msgs.append(e); msgs.scrollTop = 1e9; return e; }
 function estatBolaSet(c, t) { bola.className = 'bola ' + c; estatBola.textContent = t; }
 const llum = (a, c) => { const e = document.getElementById('ll-' + a); if (e) e.className = c || ''; };
@@ -114,3 +127,34 @@ let tC; cq.oninput = () => { clearTimeout(tC); tC = setTimeout(async () => {
 }, 200); };
 api('/api/fonts').then(f => cfonts.textContent = f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '));
 carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost(); });
+
+// ---------- partides pròpies ----------
+let PARTS = [], PE = null;
+async function carregaPartides() { PARTS = await api('/api/partides');
+  tPart.innerHTML = PARTS.map(p => `<tr style="cursor:pointer" onclick="editaPartida(${p.id})"><td><b>${esc(p.nom)}</b><div class="mut pet">${p.components.length} materials · ${p.hores_oficial || 0} h oficial · ${p.hores_ajudant || 0} h ajudant</div></td><td style="text-align:right;white-space:nowrap">${eur(p.preu)} / ${esc(p.unitat)}</td></tr>`).join('')
+    || '<tr><td colspan=2 class="mut">Encara no n\'has creat cap.</td></tr>'; }
+function editaPartida(id) {
+  PE = id ? JSON.parse(JSON.stringify(PARTS.find(p => p.id === id))) : {nom: '', unitat: 'ud', components: [], hores_oficial: 0, hores_ajudant: 0, notes: ''};
+  pintaPE();
+}
+function pintaPE() {
+  const mat = PE.components.reduce((a, c) => a + c.q * c.p, 0);
+  edPart.innerHTML = `<div style="display:grid;grid-template-columns:2fr 1fr;gap:0 12px"><div><label>Nom</label><input id="peNom" value="${esc(PE.nom)}" placeholder="PUNT DE LLUM COMPLET"></div><div><label>Unitat</label><select id="peUni">${['ud', 'm', 'm2', 'h'].map(u => `<option ${u === PE.unitat ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+   <div><label>Hores d'oficial per unitat</label><input id="peHo" type="number" step="0.05" value="${PE.hores_oficial || 0}"></div><div><label>Hores d'ajudant per unitat</label><input id="peHa" type="number" step="0.05" value="${PE.hores_ajudant || 0}"></div></div>
+   <label>Materials</label><table><tbody>${PE.components.map((c, i) => `<tr><td class="pet">${esc(c.art)}</td><td style="width:80px"><input type="number" step="0.1" value="${c.q}" onchange="PE.components[${i}].q=+this.value;pintaPE()" style="padding:5px 8px"></td><td style="text-align:right;white-space:nowrap" class="pet">${eur(c.p)}</td><td><a href="#" onclick="PE.components.splice(${i},1);pintaPE();return false">✕</a></td></tr>`).join('') || '<tr><td class="mut pet">Afegeix materials amb el cercador</td></tr>'}</tbody></table>
+   <input id="peQ" placeholder="Busca un material per afegir-lo..." style="margin-top:8px"><div id="peRes"></div>
+   <label>Paraules clau (opcional, perquè la trobin)</label><input id="peNotes" value="${esc(PE.notes || '')}" placeholder="punt llum, interruptor, caixa">
+   <p style="margin-top:14px">Material ${eur(mat)} · <span class="mut">la mà d'obra es calcula amb els teus preus/hora</span></p>
+   <div style="display:flex;gap:10px"><button class="btn" onclick="desaPE()">Desar</button>${PE.id ? '<button class="btn sec" onclick="esborraPE()">Esborrar</button>' : ''}</div>`;
+  const sinc = () => { PE.nom = peNom.value; PE.unitat = peUni.value; PE.hores_oficial = +peHo.value; PE.hores_ajudant = +peHa.value; PE.notes = peNotes.value; };
+  [peNom, peUni, peHo, peHa, peNotes].forEach(e => e.onchange = sinc);
+  let t; peQ.oninput = () => { clearTimeout(t); t = setTimeout(async () => { if (peQ.value.length < 2) { peRes.innerHTML = ''; return; }
+    const d = await api('/api/cerca?n=8&q=' + encodeURIComponent(peQ.value));
+    peRes.innerHTML = d.resultats.map((r, i) => `<div class="it" data-i="${i}">${esc(r.descripcio)} <span class="mut">${eur(r.pvp)}</span></div>`).join('');
+    peRes.querySelectorAll('.it').forEach(e => e.onclick = () => { sinc(); const r = d.resultats[+e.dataset.i]; PE.components.push({art: r.descripcio, q: 1, p: r.pvp, ref: r.ref || r.codi}); pintaPE(); });
+  }, 200); };
+}
+async function desaPE() { PE.nom = peNom.value; PE.unitat = peUni.value; PE.hores_oficial = +peHo.value; PE.hores_ajudant = +peHa.value; PE.notes = peNotes.value;
+  try { if (PE.id) await api('/api/partides/' + PE.id, {method: 'PUT', body: PE}); else PE.id = (await api('/api/partides', {method: 'POST', body: PE})).id;
+    toast('Partida desada'); await carregaPartides(); editaPartida(PE.id); } catch (x) { toast(x.message); } }
+async function esborraPE() { if (!confirm('Esborrar la partida?')) return; await api('/api/partides/' + PE.id, {method: 'DELETE'}); edPart.innerHTML = '<p class="mut">Partida esborrada.</p>'; carregaPartides(); }
