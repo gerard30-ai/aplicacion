@@ -61,11 +61,29 @@ def interpret(entrada, ex: Execucio):
         txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n\nORDRE: {ordre}"}],
                       sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
-        ex.log('interpret', f"Model: {len(d.get('accions', []))} accions")
-        return {**entrada, 'accions': d.get('accions', []), 'resposta': d.get('resposta', ''), 'via': 'model'}
+        acc = combina(d.get('accions', []), regles(ordre))
+        ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
+        return {**entrada, 'accions': acc, 'resposta': '', 'via': 'model'}
     except Exception as e:
         ex.log('interpret', f"Model no disponible ({str(e)[:120]}); faig servir regles", 'avis')
     return {**entrada, 'accions': regles(ordre), 'resposta': '', 'via': 'regles'}
+
+MO_PARAULES = re.compile(r"\b(oficial|ajudant|ayudante|parella|pareja|hores|horas|m[aà] d'obra|mano de obra)\b", re.I)
+
+def combina(model, regl):
+    """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
+    per a aquests dos camps manen les regles (deterministes)."""
+    out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
+    rc = next((a for a in regl if a['op'] == 'client'), None)
+    if rc:
+        mc = next((a for a in out if a.get('op') == 'client'), {})
+        out = [a for a in out if a.get('op') != 'client'] + [{**mc, **rc}]
+    rm = next((a for a in regl if a['op'] == 'ma_obra'), None)
+    if rm:
+        out = [a for a in out if a.get('op') != 'ma_obra'] + [rm]
+    for a in out:
+        if a.get('op') == 'afegir' and not a.get('quantitat'): a['quantitat'] = 1
+    return out
 
 NUM = r'(\d+(?:[.,]\d+)?)'
 def _n(x): return float(x.replace(',', '.'))
@@ -252,7 +270,12 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         d = x['estat']; t = x['totals']
         db.q("UPDATE pressupostos SET dades=?, client=?, obra=?, total=?, actualitzat=datetime('now') WHERE id=?",
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
-        resposta = x.get('resposta') or ('Fet: ' + '; '.join(x['fets']) if x['fets'] else "No he entès què cal canviar. Prova-ho dient el material i la quantitat.")
+        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
+        resposta = ('Fet: ' + '; '.join(x['fets']) + '.') if x['fets'] else ''
+        if no_trobats:
+            resposta += (' ' if resposta else '') + 'No he trobat al catàleg: ' + ', '.join(f'«{n}»' for n in no_trobats) + \
+                '. Prova-ho amb una altra descripció o afegeix aquest proveïdor.'
+        resposta = resposta or "No he entès què cal canviar. Prova-ho dient el material i la quantitat."
         ex.acaba()
         return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:

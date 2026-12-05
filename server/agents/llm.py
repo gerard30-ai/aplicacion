@@ -28,6 +28,7 @@ def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2)
     cos = {'model': config.OLLAMA_MODEL, 'messages': msgs, 'stream': False, 'options': {'temperature': temperatura}}
     if json_mode: cos['format'] = json_mode if isinstance(json_mode, dict) else 'json'   # esquema JSON (Ollama >= 0.5)
     cos['think'] = False
+    cos['keep_alive'] = '60m'   # el model es queda carregat: la primera ordre és lenta, les següents no
     r = _post(config.OLLAMA_URL.rstrip('/') + '/api/chat', cos, {})
     return r.get('message', {}).get('content', '')
 
