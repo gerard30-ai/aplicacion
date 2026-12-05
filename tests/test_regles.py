@@ -1,0 +1,64 @@
+"""Proves ràpides de les regles i les receptes REBT (no necessiten catàleg ni model).
+Executar: python -m pytest -q tests"""
+from server.agents.flux import regles, combina, text_resposta, _valid
+from server.normativa import rebt
+from server.rag.text import termes_consulta
+
+
+def ops(o): return [a['op'] for a in regles(o)]
+
+def test_salutacions_no_fan_res():
+    for o in ['Hola', 'Hola, hola, hola', 'vale gracias', 'bon dia!']:
+        assert regles(o) == []
+
+def test_material_i_hores():
+    r = regles("Per a Joan Garcia: 2 magnetotèrmics de 16 amperes i 2 hores d'oficial")
+    assert {'op': 'client', 'nom': 'Joan Garcia'} in r
+    assert any(a['op'] == 'ma_obra' and a['oficial'] == 2 for a in r)
+    assert any(a['op'] == 'afegir' and a['quantitat'] == 2 and 'magnetot' in a['cerca'] for a in r)
+
+def test_ajudant_sense_paraula_hores():
+    assert regles("4 hores d'oficial i 4 d'ajudant") == [{'op': 'ma_obra', 'oficial': 4.0, 'ajudant': 4.0}]
+
+def test_combina_recupera_material_barrejat():
+    model = [{'op': 'afegir', 'cerca': "magnetotèrmics de 16 amperes i 2 hores d'oficial", 'quantitat': 2}]
+    out = combina(model, regles("2 magnetotèrmics de 16 amperes i 2 hores d'oficial"))
+    assert any(a['op'] == 'afegir' and 'hores' not in a['cerca'] for a in out)
+
+def test_valors_de_farciment():
+    assert not _valid('—') and not _valid('') and not _valid('N/A') and _valid('Joan')
+
+def test_cercador_plurals_i_amperes():
+    g = termes_consulta('magnetotèrmics de 16 amperes')
+    assert ['16'] in g and any('magnetotermico' in x for x in g)
+
+def test_quadre_basic_rebt():
+    q = rebt.detecta("fes-me un pressupost d'un quadre elèctric bàsic")
+    assert q['tipus'] == 'basica'
+    r = rebt.munta(q, 'ca')
+    assert r['circuits'] == ['C1', 'C2', 'C3', 'C4', 'C5']
+    refs = [l['ref'] for l in r['linies']]
+    assert 'SOSTN225' in refs and 'NL1-2-40-30AC' in refs
+    assert all(l['p'] is None for l in r['linies'])     # sense catàleg, cap preu inventat
+
+def test_quadre_elevat_amb_aire_i_ve():
+    q = rebt.detecta('cuadro eléctrico con aire acondicionado y cargador de coche eléctrico')
+    assert q['tipus'] == 'elevada' and 'C9' in q['extres'] and 'C13' in q['extres']
+    r = rebt.munta(q, 'es')
+    refs = [l['ref'] for l in r['linies']]
+    assert 'SOSTN240' in refs and 'NB1L-1N-32C30A/2' in refs and 'NL1-2-40-30A' in refs
+
+def test_installacio_pis():
+    q = rebt.detecta_installacio("instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions, 1 bany i cuina")
+    assert q['m2'] == 80 and q['dormitoris'] == 3 and q['banys'] == 1
+    r = rebt.installacio(q, 'ca')
+    assert r['quadre']['tipus'] == 'basica'
+    # ITC-BT-25 taula 2: dormitori >= 3 endolls; cuina: 2 (C2) + 3 (C4) + 3 (C5) + base 25 A
+    cuina = next(p for t, m, l, p in r['estances'] if t == 'cuina')
+    assert cuina['C3']['endoll25'] == 1 and cuina['C4']['endoll'] == 3 and cuina['C5']['endoll'] == 3
+    for t, m, l, p in r['estances']:
+        if t == 'dormitori': assert p['C2']['endoll'] >= 3
+
+def test_respostes_traduides():
+    assert text_resposta(["mà d'obra 160.00 €"], [], False, 'es').startswith('Hecho: mano de obra')
+    assert text_resposta([], [], True, 'en').startswith("I haven't added anything")
