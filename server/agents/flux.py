@@ -74,6 +74,9 @@ def combina(model, regl, demana_partida=False):
     """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
     per a aquests dos camps manen les regles (deterministes)."""
     out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
+    # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
+    if not any(a.get('op') == 'afegir' for a in out):
+        out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
     rc = next((a for a in regl if a['op'] == 'client'), None)
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
@@ -98,6 +101,8 @@ def combina(model, regl, demana_partida=False):
     return out
 
 NUM = r'(\d+(?:[.,]\d+)?)'
+_SAL = r"(?:hola|bon dia|bona tarda|bona nit|buenas|buenos d[ií]as|buenas tardes|hello|hi|hey|gr[aà]cies|gracias|thanks|vale|ok|d'acord|perfecte|perfecto|ad[eé]u|adi[oó]s|s[ií]|no|molt b[eé]|muy bien)"
+SALUTACIO = re.compile(r"(?i)" + _SAL + r"(?:[\s,!.]+" + _SAL + r")*")
 def _n(x): return float(x.replace(',', '.'))
 
 def regles(ordre):
@@ -116,8 +121,8 @@ def regles(ordre):
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     if mo: acc.append({'op': 'ma_obra', **mo})
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
-        t = tros.strip(' .')
-        if len(t) < 3: continue
+        t = tros.strip(' .!?¡¿')
+        if len(t) < 3 or SALUTACIO.fullmatch(t): continue
         if re.match(r"(treu|traieu|elimina|esborra|borra|quita|sobra)\b", t, re.I):
             acc.append({'op': 'treure', 'quin': re.sub(r"^\w+\s+(?:el |la |els |les |l')?", '', t)}); continue
         mm = re.match(r"(?:canvia|cambia|posa|pon)\s+(?:la quantitat (?:de |del )?)?(.+?)\s+a\s+" + NUM + r"\s*(?:m|metres|unitats|ud)?$", t, re.I)
@@ -138,6 +143,7 @@ def cerca(entrada, ex: Execucio):
     accions = copy.deepcopy(entrada['accions'])
     for a in accions:
         if a['op'] != 'afegir': continue
+        a['cerca'] = re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip()   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
         cands = propies + cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques)
@@ -225,7 +231,7 @@ def redacta(entrada, ex: Execucio):
             for i, k in enumerate(('nom', 'adreca', 'poblacio')):
                 if _valid(a.get(k)): cl[i] = a[k].upper()
             if a.get('telefon'): d['telefons'] = a['telefon']
-            fets.append(f"client {cl[0]}")
+            if cl[0]: fets.append(f"client {cl[0]}")
         elif op == 'titol' and _valid(a.get('titol')):
             d['titol'] = a['titol'].upper(); d['obra'] = a['titol'].lower(); fets.append(f"títol {d['titol']}")
         elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
@@ -240,8 +246,9 @@ def redacta(entrada, ex: Execucio):
         elif op == 'comissio' and a.get('percentatge') is not None:
             d['comissio_company'] = a['percentatge'] / 100 if a['percentatge'] > 1 else a['percentatge']; fets.append(f"comissió {d['comissio_company'] * 100:g} %")
     # els capítols buits no es guarden (excepte el que s'acaba de demanar explícitament en aquesta ordre)
-    nous = {a['nom'].upper() for a in entrada['accions'] if a.get('op') == 'partida' and a.get('nom')}
-    d['capitols'] = [c for c in d['capitols'] if c['linies'] or c['nom'].upper() in nous]
+    buits = {c['nom'].upper() for c in d['capitols'] if not c['linies']}
+    d['capitols'] = [c for c in d['capitols'] if c['linies']]
+    fets = [f for f in fets if not (f.startswith('partida ') and f[8:].upper() in buits)]
     ex.log('redactor', '; '.join(fets) or 'Cap canvi')
     return {**entrada, 'estat': d, 'fets': fets}
 
@@ -279,13 +286,13 @@ def maqueta(entrada, ex: Execucio):
 # ------------------------------------------------------------------ EXECUCIÓ
 # Respostes en l'idioma triat a l'app (ca / es / en)
 FRASES = {
-    'ca': {'fet': 'Fet', 'no_trobat': 'No he trobat al catàleg', 'prova': "Prova-ho amb una altra descripció o afegeix aquest proveïdor.",
+    'ca': {'hola': "Hola! Explica'm la feina: el client, el material amb quantitats i les hores. Per exemple: «Per a Joan Garcia: 20 metres de cable 3x2,5 i 4 hores d'oficial».", 'fet': 'Fet', 'no_trobat': 'No he trobat al catàleg', 'prova': "Prova-ho amb una altra descripció o afegeix aquest proveïdor.",
            'no_entes': "No he entès què cal canviar. Prova-ho dient el material i la quantitat.",
            'res': "No he afegit res. Encara no sé muntar una feina sencera a partir d'una frase general. Digues-me el material concret (per exemple: «un diferencial de 40 A i 5 magnetotèrmics»), o crea-la un cop a «Les meves partides» i després només caldrà dir-ne el nom."},
-    'es': {'fet': 'Hecho', 'no_trobat': 'No he encontrado en el catálogo', 'prova': 'Prueba con otra descripción o añade este proveedor.',
+    'es': {'hola': '¡Hola! Explícame el trabajo: el cliente, el material con cantidades y las horas. Por ejemplo: «Para Joan Garcia: 20 metros de cable 3x2,5 y 4 horas de oficial».', 'fet': 'Hecho', 'no_trobat': 'No he encontrado en el catálogo', 'prova': 'Prueba con otra descripción o añade este proveedor.',
            'no_entes': 'No he entendido qué hay que cambiar. Prueba diciendo el material y la cantidad.',
            'res': 'No he añadido nada. Todavía no sé montar un trabajo entero a partir de una frase general. Dime el material concreto (por ejemplo: «un diferencial de 40 A y 5 magnetotérmicos»), o créalo una vez en «Mis partidas» y luego bastará con decir su nombre.'},
-    'en': {'fet': 'Done', 'no_trobat': "I couldn't find in the catalogue", 'prova': 'Try another description or add this supplier.',
+    'en': {'hola': 'Hi! Tell me about the job: the client, the material with quantities and the hours. For example: “For Joan Garcia: 20 metres of 3x2.5 cable and 4 hours of tradesman”.', 'fet': 'Done', 'no_trobat': "I couldn't find in the catalogue", 'prova': 'Try another description or add this supplier.',
            'no_entes': "I didn't understand what to change. Try saying the material and the quantity.",
            'res': "I haven't added anything. I can't build a whole job from a general sentence yet. Tell me the specific material (for example: “a 40 A RCD and 5 circuit breakers”), or create it once in “My items” and then just say its name."},
 }
@@ -332,6 +339,8 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
+        if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
+            resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
         ex.acaba()
         return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:
