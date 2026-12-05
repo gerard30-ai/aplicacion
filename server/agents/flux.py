@@ -78,9 +78,9 @@ def combina(model, regl, demana_partida=False):
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
     if not any(a.get('op') == 'afegir' for a in out):
         out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
-    rq = next((a for a in regl if a['op'] == 'quadre'), None)
-    if rq:   # el quadre surt de la recepta REBT: fora el material que s'hagi inventat el model
-        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre')] + [rq]
+    rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
+    if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
+        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq]
     rc = next((a for a in regl if a['op'] == 'client'), None)
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
@@ -124,6 +124,8 @@ def regles(ordre):
     mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     if mo: acc.append({'op': 'ma_obra', **mo})
+    qi = rebt.detecta_installacio(ordre)
+    if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
     if qd: return acc + [qd]          # quadre d'habitatge: el munta la recepta REBT, no el text lliure
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
@@ -158,6 +160,23 @@ def _encaixa(q, c):
         return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)
     return True
 
+def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
+    out = []
+    for a in accions:
+        if a.get('op') != 'installacio': out.append(a); continue
+        r = rebt.installacio(a, idioma_ui, cercador())
+        nom = {'ca': "INSTAL·LACIÓ ELÈCTRICA", 'es': 'INSTALACIÓN ELÉCTRICA'}.get(lang, "INSTAL·LACIÓ ELÈCTRICA")
+        for l in r['linies']:
+            if l['p'] is None and not l.get('ref'):
+                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True}); continue
+            c = {'font': 'REBT', 'tipus': 'partida' if l.get('hores_ofi_u') else 'article', 'codi': l['ref'], 'ref': l['ref'],
+                 'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'instalacion electrica', 'hores': l.get('hores_ofi_u')}
+            out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
+        out.append({'op': 'nota', 'text': r['explicacio']})
+        out.append({**r['quadre'], 'hores_extra': r['hores']})
+        ex.log('cercador', f"Recepta REBT instal·lació: {len(r['linies'])} línies + quadre {r['quadre']['tipus']}")
+    return out
+
 def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
     out = []
     for a in accions:
@@ -172,8 +191,17 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
             c = {'font': 'REBT', 'tipus': 'article', 'codi': l['ref'], 'ref': l['ref'], 'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'cuadro electrico'}
             out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
         if not any(x.get('op') == 'ma_obra' for x in accions):
-            out.append({'op': 'ma_obra', **r['hores'], 'silenci': True, 'suma': True})
+            h = dict(r['hores'])
+            for k, v in (a.get('hores_extra') or {}).items(): h[k] = h.get(k, 0) + v
+            out.append({'op': 'ma_obra', **h, 'silenci': True, 'suma': True})
         nota = r['explicacio']
+        if a.get('hores_extra') is not None:    # quadre dins d'una instal·lació sencera: resum curt + mà d'obra total
+            h = dict(r['hores'])
+            for k, v in a['hores_extra'].items(): h[k] = h.get(k, 0) + v
+            fmt = lambda v: f"{v:g}".replace('.', ',') if idioma_ui != 'en' else f"{v:g}"
+            nh = {'ca': ("h d'oficial", "h d'ajudant", "Mà d'obra total (estimació)"), 'es': ('h de oficial', 'h de ayudante', 'Mano de obra total (estimación)'),
+                  'en': ('h tradesman', 'h assistant', 'Total labour (estimate)')}.get(idioma_ui, ("h d'oficial", "h d'ajudant", "Mà d'obra total (estimació)"))
+            nota = r['curta'] + f" {nh[2]}: " + ' + '.join(f"{fmt(v)} {nh[0] if k == 'oficial' else nh[1]}" for k, v in h.items()) + '.'
         if sense_preu:
             nota += {'es': ' Sin precio en tus tarifas (pon la tarifa CHINT en el panel de administración o dime el precio): ',
                      'en': ' No price in your price lists (upload the CHINT price list in the admin panel or tell me the price): '}.get(idioma_ui,
@@ -183,7 +211,9 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
     return out
 
 def cerca(entrada, ex: Execucio):
-    accions = expandeix_quadre(copy.deepcopy(entrada['accions']), (entrada.get('estat') or {}).get('idioma', 'ca'), ex, entrada.get('idioma_ui', 'ca'))
+    lang_p = (entrada.get('estat') or {}).get('idioma', 'ca'); lang_ui = entrada.get('idioma_ui', 'ca')
+    accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui)
+    accions = expandeix_quadre(accions, lang_p, ex, lang_ui)
     for a in accions:
         if a['op'] != 'afegir' or a.get('fix'): continue
         a['cerca'] = re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip()   # «EFAPEL, Quadre, 100A» -> paraules soltes

@@ -115,4 +115,193 @@ def munta(q, lang='ca', cercador=None):
     cs = ', '.join(f"{c} {CIRCUITS[c]['nom'][L].lower()} {CIRCUITS[c]['A']} A" for c in circ)
     hs = ' + '.join(f"{v:g} {T[5] if k == 'oficial' else T[6]}" for k, v in hores.items())
     expl = T[1].format(t=T[0], iga=iga_a, dif=difs, n=len(circ), c=cs, ve=T[4] if ve else '', m=caixa[0], h=hs)
-    return {'linies': linies, 'hores': hores, 'explicacio': expl, 'circuits': circ, 'caixa': caixa[0]}
+    curta = {'ca': "Quadre: IGA {iga} A amb sobretensions, {dif}, {n} circuits i caixa de {m} mòduls.",
+             'es': "Cuadro: IGA {iga} A con sobretensiones, {dif}, {n} circuitos y caja de {m} módulos.",
+             'en': "Panel: {iga} A main switch with surge protection, {dif}, {n} circuits and a {m}-module enclosure."}[L].format(iga=iga_a, dif=difs, n=len(circ) + (1 if ve else 0), m=caixa[0])
+    return {'linies': linies, 'hores': hores, 'explicacio': expl, 'curta': curta, 'circuits': circ, 'caixa': caixa[0]}
+
+
+# =====================================================================================
+# INSTAL·LACIÓ ELÈCTRICA D'UN HABITATGE (ITC-BT-25, taula 2: punts mínims per estança)
+# =====================================================================================
+# Referències de la base de preus (els preus surten sempre de dades/, mai d'aquí)
+REF = {
+    'circ_llum':    (['976030650001'], 'ML CIRCUIT ENLLUMENAT 3X1,5 MM²', 'circuito alumbrado 1,5'),
+    'circ_endolls': (['976030650002'], 'ML CIRCUIT ENDOLLS 3X2,5 MM²', 'circuito tomas enchufe 2,5'),
+    'circ_forca':   (['976030650003'], 'ML CIRCUIT FORÇA 3X4 MM²', 'circuito fuerza 4'),
+    'circ_cuina':   (['976030650004'], 'ML CIRCUIT CUINA 25A 3X6 MM²', 'circuito cocina 6'),
+    'interruptor':  (['21011 + 90601 TBR + 90910 TBR'], 'INTERRUPTOR SIMPLE EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'interruptor efapel logus'),
+    'commutador':   (['21071 + 90601 TBR + 90910 TBR'], 'COMMUTADOR EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'commutador efapel logus'),
+    'endoll':       (['21131 + 90631 TBR + 90910 TBR'], 'ENDOLL SCHUKO 16A EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'endoll schuko efapel logus'),
+    'endoll25':     ([], 'BASE ENDOLL 25A (CUINA / FORN)', 'base enchufe 25A cocina'),
+    'polsador':     (['21151 + 90605 TBR + 90910 TBR'], 'POLSADOR TIMBRE EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'polsador timbre efapel'),
+    'tv':           (['21554 + 90776 TBR + 90910 TBR'], 'PRESA TV EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'presa tv efapel'),
+    'rj45':         (['21455 + 90751 TBR + 90910 TBR'], 'PRESA DADES RJ45 CAT.6 EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'presa rj45 efapel'),
+}
+# Hores d'oficial per mecanisme col·locat (estimació; els circuits Salfon ja porten la seva mà d'obra)
+HORES_MECANISME = 0.15
+
+NOMS_EST = {
+    'vestibul': {'ca': 'Vestíbul', 'es': 'Vestíbulo', 'en': 'Hall'},
+    'menjador': {'ca': 'Menjador / sala', 'es': 'Salón / comedor', 'en': 'Living / dining room'},
+    'dormitori': {'ca': 'Dormitori', 'es': 'Dormitorio', 'en': 'Bedroom'},
+    'bany': {'ca': 'Bany', 'es': 'Baño', 'en': 'Bathroom'},
+    'passadis': {'ca': 'Passadís', 'es': 'Pasillo', 'en': 'Corridor'},
+    'cuina': {'ca': 'Cuina', 'es': 'Cocina', 'en': 'Kitchen'},
+    'terrassa': {'ca': 'Terrassa', 'es': 'Terraza', 'en': 'Terrace'},
+    'garatge': {'ca': 'Garatge', 'es': 'Garaje', 'en': 'Garage'},
+}
+
+def punts_estanca(tipus, m2=0, llarg=0, aire=False, calefaccio=False):
+    """Punts mínims d'una estança segons la ITC-BT-25 (taula 2). Torna dict circuit -> {element: n}."""
+    c = lambda x: max(1, math.ceil(x))
+    p = {}
+    def af(circ, elem, n):
+        if n: p.setdefault(circ, {}); p[circ][elem] = p[circ].get(elem, 0) + n
+    if tipus == 'vestibul':
+        af('C1', 'llum', 1); af('C1', 'interruptor', 1); af('C2', 'endoll', 1); af('C1', 'polsador', 1)
+    elif tipus in ('menjador', 'dormitori'):
+        n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n)
+        af('C2', 'endoll', max(3, c(m2 / 6)))
+        if calefaccio: af('C8', 'endoll', 1)
+        if aire: af('C9', 'endoll', 1)
+    elif tipus == 'bany':
+        af('C1', 'llum', 1); af('C1', 'interruptor', 1); af('C5', 'endoll', 1)
+        if calefaccio: af('C8', 'endoll', 1)
+    elif tipus == 'passadis':
+        n = c(llarg / 5); af('C1', 'llum', n); af('C1', 'commutador', 2 * n); af('C2', 'endoll', c(llarg / 5))
+    elif tipus == 'cuina':
+        n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n)
+        af('C2', 'endoll', 2); af('C3', 'endoll25', 1); af('C4', 'endoll', 3); af('C5', 'endoll', 3)
+        if calefaccio: af('C8', 'endoll', 1)
+    elif tipus in ('terrassa',):
+        n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n)
+    elif tipus == 'garatge':
+        n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n); af('C2', 'endoll', c(m2 / 10))
+    return p
+
+NUMS = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6}
+def _num(x): return NUMS.get(x.lower(), None) if not x.isdigit() else int(x)
+
+PATRO_INST = re.compile(r"(?i)(instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat (?:de|d'un|del|d'una)|electricidad (?:de|del)|(?:pis|piso|casa|habitatge|vivenda|vivienda|apartament|apartamento)\s+(?:de|d')\s*\d+\s*(?:m2|m²|metres|metros))")
+
+def detecta_installacio(ordre):
+    o = ordre.lower()
+    if not PATRO_INST.search(o): return None
+    # si és només un quadre, ho fa la recepta del quadre
+    if re.search(r'\b(quadre|cuadro)\b', o) and not re.search(r'instal[·.l]*aci', o): return None
+    m2 = re.search(r'(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
+    m2 = int(m2.group(1)) if m2 else None
+    def compta(pat, defecte=None):
+        m = re.search(r'(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|cinco|sis|seis)\s+(?:' + pat + ')', o)
+        return _num(m.group(1)) if m else defecte
+    dorms = compta(r'habitacions|habitaciones|dormitoris|dormitorios|habitaci[oó]|dormitori|dormitorio|hab\.?')
+    banys = compta(r'banys|baños|lavabos|bany|baño|lavabo')
+    sala = re.search(r'(?:menjador|sala|sal[oó]n|comedor)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
+    pass_ = re.search(r'(?:passad[ií]s|pasillo)\s+(?:de\s+)?(\d+)\s*(?:m|metres|metros)', o)
+    cuina = re.search(r'(?:cuina|cocina)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
+    return {'op': 'installacio', 'm2': m2, 'dormitoris': dorms, 'banys': banys,
+            'menjador_m2': int(sala.group(1)) if sala else None, 'passadis_m': int(pass_.group(1)) if pass_ else None,
+            'cuina_m2': int(cuina.group(1)) if cuina else None,
+            'terrassa': bool(re.search(r'terrassa|terraza|balc[oó]', o)), 'garatge': bool(re.search(r'garatge|garaje', o)),
+            'aire': bool(re.search(r'aire|climatitz|climatiz|split', o)), 'calefaccio': bool(re.search(r'calefacci[oó] el[eèé]ctrica|radiadors? el[eèé]ctric', o)),
+            've': bool(re.search(r'cotxe el[eèé]ctric|coche el[eèé]ctrico|vehicle el[eèé]ctric|wallbox|carregador|cargador|rec[aà]rrega', o)),
+            'tv': bool(re.search(r'\btv\b|televisi|antena', o)), 'dades': bool(re.search(r'rj45|xarxa|red de datos|dades|internet', o))}
+
+def distribueix(q):
+    """Estances de l'habitatge (amb mides per defecte raonables quan no es diuen)."""
+    m2 = q.get('m2') or 80
+    dorms = q.get('dormitoris') if q.get('dormitoris') is not None else (1 if m2 < 55 else 2 if m2 < 80 else 3 if m2 < 120 else 4)
+    banys = q.get('banys') if q.get('banys') is not None else (1 if m2 < 100 else 2)
+    sala = q.get('menjador_m2') or max(15, round(m2 * 0.28))
+    cuina = q.get('cuina_m2') or max(8, round(m2 * 0.11))
+    pas = q.get('passadis_m') or max(3, round(m2 / 15))
+    resta = max(dorms * 8, m2 - sala - cuina - banys * 5 - pas * 1.1 - 3)
+    # repartiment senzill: el principal un 30 % més gran que la resta
+    if dorms > 1:
+        base = resta / (dorms + 0.3); d_m2 = [round(base * 1.3)] + [round(base)] * (dorms - 1)
+    else:
+        d_m2 = [round(resta)]
+    est = [('vestibul', 0, 0), ('menjador', sala, 0), ('cuina', cuina, 0), ('passadis', 0, pas)]
+    est += [('dormitori', x, 0) for x in d_m2] + [('bany', 5, 0)] * banys
+    if q.get('terrassa'): est.append(('terrassa', 8, 0))
+    if q.get('garatge'): est.append(('garatge', 15, 0))
+    return est
+
+# metres de circuit estimats per element i per circuit (inclou el tram des del quadre)
+METRES = {'C1': (6, 5), 'C2': (6, 4), 'C3': (12, 0), 'C4': (8, 3), 'C5': (8, 3), 'C6': (6, 5), 'C7': (6, 4),
+          'C8': (10, 6), 'C9': (12, 0), 'C10': (12, 0), 'C11': (10, 2), 'C13': (20, 0)}
+CABLE_CIRCUIT = {'C1': 'circ_llum', 'C6': 'circ_llum', 'C11': 'circ_llum', 'C2': 'circ_endolls', 'C5': 'circ_endolls',
+                 'C7': 'circ_endolls', 'C10': 'circ_endolls', 'C4': 'circ_forca', 'C3': 'circ_cuina', 'C8': 'circ_cuina',
+                 'C9': 'circ_cuina', 'C13': 'circ_cuina'}
+MAX_PUNTS = {'C1': 30, 'C2': 20, 'C5': 6}
+
+def installacio(q, lang='ca', cercador=None):
+    L = lang if lang in ('ca', 'es', 'en') else 'ca'
+    est = distribueix(q)
+    total, per_est = {}, []
+    for tipus, m2, llarg in est:
+        p = punts_estanca(tipus, m2, llarg, q.get('aire') and tipus in ('menjador', 'dormitori'), q.get('calefaccio'))
+        per_est.append((tipus, m2, llarg, p))
+        for c, el in p.items():
+            for e, n in el.items(): total.setdefault(c, {}); total[c][e] = total[c].get(e, 0) + n
+    # circuits addicionals si se superen els punts màxims (ITC-BT-25 taula 1)
+    punts = lambda c: sum(n for e, n in total.get(c, {}).items() if e in ('llum', 'endoll'))
+    extres = []
+    if punts('C1') > MAX_PUNTS['C1']: extres.append('C6')
+    if punts('C2') > MAX_PUNTS['C2']: extres.append('C7')
+    if 'C8' in total: extres.append('C8')
+    if 'C9' in total: extres.append('C9')
+    if q.get('ve'): extres.append('C13')
+    elevada = (q.get('m2') or 0) > 160 or any(x in extres for x in ('C6', 'C7', 'C8', 'C9'))
+    # metres de cada tipus de cable
+    metres = {}
+    for c, el in total.items():
+        n = sum(v for e, v in el.items() if e in ('llum', 'endoll', 'endoll25'))
+        tram, per = METRES.get(c, (8, 4))
+        metres[CABLE_CIRCUIT[c]] = metres.get(CABLE_CIRCUIT[c], 0) + tram + per * n
+    if 'C9' in total: metres['circ_cuina'] = metres.get('circ_cuina', 0) + 0   # ja comptat
+    if q.get('ve'): metres['circ_cuina'] = metres.get('circ_cuina', 0) + METRES['C13'][0]
+    # mecanismes
+    mec = {}
+    for c, el in total.items():
+        for e, n in el.items():
+            if e in ('interruptor', 'commutador', 'endoll', 'endoll25', 'polsador'): mec[e] = mec.get(e, 0) + n
+    if q.get('tv'): mec['tv'] = sum(1 for t, *_ in est if t in ('menjador', 'dormitori'))
+    if q.get('dades'): mec['rj45'] = sum(1 for t, *_ in est if t in ('menjador', 'dormitori'))
+    linies = []
+    def posa(clau, n):
+        refs, desc, consulta = REF[clau]
+        c = cercador.per_ref(refs) if (cercador is not None and refs) else None
+        if c and c.get('pvp'):
+            l = {'ref': c.get('ref') or refs[0], 'art': desc, 'p': round(c['pvp'], 2), 'q': n}
+            if cercador is not None and clau.startswith('circ_'):      # hores per metre de la partida Salfon (per al detall intern)
+                h = cercador.db.execute("SELECT hores FROM articles WHERE font='partides_salfon' AND descripcio=? LIMIT 1", (c['descripcio'],)).fetchone()
+                if h and h[0]: l['hores_ofi_u'] = h[0]
+            linies.append(l)
+        else:
+            linies.append({'ref': refs[0] if refs else '', 'art': desc, 'p': None, 'q': n, 'cerca': consulta})
+    for clau in ('circ_llum', 'circ_endolls', 'circ_forca', 'circ_cuina'):
+        if metres.get(clau): posa(clau, int(math.ceil(metres[clau] / 5.0) * 5))   # arrodonit a 5 m
+    for clau in ('interruptor', 'commutador', 'endoll', 'endoll25', 'polsador', 'tv', 'rj45'):
+        if mec.get(clau): posa(clau, mec[clau])
+    n_mec = sum(mec.values())
+    hores_mec = round(n_mec * HORES_MECANISME * 4) / 4
+    quadre = {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres, 'muntatge': 'superficie'}
+    # explicació
+    T = {'ca': ("Segons la ITC-BT-25 (punts mínims per estança) he calculat la instal·lació d'un habitatge de {m2} m²: {est}. "
+                "Surten {nl} punts de llum, {ne} endolls i {nc} circuits. Circuits: {mt}. {mec} mecanismes Efapel Logus 90 ({hm} h de col·locació). "
+                "Els metres són una estimació a partir de les estances: si tens les mides reals, digues-me'ls."),
+         'es': ("Según la ITC-BT-25 (puntos mínimos por estancia) he calculado la instalación de una vivienda de {m2} m²: {est}. "
+                "Salen {nl} puntos de luz, {ne} enchufes y {nc} circuitos. Circuitos: {mt}. {mec} mecanismos Efapel Logus 90 ({hm} h de colocación). "
+                "Los metros son una estimación a partir de las estancias: si tienes las medidas reales, dímelas."),
+         'en': ("Following ITC-BT-25 (minimum points per room) I calculated the installation for a {m2} m² home: {est}. "
+                "That gives {nl} light points, {ne} sockets and {nc} circuits. Cable runs: {mt}. {mec} Efapel Logus 90 devices ({hm} h fitting). "
+                "Lengths are estimated from the rooms: if you have real measurements, tell me.")}[L]
+    noms_c = {'circ_llum': '1,5 mm²', 'circ_endolls': '2,5 mm²', 'circ_forca': '4 mm²', 'circ_cuina': '6 mm²'}
+    est_txt = ', '.join(f"{NOMS_EST[t][L].lower()}{f' {m:g} m²' if m else ''}{f' {l:g} m' if l else ''}" for t, m, l, _ in per_est)
+    nl = sum(el.get('llum', 0) for el in total.values()); ne = sum(el.get('endoll', 0) + el.get('endoll25', 0) for el in total.values())
+    circuits = sorted(set(total) | set(extres), key=lambda x: int(x[1:]))
+    mt = ', '.join(f"{int(math.ceil(v / 5.0) * 5)} m de {noms_c[k]}" for k, v in metres.items() if v)
+    expl = T.format(m2=q.get('m2') or sum(m for _, m, _, _ in per_est), est=est_txt, nl=nl, ne=ne, nc=len(circuits), mt=mt, mec=n_mec, hm=f"{hores_mec:g}".replace('.', ',' if L != 'en' else '.'))
+    return {'linies': linies, 'hores': {'oficial': hores_mec}, 'explicacio': expl, 'quadre': quadre, 'estances': per_est, 'circuits': circuits}
