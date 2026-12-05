@@ -272,10 +272,38 @@ def maqueta(entrada, ex: Execucio):
     return {**entrada, 'pdfs': pdfs}
 
 # ------------------------------------------------------------------ EXECUCIÓ
+# Respostes en l'idioma triat a l'app (ca / es / en)
+FRASES = {
+    'ca': {'fet': 'Fet', 'no_trobat': 'No he trobat al catàleg', 'prova': "Prova-ho amb una altra descripció o afegeix aquest proveïdor.",
+           'no_entes': "No he entès què cal canviar. Prova-ho dient el material i la quantitat.",
+           'res': "No he afegit res. Encara no sé muntar una feina sencera a partir d'una frase general. Digues-me el material concret (per exemple: «un diferencial de 40 A i 5 magnetotèrmics»), o crea-la un cop a «Les meves partides» i després només caldrà dir-ne el nom."},
+    'es': {'fet': 'Hecho', 'no_trobat': 'No he encontrado en el catálogo', 'prova': 'Prueba con otra descripción o añade este proveedor.',
+           'no_entes': 'No he entendido qué hay que cambiar. Prueba diciendo el material y la cantidad.',
+           'res': 'No he añadido nada. Todavía no sé montar un trabajo entero a partir de una frase general. Dime el material concreto (por ejemplo: «un diferencial de 40 A y 5 magnetotérmicos»), o créalo una vez en «Mis partidas» y luego bastará con decir su nombre.'},
+    'en': {'fet': 'Done', 'no_trobat': "I couldn't find in the catalogue", 'prova': 'Try another description or add this supplier.',
+           'no_entes': "I didn't understand what to change. Try saying the material and the quantity.",
+           'res': "I haven't added anything. I can't build a whole job from a general sentence yet. Tell me the specific material (for example: “a 40 A RCD and 5 circuit breakers”), or create it once in “My items” and then just say its name."},
+}
+PARAULES = {'es': [("mà d'obra", 'mano de obra'), ('client ', 'cliente '), ('quantitat', 'cantidad'), ('preu', 'precio'), ('títol', 'título'),
+                   ('subcontracta', 'subcontrata'), ('comissió', 'comisión'), ('idioma català', 'idioma catalán'), ('castellà', 'castellano')],
+            'en': [("mà d'obra", 'labour'), ('client ', 'client '), ('quantitat', 'quantity'), ('preu', 'price'), ('títol', 'title'),
+                   ('subcontracta', 'subcontractor'), ('comissió', 'commission'), ('partida', 'item'), ('idioma català', 'language Catalan'), ('idioma castellà', 'language Spanish')]}
+
+def text_resposta(fets, no_trobats, sense_canvis, idioma='ca'):
+    F = FRASES.get(idioma) or FRASES['ca']
+    def tr(t):
+        for a, b in PARAULES.get(idioma, []): t = t.replace(a, b)
+        return t
+    r = (F['fet'] + ': ' + '; '.join(tr(f) for f in fets) + '.') if fets else ''
+    if no_trobats:
+        r += (' ' if r else '') + F['no_trobat'] + ': ' + ', '.join(f'«{n}»' for n in no_trobats) + '. ' + F['prova']
+    if not r: r = F['res'] if sense_canvis else F['no_entes']
+    return r
+
 def _clau(d):
     return json.dumps([d.get('client'), d.get('titol'), d.get('capitols'), d.get('ma_obra')], sort_keys=True, ensure_ascii=False, default=str)
 
-def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None):
+def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None, idioma='ca'):
     p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
     estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
@@ -293,15 +321,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
-        resposta = ('Fet: ' + '; '.join(fets) + '.') if fets else ''
-        if not fets and not no_trobats and _clau(d) == _clau(estat0):
-            resposta = ("No he afegit res. Encara no sé muntar una feina sencera a partir d'una frase general. "
-                        "Digues-me el material concret (per exemple: «un diferencial de 40 A i 5 magnetotèrmics»), "
-                        "o crea-la un cop a «Les meves partides» i després només caldrà dir-ne el nom.")
-        if no_trobats:
-            resposta += (' ' if resposta else '') + 'No he trobat al catàleg: ' + ', '.join(f'«{n}»' for n in no_trobats) + \
-                '. Prova-ho amb una altra descripció o afegeix aquest proveïdor.'
-        resposta = resposta or "No he entès què cal canviar. Prova-ho dient el material i la quantitat."
+        resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
         ex.acaba()
         return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:

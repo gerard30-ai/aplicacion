@@ -277,12 +277,13 @@ def api_pdf(pid: int, versio: str, u=Depends(cal_usuari)):
 async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
     """Executa el flux d'agents i retorna els esdeveniments en directe (text/event-stream) per a la vista prèvia."""
     _pres(u['id'], pid)
-    ordre = ((await req.json()).get('ordre') or '').strip()
+    cos = await req.json(); ordre = (cos.get('ordre') or '').strip()
+    idioma = cos.get('idioma') if cos.get('idioma') in ('ca', 'es', 'en') else 'ca'
     if not ordre: raise HTTPException(400, 'Ordre buida')
     cfg = config_usuari(u['id']); qq = queue.Queue()
     def corre():
         try:
-            r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg)
+            r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg, idioma=idioma)
             if r.get('execucio'): db.q("UPDATE execucions SET resposta=? WHERE id=?", (r.get('resposta'), r['execucio']))
             qq.put({'tipus': 'fi', **r})
         except Exception as e: qq.put({'tipus': 'fi', 'error': str(e)})

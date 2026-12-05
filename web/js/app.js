@@ -1,155 +1,190 @@
 const AG = ['interpret', 'cercador', 'calculista', 'redactor', 'revisor', 'maquetador'];
-const NOMS = {interpret: 'Entenent el que has dit', cercador: 'Buscant el material', calculista: 'Calculant', redactor: 'Escrivint el pressupost', revisor: 'Revisant', maquetador: 'Preparant el PDF'};
-let P = null, vista = 'client', ocupat = false, previes = new Set();
+let P = null, vista = 'client', ocupat = false, previes = new Set(), JO = {};
 llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join('');
-api('/api/jo').then(u => qui.textContent = u.empresa || u.email).catch(() => location.href = '/login');
+mic.innerHTML = ic('mic'); env.innerHTML = ic('up');
+posaIcones(); tradueix();
+api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut(); }).catch(() => location.href = '/login');
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
 document.body.classList.add('sense-panell');
+estatBola.textContent = t('llest');
 
-// ---------- pàgines (xat / catàleg / partides / informes) ----------
+// efecte d'ona en prémer qualsevol botó
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.b, .rod, .tema, .idiomes button'); if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), o = document.createElement('span');
+  o.className = 'ona'; o.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.style.overflow = 'hidden';
+  b.append(o); setTimeout(() => o.remove(), 550);
+});
+function salut() { const h = new Date().getHours(), n = (JO.nom || '').split(' ')[0];
+  return t(h < 14 ? 'salutacio_mati' : h < 21 ? 'salutacio_tarda' : 'salutacio_nit') + (n ? ', ' + n : ''); }
+
+// ---------- pàgines ----------
+let paginaAct = 'xat';
 function pagina(p) {
-  ['xat', 'cataleg', 'partides', 'informes'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
+  paginaAct = p;
+  ['cataleg', 'partides', 'informes'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
   document.getElementById('p-xat').style.display = p === 'xat' ? 'flex' : 'none';
   botoPanell.style.display = p === 'xat' ? '' : 'none';
-  if (p !== 'xat') { titol.innerHTML = '<a href="#" onclick="pagina(\'xat\');return false" style="text-decoration:none">← Tornar al pressupost</a>'; document.body.classList.add('sense-panell'); }
+  document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('act', b.dataset.p === p));
+  if (p !== 'xat') { titol.innerHTML = `<button class="b" onclick="pagina('xat')">${ic('back')}<span>${esc(t('tornar'))}</span></button>`; document.body.classList.add('sense-panell'); }
   else posaTitol();
   if (p === 'informes') informes();
   if (p === 'partides') carregaPartides();
   if (innerWidth < 800) document.body.classList.add('sense-lateral');
 }
-document.querySelectorAll('.lat-peu [data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
-function posaTitol() { titol.textContent = P ? `Pressupost Nº ${P.numero}${P.client ? ' · ' + P.client : ''}` : 'Pressupost per veu'; }
+function posaTitol() { if (paginaAct === 'xat') titol.textContent = P ? `${t('pressupost')} ${P.numero}${P.client ? ' · ' + P.client : ''}` : MARCA; }
 async function informes() {
-  const d = await api('/api/informes'), t = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
-  const ok = (t.acceptat || {}).n || 0, dec = ok + ((t.rebutjat || {}).n || 0);
-  kpis.innerHTML = [['Pressupostos', n], ['Import pressupostat', eur(d.per_estat.reduce((a, e) => a + (e.total || 0), 0))],
-    ['Acceptats', `${ok} · ${eur((t.acceptat || {}).total || 0)}`], ['Taxa d\'acceptació', dec ? Math.round(ok / dec * 100) + ' %' : '—']]
+  const d = await api('/api/informes'), tt = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
+  const ok = (tt.acceptat || {}).n || 0, dec = ok + ((tt.rebutjat || {}).n || 0);
+  kpis.innerHTML = [[t('pressupostos'), n], [t('import_press'), eur(d.per_estat.reduce((a, e) => a + (e.total || 0), 0))],
+    [t('acceptats'), `${ok} · ${eur((tt.acceptat || {}).total || 0)}`], [t('taxa'), dec ? Math.round(ok / dec * 100) + ' %' : '—']]
     .map(([k, v]) => `<div class="card" style="padding:16px"><div class="mut pet">${k}</div><div style="font-size:22px;font-weight:600;margin-top:4px">${v}</div></div>`).join('');
-  iCli.innerHTML = d.per_client.map(c => `<tr><td>${esc(c.client)}</td><td>${c.n}</td><td style="text-align:right">${eur(c.total)}</td><td>${c.acceptats}</td><td style="text-align:right">${eur(c.total_acceptat)}</td></tr>`).join('') || '<tr><td colspan=5 class="mut">Encara no hi ha dades</td></tr>';
+  iCli.innerHTML = d.per_client.map(c => `<tr><td>${esc(c.client)}</td><td>${c.n}</td><td style="text-align:right">${eur(c.total)}</td><td>${c.acceptats}</td><td style="text-align:right">${eur(c.total_acceptat)}</td></tr>`).join('') || `<tr><td colspan=5 class="mut">${t('sense_dades')}</td></tr>`;
   iMes.innerHTML = d.per_mes.map(m => `<tr><td>${esc(m.mes)}</td><td>${m.n}</td><td style="text-align:right">${eur(m.total)}</td><td>${m.acceptats}</td></tr>`).join('');
 }
 
-// ---------- missatges (estil xat) ----------
-function msg(t, qui = 'ia', cls = '') {
+// ---------- missatges ----------
+function msg(text, qui = 'ia', cls = '') {
   buit.style.display = 'none';
   const e = document.createElement('div'); e.className = `m ${qui} ${cls}`;
-  if (qui === 'ia') e.innerHTML = '<div class="av"></div><div class="txt"></div>';
-  (e.querySelector('.txt') || e).textContent = t; msgs.append(e); conv.scrollTop = 1e9; return e;
+  if (qui === 'ia') {
+    e.innerHTML = `<div class="av"></div><div class="cos"><div class="txt"></div><div class="accions"><button class="b ico" data-tt="copiar">${ic('copy')}</button><button class="b ico" data-tt="llegir">${ic('volume')}</button></div></div>`;
+    const [bc, bl] = e.querySelectorAll('.accions .b');
+    bc.onclick = () => { navigator.clipboard?.writeText(e.querySelector('.txt').textContent); bc.innerHTML = ic('check'); setTimeout(() => bc.innerHTML = ic('copy'), 1200); };
+    bl.onclick = () => diu(e.querySelector('.txt').textContent, true);
+    tradueix(e);
+  }
+  (e.querySelector('.txt') || e).textContent = text; msgs.append(e); conv.scrollTop = 1e9; return e;
 }
-function buida() { msgs.innerHTML = ''; buit.style.display = ''; }
-function estatBolaSet(c, t) { bola.className = 'bola ' + c; estatBola.textContent = t; }
+// la resposta apareix a poc a poc, com si s'escrivís
+function escriu(e, text) {
+  const el = e.querySelector('.txt'), paraules = String(text).split(/(\s+)/); let i = 0; el.textContent = ''; el.classList.add('cursor');
+  return new Promise(ok => { (function pas() {
+    el.textContent += paraules.slice(i, i + 2).join(''); i += 2; conv.scrollTop = 1e9;
+    if (i < paraules.length) setTimeout(pas, 22); else { el.classList.remove('cursor'); ok(); }
+  })(); });
+}
+function buida() { msgs.innerHTML = ''; buit.style.display = ''; salutacio.textContent = salut(); }
+function estatBolaSet(c, txt) { bola.className = 'bola ' + c; estatBola.textContent = txt; }
 const llum = (a, c) => { const e = document.getElementById('ll-' + a); if (e) e.className = c || ''; };
 
-// ---------- llista de pressupostos (a l'esquerra, per client) ----------
+// ---------- llista ----------
 async function carregaLlista() {
   const ps = await api('/api/pressupostos'), g = {};
   const f = (filtre.value || '').toLowerCase();
-  ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || 'Sense client'] ??= []).push(p));
-  llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map(p =>
-    `<div class="it ${P && P.id === p.id ? 'act' : ''}" onclick="obre(${p.id})"><div class="txt"><b>Nº ${esc(p.numero)} · ${esc(p.obra || 'sense títol')}</b><small>${eur(p.total)} · ${esc(p.estat)}</small></div><button class="x" title="Esborrar" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">🗑</button></div>`).join('')).join('')
-    || '<p class="mut pet" style="padding:8px 10px">Encara no tens pressupostos.</p>';
+  ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || t('sense_client')] ??= []).push(p));
+  llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map((p, i) =>
+    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><div class="txt"><b>Nº ${esc(p.numero)} · ${esc(p.obra || t('sense_titol'))}</b><small>${eur(p.total)} · ${esc(t(p.estat))}</small></div><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
+    || `<p class="mut pet" style="padding:8px 10px">${t('cap_pressupost')}</p>`;
   return ps;
 }
 async function obre(id) {
   pagina('xat');
   P = await api('/api/pressupostos/' + id); previes = new Set(); buida();
-  const conv_ = await api(`/api/pressupostos/${id}/conversa`).catch(() => []);
-  conv_.forEach(c => { msg(c.ordre, 'jo'); msg(c.resposta || (c.error ? 'Error: ' + c.error : 'Fet.'), 'ia', c.error ? 'error' : ''); });
-  if (!conv_.length && (P.dades.capitols || []).length) msg(`Pressupost ${P.numero}${P.client ? ' de ' + P.client : ''}. Digues què vols afegir o canviar.`);
+  const cv = await api(`/api/pressupostos/${id}/conversa`).catch(() => []);
+  cv.forEach(c => { msg(c.ordre, 'jo'); msg(c.resposta || (c.error ? 'Error: ' + c.error : '✓'), 'ia', c.error ? 'error' : ''); });
+  if (!cv.length && (P.dades.capitols || []).some(c => c.linies.length)) msg(t('obert', {n: P.numero, c: P.client ? ' · ' + P.client : ''}));
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = P.estat; enllacos(); posaTitol(); carregaLlista();
-  togglePanell(innerWidth >= 1100 && (P.dades.capitols || []).some(c => c.linies.length) );
+  togglePanell(innerWidth >= 1100 && (P.dades.capitols || []).some(c => c.linies.length) || !!P.totals.ma_obra && innerWidth >= 1100);
 }
 async function nouPressupost() {
   pagina('xat');
   P = await api('/api/pressupostos', {method: 'POST'}); previes = new Set(); buida();
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
-const EXEMPLES = ["Per a Joan Garcia: 20 metres de cable 3x2,5", "Posa-hi 6 endolls Efapel blancs", "4 hores d'oficial i 4 d'ajudant", "Canviar una caldera, preu tancat 250 euros"];
-exemples.innerHTML = EXEMPLES.map(e => `<button type="button">${esc(e)}</button>`).join('');
-exemples.querySelectorAll('button').forEach(b => b.onclick = () => envia(b.textContent));
+function pintaExemples() {
+  exemples.innerHTML = ['ex1', 'ex2', 'ex3', 'ex4'].map(k => `<button type="button" class="b">${esc(t(k))}</button>`).join('');
+  exemples.querySelectorAll('button').forEach(b => b.onclick = () => envia(b.textContent));
+}
+pintaExemples();
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
 
 // ---------- vista prèvia ----------
-const preuL = (l, t) => l.sub != null ? Math.round(l.sub * (t.subcontracta || 1.15) * 100) / 100 : l.p;
+const preuL = (l, tf) => l.sub != null ? Math.round(l.sub * (tf.subcontracta || 1.15) * 100) / 100 : l.p;
 function pinta(d, tot) {
-  const t = d.tarifes || {}, intern = vista === 'intern', c = d.client || [];
+  const tf = d.tarifes || {}, intern = vista === 'intern', c = d.client || [];
   let files = '';
   d.capitols.forEach((cap, ci) => {
     const tc = (tot.capitols[ci] || {}).total;
     files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">${esc(cap.nom)}</td><td style="text-align:right;white-space:nowrap">${eur(tc)}</td></tr>`;
     cap.linies.forEach(l => { const k = cap.nom + '|' + l.art, nou = !previes.has(k); previes.add(k);
       files += `<tr class="${nou ? 'nou-l' : ''}"><td>${esc(l.art)}${intern && l.sub != null ? ` <span class="xip">subcontracta ${eur(l.sub)} + 15 %</span>` : ''}${intern && l.font ? `<div class="mut pet">${esc(l.font)} · ${esc(l.ref || '')}${l.hores_ofi_u ? ` · ${l.hores_ofi_u} h/u` : ''}</div>` : ''}</td>
-        <td style="text-align:right">${l.q}</td>${intern ? `<td style="text-align:right">${eur(preuL(l, t))}</td><td style="text-align:right">${eur(l.q * preuL(l, t))}</td>` : ''}</tr>`; });
+        <td style="text-align:right">${l.q}</td>${intern ? `<td style="text-align:right">${eur(preuL(l, tf))}</td><td style="text-align:right">${eur(l.q * preuL(l, tf))}</td>` : ''}</tr>`; });
   });
-  if (tot.ma_obra) files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">MÀ D'OBRA${intern ? ' · ' + esc(JSON.stringify(d.ma_obra)) : ''}</td><td style="text-align:right;white-space:nowrap">${eur(tot.ma_obra)}</td></tr>`;
-  full.innerHTML = `<div style="display:flex;justify-content:space-between"><b style="font-size:16px">PRESSUPOST Nº ${esc(d.num)}${intern ? ' · DETALL INTERN' : ''}</b><span class="mut">${esc(d.data || '')}</span></div>
-  <p style="margin:6px 0 0"><b>${esc(c[0] || 'Client per definir')}</b><br><span class="mut">${esc([c[1], c[2], d.telefons].filter(Boolean).join(' · '))}</span></p>
+  if (tot.ma_obra) files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">MÀ D'OBRA${intern ? ' · ' + esc(Object.entries(d.ma_obra || {}).map(([k, v]) => k + ' ' + v).join(', ')) : ''}</td><td style="text-align:right;white-space:nowrap">${eur(tot.ma_obra)}</td></tr>`;
+  full.innerHTML = `<div style="display:flex;justify-content:space-between"><b style="font-size:16px">${t('pressupost_n')} ${esc(d.num)}${intern ? ' · ' + t('detall_intern') : ''}</b><span class="mut">${esc(d.data || '')}</span></div>
+  <p style="margin:6px 0 0"><b>${esc(c[0] || t('client_per_definir'))}</b><br><span class="mut">${esc([c[1], c[2], d.telefons].filter(Boolean).join(' · '))}</span></p>
   ${d.titol ? `<p style="margin-top:14px"><b>${esc(d.titol)}</b></p>` : ''}
-  ${files ? `<table style="margin-top:14px"><thead><tr><th>Article</th><th style="text-align:right">Quant.</th>${intern ? '<th style="text-align:right">Preu</th><th style="text-align:right">Import</th>' : ''}</tr></thead><tbody>${files}</tbody></table>` : '<p class="mut" style="text-align:center;margin:120px 0">Encara buit</p>'}
-  <p style="text-align:right;font-size:15px;margin-top:18px"><b>Base imposable: ${eur(tot.base)}</b><br><span class="mut">IVA 21 %: ${eur(tot.iva)} · Total: ${eur(tot.total)}</span>
-  ${intern && tot.comissio ? `<br><span class="mut pet">Inclou comissió de company: ${eur(tot.comissio)}</span>` : ''}</p>`;
+  ${files ? `<table style="margin-top:14px"><thead><tr><th>${t('article')}</th><th style="text-align:right">${t('quant')}</th>${intern ? `<th style="text-align:right">${t('preu')}</th><th style="text-align:right">${t('import')}</th>` : ''}</tr></thead><tbody>${files}</tbody></table>` : `<p class="mut" style="text-align:center;margin:120px 0">${t('buit')}</p>`}
+  <p style="text-align:right;font-size:15px;margin-top:18px"><b>${t('base')}: ${eur(tot.base)}</b><br><span class="mut">${t('iva')}: ${eur(tot.iva)} · ${t('total')}: ${eur(tot.total)}</span>
+  ${intern && tot.comissio ? `<br><span class="mut pet">${t('comissio')}: ${eur(tot.comissio)}</span>` : ''}</p>`;
 }
 
-// ---------- resposta en veu alta (navegador, sense serveis externs) ----------
+// ---------- resposta en veu alta ----------
 parla.checked = localStorage.getItem('parla') === '1';
 parla.onchange = () => localStorage.setItem('parla', parla.checked ? '1' : '0');
-function diu(t) {
-  if (!parla.checked || !t || !window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance(String(t).replace(/€/g, ' euros').slice(0, 400));
-  const v = speechSynthesis.getVoices(); u.voice = v.find(x => /^ca/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null;
-  u.lang = u.voice ? u.voice.lang : 'ca-ES'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+function diu(text, sempre) {
+  if ((!parla.checked && !sempre) || !text || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/€/g, IDIOMA === 'en' ? ' euros' : ' euros').slice(0, 500));
+  const v = speechSynthesis.getVoices(), pref = {ca: /^ca/i, es: /^es/i, en: /^en/i}[IDIOMA];
+  u.voice = v.find(x => pref.test(x.lang)) || (IDIOMA === 'ca' ? v.find(x => /^es/i.test(x.lang)) : null) || null;
+  u.lang = u.voice ? u.voice.lang : {ca: 'ca-ES', es: 'es-ES', en: 'en-GB'}[IDIOMA]; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-// ---------- ordre -> agents (en directe) ----------
+// ---------- ordre -> agents ----------
 let pensant = null;
 async function envia(ordre) {
   if (ocupat) return; if (!P) await nouPressupost();
-  ocupat = true; env.disabled = true; msg(ordre, 'jo'); pensant = msg('Hi estic treballant', 'ia', 'pensant');
-  estatBolaSet('pensa', 'Hi estic treballant...'); AG.forEach(a => llum(a));
+  ocupat = true; env.disabled = true; msg(ordre, 'jo'); pensant = msg(t('treballant'), 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla');
+  estatBolaSet('pensa', t('treballant') + '...'); AG.forEach(a => llum(a));
   if (innerWidth >= 1100) togglePanell(true);
   try {
-    const r = await fetch(`/api/pressupostos/${P.id}/ordre`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ordre})});
+    const r = await fetch(`/api/pressupostos/${P.id}/ordre`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ordre, idioma: IDIOMA})});
     if (!r.ok) throw new Error((await r.json()).detail);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
     while (true) {
       const {value, done} = await rd.read(); if (done) break;
       buf += dec.decode(value, {stream: true}); let i;
       while ((i = buf.indexOf('\n\n')) >= 0) { const bloc = buf.slice(0, i); buf = buf.slice(i + 2);
-        if (bloc.startsWith('data: ')) esdeveniment(JSON.parse(bloc.slice(6))); }
+        if (bloc.startsWith('data: ')) await esdeveniment(JSON.parse(bloc.slice(6))); }
     }
-  } catch (x) { respon('Hi ha hagut un problema: ' + x.message, true); estatBolaSet('', 'Error'); }
+  } catch (x) { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
   ocupat = false; env.disabled = !txt.value.trim();
 }
-function respon(t, error) { if (pensant) { pensant.remove(); pensant = null; } msg(t, 'ia', error ? 'error' : ''); }
-function esdeveniment(ev) {
-  if (ev.tipus === 'pas') { llum(ev.agent, ev.estat); if (ev.estat === 'treballant') { estatBola.textContent = NOMS[ev.agent] + '...'; if (pensant) pensant.querySelector('.txt').textContent = NOMS[ev.agent]; } }
+async function respon(text, error) {
+  const e = pensant; pensant = null;
+  if (e) { e.classList.remove('pensant'); e.classList.toggle('error', !!error); e.querySelector('.txt').classList.remove('brilla'); await escriu(e, text); }
+  else msg(text, 'ia', error ? 'error' : '');
+}
+async function esdeveniment(ev) {
+  if (ev.tipus === 'pas') { llum(ev.agent, ev.estat); if (ev.estat === 'treballant') { estatBola.textContent = t(ev.agent) + '...'; if (pensant) pensant.querySelector('.txt').textContent = t(ev.agent); } }
   if (ev.tipus === 'estat') { P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); }
   if (ev.tipus === 'fi') {
-    if (ev.error) { respon('Hi ha hagut un error: ' + ev.error, true); estatBolaSet('', 'Error'); return; }
-    P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); respon(ev.resposta); diu(ev.resposta);
-    avisos.innerHTML = (ev.avisos || []).map(a => `<div class="avis">${esc(a)}</div>`).join('');
-    estatBolaSet('', 'Llest'); P.client = (ev.estat.client || [])[0] || P.client; posaTitol(); carregaLlista();
+    if (ev.error) { await respon(t('error', {e: ev.error}), true); estatBolaSet('', 'Error'); return; }
+    P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); diu(ev.resposta); await respon(ev.resposta);
+    avisos.innerHTML = (ev.avisos || []).map(a => `<div class="avis">${ic('alert')}<span>${esc(tradueixAvis(a))}</span></div>`).join('');
+    estatBolaSet('', t('llest')); P.client = (ev.estat.client || [])[0] || P.client; posaTitol(); carregaLlista();
   }
 }
-// caixa d'escriure: Enter envia, Maj+Enter fa salt de línia, creix sola
-const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 200) + 'px'; env.disabled = ocupat || !txt.value.trim(); };
+const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || !txt.value.trim(); };
 txt.oninput = ajusta;
 txt.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-f.onsubmit = e => { e.preventDefault(); const t = txt.value.trim(); if (t && !ocupat) { txt.value = ''; ajusta(); envia(t); } };
+f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if (v && !ocupat) { txt.value = ''; ajusta(); envia(v); } };
 
-// ---------- veu: es grava al navegador i es transcriu al servidor (Whisper local) ----------
+// ---------- micròfon ----------
 let rec, trossos = [];
-// Tria del micròfon: evita els virtuals (Steam, Virtual, Stereo Mix...) que no capten res
 const VIRTUAL = /steam|virtual|stereo mix|mezcla est|cable output|voicemeeter|nvidia broadcast/i;
 async function llistaMics() {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications');
   const guardat = localStorage.getItem('mic') || '';
-  micSel.innerHTML = '<option value="">Micròfon per defecte</option>' + ds.filter(d => d.deviceId !== 'default').map((d, i) =>
-    `<option value="${esc(d.deviceId)}">${esc(d.label || 'Micròfon ' + (i + 1))}</option>`).join('');
+  micSel.innerHTML = `<option value="">${esc(t('mic_defecte'))}</option>` + ds.filter(d => d.deviceId !== 'default').map((d, i) =>
+    `<option value="${esc(d.deviceId)}">${esc(d.label || t('microfon') + ' ' + (i + 1))}</option>`).join('');
   if (guardat && ds.some(d => d.deviceId === guardat)) micSel.value = guardat;
   else { const def = ds.find(d => d.deviceId === 'default'); const bo = ds.find(d => d.label && !VIRTUAL.test(d.label) && d.deviceId !== 'default');
     if (def && VIRTUAL.test(def.label) && bo) { micSel.value = bo.deviceId; localStorage.setItem('mic', bo.deviceId); } }
@@ -157,44 +192,56 @@ async function llistaMics() {
 }
 micSel.onchange = () => localStorage.setItem('mic', micSel.value);
 llistaMics(); navigator.mediaDevices?.addEventListener?.('devicechange', llistaMics);
+const barres = [...nivell.querySelectorAll('i')];
 mic.onclick = async () => {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) {
-    msg(location.hostname === 'localhost' || location.hostname === '127.0.0.1'
-      ? 'Aquest navegador no deixa gravar. Prova amb Chrome o Edge.'
-      : `El micròfon només funciona si obres l'app com a http://localhost:${location.port || 80} en aquest mateix ordinador (o amb https). Des d'una adreça com ${location.host} el navegador el bloqueja.`, 'ia', 'error');
-    return;
-  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { msg(t('mic_bloquejat'), 'ia', 'error'); return; }
   let s;
   try { s = await navigator.mediaDevices.getUserMedia({audio: micSel.value ? {deviceId: {exact: micSel.value}} : true}); llistaMics(); }
-  catch (x) { msg(x.name === 'NotAllowedError' ? 'El navegador no té permís per fer servir el micròfon. Clica el cadenat de la barra d\'adreces, posa Micròfon: Permetre i torna-ho a provar.'
-      : x.name === 'NotFoundError' ? 'No trobo cap micròfon connectat a l\'ordinador.' : 'No puc fer servir el micròfon: ' + x.message, 'ia', 'error'); return; }
+  catch (x) { msg(x.name === 'NotAllowedError' ? t('sense_permis') : x.name === 'NotFoundError' ? t('sense_mic') : t('veu_error', {e: x.message}), 'ia', 'error'); return; }
   const ctx = new AudioContext(), an = ctx.createAnalyser(); ctx.createMediaStreamSource(s).connect(an); const buf = new Uint8Array(an.fftSize);
   rec = new MediaRecorder(s); trossos = []; const t0 = Date.now(); let maxNivell = 0;
   rec.ondataavailable = e => { if (e.data.size) trossos.push(e.data); };
   rec.onstop = async () => {
-    s.getTracks().forEach(t => t.stop()); ctx.close(); mic.classList.remove('on'); mic.textContent = '🎙';
-    if (Date.now() - t0 < 700) { estatBolaSet('', 'Massa curt: prem, parla i torna a prémer per acabar'); return; }
-    if (maxNivell < 4) { msg(`No he sentit res pel micròfon «${micSel.selectedOptions[0]?.text || 'per defecte'}». Tria un altre micròfon a la llista de sota (per exemple, els auriculars) i torna-ho a provar.`, 'ia', 'error'); estatBolaSet('', 'No he sentit res'); return; }
-    estatBolaSet('pensa', 'Passant la veu a text...'); txt.placeholder = 'Passant la veu a text...';
+    s.getTracks().forEach(x => x.stop()); ctx.close(); mic.classList.remove('on'); mic.innerHTML = ic('mic'); f.classList.remove('escolta'); mic.title = t('parlar');
+    if (Date.now() - t0 < 700) { estatBolaSet('', t('massa_curt')); return; }
+    if (maxNivell < 4) { msg(t('no_sentit', {m: micSel.selectedOptions[0]?.text || t('mic_defecte')}), 'ia', 'error'); estatBolaSet('', t('llest')); return; }
+    estatBolaSet('pensa', t('transcrivint'));
     const fd = new FormData(); fd.append('audio', new Blob(trossos, {type: rec.mimeType || 'audio/webm'}), 'veu.webm');
     try { const r = await fetch('/api/veu', {method: 'POST', body: fd}); const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
       if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
-      if (d.text && d.text.trim()) envia(d.text.trim()); else { msg('No he entès res del que has dit. Parla una mica més a prop del micròfon i torna-ho a provar.', 'ia', 'error'); estatBolaSet('', 'No t\'he sentit bé'); } }
-    catch (x) { msg('La veu no ha funcionat: ' + x.message + '. Mentrestant, pots escriure-ho.', 'ia', 'error'); estatBolaSet('', 'Error de veu'); }
-    txt.placeholder = 'Explica la feina...';
+      if (d.text && d.text.trim()) envia(d.text.trim()); else { msg(t('no_entes_veu'), 'ia', 'error'); estatBolaSet('', t('llest')); } }
+    catch (x) { msg(t('veu_error', {e: x.message}), 'ia', 'error'); estatBolaSet('', 'Error'); }
   };
-  rec.start(250); mic.classList.add('on'); mic.textContent = '■'; estatBolaSet('escolta', 'T\'escolto... prem ■ quan acabis');
-  (function nivell() { if (rec.state !== 'recording') { bola.style.setProperty('--nivell', 1); return; }
+  rec.start(250); mic.classList.add('on'); mic.innerHTML = ic('stop'); mic.title = t('aturar'); f.classList.add('escolta'); estatBolaSet('escolta', t('escoltant'));
+  (function niv() { if (rec.state !== 'recording') { bola.style.setProperty('--nivell', 1); return; }
     an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); maxNivell = Math.max(maxNivell, m);
-    bola.style.setProperty('--nivell', 1 + m / 160); requestAnimationFrame(nivell); })();
+    bola.style.setProperty('--nivell', 1 + m / 160); barres.forEach((b, i) => b.style.height = Math.max(4, Math.min(20, m / 3 * (0.6 + Math.abs(Math.sin(Date.now() / 120 + i))))) + 'px');
+    requestAnimationFrame(niv); })();
 };
+
+// ---------- ajustos ----------
+function obreAjustos() { pintaAjustos(); llistaMics(); ajustos.classList.add('obert'); }
+function tancaAjustos() { ajustos.classList.remove('obert'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tancaAjustos(); });
+function pintaAjustos() {
+  const tm = localStorage.getItem('tema') || 'clar';
+  document.querySelectorAll('.tema').forEach(b => b.classList.toggle('act', b.dataset.tema === tm));
+  document.querySelectorAll('[data-idioma]').forEach(b => b.classList.toggle('act', b.dataset.idioma === IDIOMA));
+}
+document.querySelectorAll('.tema').forEach(b => b.onclick = () => { localStorage.setItem('tema', b.dataset.tema); aplicaTema(b.dataset.tema); pintaAjustos(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => aplicaTema());
+document.querySelectorAll('[data-idioma]').forEach(b => b.onclick = () => {
+  IDIOMA = b.dataset.idioma; localStorage.setItem('idioma', IDIOMA); tradueix(); pintaExemples(); pintaAjustos(); posaTitol(); salutacio.textContent = salut();
+  if (!ocupat) estatBola.textContent = t('llest'); if (P) pinta(P.dades, P.totals); carregaLlista(); llistaMics();
+  if (paginaAct !== 'xat') pagina(paginaAct);
+});
 
 // ---------- catàleg ----------
 let tC; cq.oninput = () => { clearTimeout(tC); tC = setTimeout(async () => {
   if (cq.value.trim().length < 2) { cres.innerHTML = ''; return; }
   const d = await api('/api/cerca?n=30&q=' + encodeURIComponent(cq.value));
-  cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet">${esc(r.categoria || '')}</div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || '<tr><td colspan=4 class="mut">Sense resultats</td></tr>';
+  cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet">${esc(r.categoria || '')}</div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || `<tr><td colspan=4 class="mut">${t('sense_res')}</td></tr>`;
 }, 200); };
 api('/api/fonts').then(f => cfonts.textContent = f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '));
 carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost(); });
@@ -203,7 +250,7 @@ carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost()
 let PARTS = [], PE = null;
 async function carregaPartides() { PARTS = await api('/api/partides');
   tPart.innerHTML = PARTS.map(p => `<tr style="cursor:pointer" onclick="editaPartida(${p.id})"><td><b>${esc(p.nom)}</b><div class="mut pet">${p.components.length} materials · ${p.hores_oficial || 0} h oficial · ${p.hores_ajudant || 0} h ajudant</div></td><td style="text-align:right;white-space:nowrap">${eur(p.preu)} / ${esc(p.unitat)}</td></tr>`).join('')
-    || '<tr><td colspan=2 class="mut">Encara no n\'has creat cap.</td></tr>'; }
+    || `<tr><td colspan=2 class="mut">${t('cap_partida')}</td></tr>`; }
 function editaPartida(id) {
   PE = id ? JSON.parse(JSON.stringify(PARTS.find(p => p.id === id))) : {nom: '', unitat: 'ud', components: [], hores_oficial: 0, hores_ajudant: 0, notes: ''};
   pintaPE();
@@ -233,8 +280,8 @@ async function esborraPE() { if (!confirm('Esborrar la partida?')) return; await
 // ---------- esborrar pressupostos ----------
 async function esborraP(id, num) {
   id = id || (P && P.id); num = num || (P && P.numero); if (!id) return;
-  if (!confirm(`Segur que vols esborrar el pressupost ${num}? No es pot desfer.`)) return;
-  await api('/api/pressupostos/' + id, {method: 'DELETE'}); toast(`Pressupost ${num} esborrat`);
+  if (!confirm(t('confirma_esborrar', {n: num}))) return;
+  await api('/api/pressupostos/' + id, {method: 'DELETE'}); toast(t('esborrat', {n: num}));
   const ps = await carregaLlista();
   if (P && P.id === id) { P = null; if (ps.length) obre(ps[0].id); else nouPressupost(); }
 }

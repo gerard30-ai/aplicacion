@@ -31,3 +31,8 @@ th,td{padding:10px 8px;border-bottom:1px solid var(--line)}tr:last-child td{bord
 .xip.fet{background:#dcfce7;color:#166534}.xip.error{background:#fee2e2;color:#991b1b}.xip.en_curs,.xip.treballant{background:#dbeafe;color:#1e40af}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--fg);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:99;animation:ap .3s forwards}
 @media (max-width:760px){nav.top .enll a.amaga{display:none}}
+/* tema fosc (Ajustos > Aparença) */
+html[data-tema=fosc]{--bg:#1c1c1b;--fg:#ecebe8;--mut:#a3a29d;--line:#3a3936;--card:#262624;color-scheme:dark}
+html[data-tema=fosc] input,html[data-tema=fosc] textarea,html[data-tema=fosc] select{background:#2b2b29;color:var(--fg)}
+html[data-tema=fosc] .btn{background:var(--fg);color:#1c1c1b;border-color:var(--fg)}html[data-tema=fosc] .btn.sec{background:transparent;color:var(--fg);border-color:var(--line)}
+html[data-tema=fosc] .xip{background:#333230}html[data-tema=fosc] .toast{color:#1c1c1b}
