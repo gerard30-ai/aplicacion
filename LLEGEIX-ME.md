@@ -24,7 +24,19 @@ Catàlegs, preus, descomptes, factures, la base de dades i els PDF es queden a l
 - `server/main.py` API i pàgines. `web/` interfície (HTML/CSS/JS, sense compilar res).
 - Pàgines: `/` landing, `/contacte`, `/login`, `/app` (xat amb bola i vista prèvia, catàleg), `/admin` (credencials, monitor d'agents en directe, missatges, sistema).
 
+## Com es fa un pressupost
+A `/app`: «+ Nou pressupost» (número correlatiu des de `ultim_numero` de la configuració) i dictar o escriure ordres:
+«Per a Marta Puig: 20 metres de cable 3x2,5, 6 endolls Efapel blancs i 4 hores d'oficial», «treu els endolls»,
+«canvia el cable a 30 metres», «pladur del sostre 350 euros» (subcontracta +15 %), «mà d'obra 420 euros».
+La vista prèvia s'actualitza mentre treballen els agents; botons per al PDF client i el detall intern.
+Sense model d'IA funciona amb regles per a les ordres habituals; amb el model (Ollama) entén ordres lliures.
+
+## PDF amb el format de cada empresa
+Per defecte, plantilla genèrica neta amb les dades de l'empresa (configuració → `empresa`: nom, adreca, nif, telefon, email, logo).
+Per copiar exactament el format d'una empresa: carpeta `dades/plantilles/<nom>/genera.py` amb `main(json, pdf)` i
+`empresa.plantilla_pdf = "<nom>"` a la seva configuració (només l'admin la pot assignar).
+
 ## Estat
 - Fase 1 (feta): cercador, usuaris i credencials, landing/contacte, monitor d'agents, xat escrit amb vista prèvia, gravació de veu.
-- Fase 2: agents amb el model d'IA, edició per veu, PDF amb el format de l'empresa (genera.py), dues versions.
+- Fase 2 (feta): flux d'agents complet, edició per ordres, vista prèvia en directe, PDF client + detall intern, llista per client.
 - Fase 3: configuració inicial (proveïdors, tipus d'obra, pujar exemples), informes per client.

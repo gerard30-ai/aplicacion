@@ -1,5 +1,5 @@
 """Servidor de l'app de pressupostos per veu.  Arrencar:  uvicorn server.main:app --host 0.0.0.0 --port 8000"""
-import asyncio, json, os, smtplib, threading
+import asyncio, json, os, queue, smtplib, threading
 from email.message import EmailMessage
 from fastapi import FastAPI, Request, HTTPException, Depends, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse
@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from . import db, config, veu
 from .agents import runner, flux, llm
+from .pressupost import model as M
 
 WEB = os.path.join(config.ARREL, 'web')
 app = FastAPI(title='Pressupostos per veu')
@@ -35,6 +36,12 @@ def cal_admin(u=Depends(cal_usuari)):
 def pagina(nom): return FileResponse(os.path.join(WEB, nom))
 
 # ---------- pàgines públiques ----------
+@app.get('/favicon.ico')
+def favicon():
+    from fastapi.responses import Response
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><radialGradient id="g" cx=".3" cy=".3"><stop offset="0" stop-color="#93c5fd"/><stop offset=".6" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></radialGradient></defs><circle cx="16" cy="16" r="14" fill="url(#g)"/></svg>'
+    return Response(svg, media_type='image/svg+xml')
+
 @app.get('/')
 def inici(): return pagina('index.html')
 @app.get('/contacte')
@@ -114,14 +121,79 @@ async def api_veu(audio: UploadFile = File(...), u=Depends(cal_usuari)):
     if len(dades) > 25 * 1024 * 1024: raise HTTPException(413, 'Àudio massa llarg')
     return {'text': await asyncio.to_thread(veu.transcriu, dades)}
 
-# ---------- API: flux d'agents ----------
-@app.post('/api/ordre')
-async def api_ordre(req: Request, u=Depends(cal_usuari)):
-    d = await req.json()
-    ordre = (d.get('ordre') or '').strip()
+# ---------- API: configuració de l'empresa (la fase 3 hi posarà l'assistent inicial) ----------
+def config_usuari(uid):
+    r = db.q("SELECT dades FROM configuracions WHERE usuari_id=?", (uid,), un=True)
+    return json.loads(r['dades']) if r and r['dades'] else {}
+
+@app.get('/api/configuracio')
+def api_config(u=Depends(cal_usuari)): return config_usuari(u['id'])
+
+@app.put('/api/configuracio')
+async def api_config_desa(req: Request, u=Depends(cal_usuari)):
+    vell = config_usuari(u['id']); d = {**vell, **(await req.json())}
+    if u['rol'] != 'admin':   # la plantilla PDF pròpia (codi) només la pot assignar l'administrador
+        d.setdefault('empresa', {})['plantilla_pdf'] = (vell.get('empresa') or {}).get('plantilla_pdf')
+    db.q("INSERT INTO configuracions(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades, actualitzat=datetime('now')",
+         (u['id'], json.dumps(d, ensure_ascii=False)))
+    return d
+
+# ---------- API: pressupostos ----------
+def _pres(uid, pid):
+    p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pid, uid), un=True)
+    if not p: raise HTTPException(404, 'Pressupost no trobat')
+    p['dades'] = json.loads(p['dades']); p['totals'] = M.totals(p['dades']); return p
+
+@app.get('/api/pressupostos')
+def api_pressupostos(u=Depends(cal_usuari)):
+    return db.q("SELECT id, numero, client, obra, estat, total, creat, actualitzat FROM pressupostos WHERE usuari_id=? ORDER BY CAST(numero AS INTEGER) DESC, id DESC", (u['id'],))
+
+@app.post('/api/pressupostos')
+def api_pressupost_nou(u=Depends(cal_usuari)):
+    cfg = config_usuari(u['id'])
+    nums = [int(r['numero']) for r in db.q("SELECT numero FROM pressupostos WHERE usuari_id=?", (u['id'],)) if str(r['numero']).isdigit()]
+    num = max(nums + [int(cfg.get('ultim_numero') or 0)]) + 1
+    d = M.nou(num, cfg)
+    pid = db.q("INSERT INTO pressupostos(usuari_id, numero, dades, total) VALUES (?,?,?,0)", (u['id'], str(num), json.dumps(d, ensure_ascii=False)))
+    return _pres(u['id'], pid)
+
+@app.get('/api/pressupostos/{pid}')
+def api_pressupost(pid: int, u=Depends(cal_usuari)): return _pres(u['id'], pid)
+
+@app.patch('/api/pressupostos/{pid}')
+async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
+    _pres(u['id'], pid); d = await req.json()
+    if d.get('estat') in ('esborrany', 'entregat', 'acceptat', 'rebutjat'):
+        db.q("UPDATE pressupostos SET estat=?, actualitzat=datetime('now') WHERE id=?", (d['estat'], pid))
+    return _pres(u['id'], pid)
+
+@app.get('/api/pressupostos/{pid}/pdf/{versio}')
+def api_pdf(pid: int, versio: str, u=Depends(cal_usuari)):
+    p = _pres(u['id'], pid)
+    if versio not in ('client', 'intern'): raise HTTPException(404)
+    f = os.path.join(flux.carpeta(u['id'], p['numero']), f"{p['numero']}_{versio}.pdf")
+    if not os.path.exists(f): raise HTTPException(404, 'Encara no hi ha PDF: afegeix alguna cosa al pressupost')
+    nom = f"{p['numero']} - {p['client'] or 'client'}{' - DETALL INTERN' if versio == 'intern' else ''}.pdf"
+    return FileResponse(f, media_type='application/pdf', filename=nom, content_disposition_type='inline')
+
+@app.post('/api/pressupostos/{pid}/ordre')
+async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
+    """Executa el flux d'agents i retorna els esdeveniments en directe (text/event-stream) per a la vista prèvia."""
+    _pres(u['id'], pid)
+    ordre = ((await req.json()).get('ordre') or '').strip()
     if not ordre: raise HTTPException(400, 'Ordre buida')
-    ex_id, res = await asyncio.to_thread(flux.executa, u['id'], ordre)
-    return {'execucio': ex_id, 'resultat': res}
+    cfg = config_usuari(u['id']); qq = queue.Queue()
+    def corre():
+        try: qq.put({'tipus': 'fi', **flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put)})
+        except Exception as e: qq.put({'tipus': 'fi', 'error': str(e)})
+    threading.Thread(target=corre, daemon=True).start()
+    async def gen():
+        while True:
+            ev = await asyncio.to_thread(qq.get)
+            if ev.get('tipus') == 'pas': ev.pop('sortida', None)
+            yield f"data: {json.dumps(ev, ensure_ascii=False, default=str)}\n\n"
+            if ev.get('tipus') == 'fi': break
+    return StreamingResponse(gen(), media_type='text/event-stream')
 
 # ---------- API: administració ----------
 @app.get('/api/admin/usuaris')
@@ -151,6 +223,16 @@ async def adm_actiu(uid: int, req: Request, a=Depends(cal_admin)):
     d = await req.json()
     if uid == a['id']: raise HTTPException(400, 'No et pots desactivar a tu mateix')
     db.q("UPDATE usuaris SET actiu=? WHERE id=?", (1 if d.get('actiu') else 0, uid)); return {'ok': True}
+
+@app.get('/api/admin/usuaris/{uid}/configuracio')
+def adm_config(uid: int, a=Depends(cal_admin)): return config_usuari(uid)
+
+@app.put('/api/admin/usuaris/{uid}/configuracio')
+async def adm_config_desa(uid: int, req: Request, a=Depends(cal_admin)):
+    d = await req.json()
+    db.q("INSERT INTO configuracions(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades, actualitzat=datetime('now')",
+         (uid, json.dumps(d, ensure_ascii=False)))
+    return d
 
 @app.get('/api/admin/contactes')
 def adm_contactes(a=Depends(cal_admin)): return db.q("SELECT * FROM contactes ORDER BY creat DESC LIMIT 200")

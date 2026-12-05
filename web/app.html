@@ -1,6 +1,10 @@
 <!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressupost per veu</title>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
-body{height:100vh;display:flex;flex-direction:column}main{flex:1;display:grid;grid-template-columns:minmax(340px,1fr) 1.15fr;min-height:0}
+body{height:100vh;display:flex;flex-direction:column}main{flex:1;display:grid;grid-template-columns:230px minmax(320px,1fr) 1.2fr;min-height:0}
+.llista{border-right:1px solid var(--line);overflow:auto;padding:14px 10px}.llista h4{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:14px 8px 4px}
+.it{padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14px}.it:hover{background:#f4f4f5}.it.act{background:#fff;box-shadow:0 1px 3px #0001}.it small{display:block;color:var(--mut);font-size:12px}
+.eines{display:flex;gap:8px;justify-content:flex-end;max-width:720px;margin:0 auto 12px;flex-wrap:wrap}.avis{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 auto 10px;max-width:720px}
+.full .cap td{background:#f4f4f5;font-weight:600}.full .nou{animation:flash 1.6s}@keyframes flash{0%{background:#dbeafe}100%{background:transparent}}
 .xat{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 .msgs{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:10px}
 .m{max-width:85%;padding:10px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap}.m.jo{align-self:flex-end;background:var(--fg);color:#fff;border-bottom-right-radius:4px}
@@ -10,18 +14,22 @@ body{height:100vh;display:flex;flex-direction:column}main{flex:1;display:grid;gr
 .vista{overflow:auto;padding:28px;background:#f4f4f5}.full{background:#fff;max-width:720px;margin:auto;min-height:600px;box-shadow:0 10px 40px #0000000f;border-radius:6px;padding:40px 44px;font-size:13px}
 .full .lin{animation:ap .4s forwards;opacity:0}.pestanyes{display:flex;gap:6px}.pestanyes button{border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--mut)}.pestanyes button.act{background:#fff;color:var(--fg);box-shadow:0 1px 3px #0001}
 .agents{display:flex;gap:6px;justify-content:center;margin-top:6px}.agents span{width:8px;height:8px;border-radius:50%;background:var(--line);transition:.3s}.agents span.treballant{background:var(--acc);box-shadow:0 0 8px var(--acc)}.agents span.fet{background:var(--ok)}.agents span.error{background:var(--err)}
-@media(max-width:900px){main{grid-template-columns:1fr}.vista{display:none}}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}.llista{display:none}}@media(max-width:760px){main{grid-template-columns:1fr}.vista{display:none}}
 </style></head><body>
 <nav class="top"><div class="wrap" style="max-width:none"><a class="marca" href="/app"><i></i><span data-marca></span></a>
  <div class="enll"><div class="pestanyes"><button class="act" data-p="xat">Pressupost</button><button data-p="cataleg">Catàleg</button></div><span id="qui" class="mut pet"></span><a href="#" onclick="surt()" class="pet">Sortir</a></div></div></nav>
 <main id="p-xat">
+ <aside class="llista"><button class="btn" style="width:100%;justify-content:center" onclick="nouPressupost()">+ Nou pressupost</button><div id="llista"></div></aside>
  <section class="xat">
   <div style="padding:28px 0 6px"><div id="bola" class="bola" style="--mida:130px"><div class="aura"></div><div class="nucli"></div></div>
    <div class="agents" id="llums"></div><p id="estatBola" class="mut pet" style="text-align:center;margin:6px 0 0">Prem el micròfon i explica la feina</p></div>
-  <div class="msgs" id="msgs"><div class="m ia">Hola! Explica'm l'obra: client, què cal fer, materials i hores. Exemple: «20 metres de cable 3x2,5, 6 endolls Efapel blancs i un magnetotèrmic Chint de 16».</div></div>
+  <div class="msgs" id="msgs"></div>
   <form class="barra" id="f"><button type="button" class="mic" id="mic" title="Parla">🎙</button><input id="txt" placeholder="O escriu aquí..." autocomplete="off"><button class="btn">Envia</button></form>
  </section>
- <section class="vista"><div class="full" id="full"><p class="mut" style="text-align:center;margin-top:220px">Aquí veuràs el pressupost mentre es construeix.</p></div></section>
+ <section class="vista"><div class="eines"><div class="pestanyes" style="margin-right:auto"><button class="act" id="vClient" onclick="setVista('client')">Client</button><button id="vIntern" onclick="setVista('intern')">Detall intern</button></div>
+  <select id="estatP" style="width:auto;padding:6px 10px" onchange="canviaEstat()"><option value="esborrany">Esborrany</option><option value="entregat">Entregat</option><option value="acceptat">Acceptat</option><option value="rebutjat">Rebutjat</option></select>
+  <a class="btn sec pet" id="pdfC" target="_blank">PDF client</a><a class="btn sec pet" id="pdfI" target="_blank">PDF intern</a></div>
+  <div id="avisos"></div><div class="full" id="full"><p class="mut" style="text-align:center;margin-top:220px">Aquí veuràs el pressupost mentre es construeix.</p></div></section>
 </main>
 <main id="p-cataleg" style="display:none;grid-template-columns:1fr;overflow:auto"><div class="wrap" style="padding-top:32px;width:100%">
  <h2>Catàleg</h2><p class="mut">Cerca en català o castellà: «endoll efapel blanc», «cable 3x2,5», «split kosner 12».</p>

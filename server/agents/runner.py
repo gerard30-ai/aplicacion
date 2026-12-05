@@ -31,35 +31,43 @@ def _emet(ev):
         for qq in list(_subs): qq.put(ev)
 
 class Execucio:
-    def __init__(self, usuari_id, ordre, pressupost_id=None):
+    def __init__(self, usuari_id, ordre, pressupost_id=None, on_event=None):
+        self.on_event = on_event
         self.id = db.q("INSERT INTO execucions(usuari_id, ordre, pressupost_id) VALUES (?,?,?)", (usuari_id, ordre, pressupost_id))
         self.usuari_id = usuari_id
-        _emet({'tipus': 'execucio', 'id': self.id, 'estat': 'en_curs', 'usuari_id': usuari_id})
+        self._e({'tipus': 'execucio', 'id': self.id, 'estat': 'en_curs', 'usuari_id': usuari_id})
+
+    def _e(self, ev):
+        _emet(ev)
+        if self.on_event: self.on_event(ev)
+
+    def emet_client(self, ev):
+        if self.on_event: self.on_event(ev)
 
     def log(self, agent, missatge, nivell='info'):
         db.q("INSERT INTO logs(execucio_id, agent, nivell, missatge) VALUES (?,?,?,?)", (self.id, agent, nivell, missatge))
-        _emet({'tipus': 'log', 'execucio': self.id, 'agent': agent, 'nivell': nivell, 'missatge': missatge})
+        self._e({'tipus': 'log', 'execucio': self.id, 'agent': agent, 'nivell': nivell, 'missatge': missatge})
 
     def pas(self, agent, funcio, entrada):
         pid = db.q("INSERT INTO passos(execucio_id, agent, estat, entrada) VALUES (?,?,?,?)",
                    (self.id, agent, 'treballant', json.dumps(entrada, ensure_ascii=False, default=str)[:20000]))
-        _emet({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'treballant'})
+        self._e({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'treballant'})
         t0 = time.time()
         try:
             sortida = funcio(entrada, self)
             db.q("UPDATE passos SET estat='fet', fi=strftime('%Y-%m-%d %H:%M:%f','now'), sortida=? WHERE id=?",
                  (json.dumps(sortida, ensure_ascii=False, default=str)[:50000], pid))
-            _emet({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'fet', 'segons': round(time.time() - t0, 2), 'sortida': sortida})
+            self._e({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'fet', 'segons': round(time.time() - t0, 2), 'sortida': sortida})
             return sortida
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
             db.q("UPDATE passos SET estat='error', fi=strftime('%Y-%m-%d %H:%M:%f','now'), error=? WHERE id=?",
                  (err + '\n' + traceback.format_exc()[-3000:], pid))
             self.log(agent, err, 'error')
-            _emet({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'error', 'error': err})
+            self._e({'tipus': 'pas', 'execucio': self.id, 'agent': agent, 'estat': 'error', 'error': err})
             raise
 
     def acaba(self, error=None):
         db.q("UPDATE execucions SET estat=?, fi=strftime('%Y-%m-%d %H:%M:%f','now'), error=? WHERE id=?",
              ('error' if error else 'fet', error, self.id))
-        _emet({'tipus': 'execucio', 'id': self.id, 'estat': 'error' if error else 'fet', 'error': error})
+        self._e({'tipus': 'execucio', 'id': self.id, 'estat': 'error' if error else 'fet', 'error': error})

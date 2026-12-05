@@ -26,7 +26,8 @@ def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2)
         return ''.join(b.get('text', '') for b in r.get('content', []))
     msgs = ([{'role': 'system', 'content': sistema}] if sistema else []) + missatges
     cos = {'model': config.OLLAMA_MODEL, 'messages': msgs, 'stream': False, 'options': {'temperature': temperatura}}
-    if json_mode: cos['format'] = 'json'
+    if json_mode: cos['format'] = json_mode if isinstance(json_mode, dict) else 'json'   # esquema JSON (Ollama >= 0.5)
+    cos['think'] = False
     r = _post(config.OLLAMA_URL.rstrip('/') + '/api/chat', cos, {})
     return r.get('message', {}).get('content', '')
 

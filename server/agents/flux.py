@@ -1,9 +1,15 @@
-"""Flux d'agents. FASE 1: Intèrpret (model o, si no n'hi ha, regles simples) + Cercador (RAG) reals;
-la resta es completen a la fase 2 (aquí deixen constància al registre)."""
-import json, re
+"""Flux d'agents que construeix i modifica un pressupost a partir d'una ordre (veu o text).
+Intèrpret -> Cercador -> Calculista -> Redactor -> Revisor -> Maquetador.
+El model d'IA (local o API) només s'usa per entendre l'ordre i triar entre candidats; preus, càlculs i regles són codi fix."""
+import json, os, re, copy
 from .runner import Execucio
 from . import llm
 from ..rag.search import Cercador
+from ..rag.text import normalitza
+from ..pressupost import model as M
+from ..pressupost import pdf as PDF
+from .. import db
+from ..config import DADES
 
 _cercador = None
 def cercador():
@@ -11,62 +17,224 @@ def cercador():
     if _cercador is None: _cercador = Cercador()
     return _cercador
 
-SIST_INTERPRET = """Ets l'agent Intèrpret d'una empresa d'instal·lacions (electricitat, lampisteria, clima).
-Rebs l'ordre d'un instal·lador i retornes NOMÉS JSON: {"client": str|null, "obra": str|null, "idioma": "ca"|"es"|null,
-"materials": [{"cerca": "text curt per buscar al catàleg", "quantitat": número, "unitat": "ud"|"m"}],
-"ma_obra": {"oficial_h": número, "ajudant_h": número}|null, "notes": str}"""
+# ------------------------------------------------------------------ INTÈRPRET
+ESQUEMA = {"type": "object", "properties": {
+    "accions": {"type": "array", "items": {"type": "object", "properties": {
+        "op": {"type": "string", "enum": ["afegir", "treure", "quantitat", "preu", "client", "titol", "ma_obra", "subcontracta", "idioma", "partida", "comissio"]},
+        "cerca": {"type": "string"}, "quantitat": {"type": "number"}, "partida": {"type": "string"}, "quin": {"type": "string"},
+        "preu": {"type": "number"}, "nom": {"type": "string"}, "adreca": {"type": "string"}, "poblacio": {"type": "string"},
+        "telefon": {"type": "string"}, "titol": {"type": "string"}, "oficial": {"type": "number"}, "ajudant": {"type": "number"},
+        "parella": {"type": "number"}, "preu_tancat": {"type": "number"}, "text": {"type": "string"}, "cost": {"type": "number"},
+        "idioma": {"type": "string"}, "percentatge": {"type": "number"}}, "required": ["op"]}},
+    "resposta": {"type": "string"}}, "required": ["accions", "resposta"]}
+
+SIST = """Ets l'Intèrpret d'una app de pressupostos per a instal·ladors (electricitat, lampisteria, clima).
+Rebs l'ESTAT ACTUAL del pressupost i una ORDRE dictada. Retorna NOMÉS JSON amb la llista d'accions i una resposta curta en català.
+Operacions:
+- afegir: material o partida nova. "cerca" = descripció curta per al catàleg (marca, mida, color), "quantitat", "partida" opcional.
+- treure: "quin" = índex [p.l] o text de la línia.
+- quantitat: "quin" + "quantitat" nova.   - preu: "quin" + "preu" nou (només si ho diu explícitament).
+- client: nom, adreca, poblacio, telefon.  - titol: títol de l'obra.  - idioma: "ca" o "es".
+- ma_obra: hores "oficial", "ajudant", "parella" o "preu_tancat" en euros.
+- subcontracta: feina d'un altre ofici (pladur, pintor, fuster...), "text" i "cost" en euros.
+- partida: crear una partida buida amb "nom".   - comissio: "percentatge" de comissió per a un company (5 = 5 %).
+No inventis preus ni descomptes. Les quantitats en metres van en metres."""
 
 def interpret(entrada, ex: Execucio):
-    ordre = entrada['ordre']
+    ordre, estat = entrada['ordre'], entrada['estat']
     try:
-        txt = llm.xat([{'role': 'user', 'content': ordre}], sistema=SIST_INTERPRET, json_mode=True)
-        dades = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
-        ex.log('interpret', 'Ordre interpretada amb el model d\'IA')
-        return dades
+        txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n\nORDRE: {ordre}"}],
+                      sistema=SIST, json_mode=ESQUEMA)
+        d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
+        ex.log('interpret', f"Model: {len(d.get('accions', []))} accions")
+        return {**entrada, 'accions': d.get('accions', []), 'resposta': d.get('resposta', ''), 'via': 'model'}
     except Exception as e:
-        ex.log('interpret', f"Model no disponible ({e}); faig servir regles simples", 'avis')
-    mats = []
-    for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\n', ordre):
-        tros = tros.strip()
-        if len(tros) < 3: continue
-        m = re.match(r'(\d+(?:[.,]\d+)?)\s*(m|metres|metros|ml|ud|unitats|unidades)?\s+(?:de\s+)?(.*)', tros)
-        if m: mats.append({'cerca': m.group(3), 'quantitat': float(m.group(1).replace(',', '.')), 'unitat': 'm' if (m.group(2) or '').startswith('m') else 'ud'})
-        else: mats.append({'cerca': tros, 'quantitat': 1, 'unitat': 'ud'})
-    return {'client': None, 'obra': None, 'idioma': None, 'materials': mats, 'ma_obra': None, 'notes': 'regles simples'}
+        ex.log('interpret', f"Model no disponible ({str(e)[:120]}); faig servir regles", 'avis')
+    return {**entrada, 'accions': regles(ordre), 'resposta': '', 'via': 'regles'}
 
-def cerca_materials(entrada, ex: Execucio):
-    out = []
-    for m in entrada.get('materials', []):
-        r = cercador().cerca(m['cerca'], n=3)
-        if not r: ex.log('cercador', f"Sense resultats per «{m['cerca']}»", 'avis')
-        out.append({**m, 'candidats': [{k: x[k] for k in ('font', 'codi', 'descripcio', 'pvp', 'ref')} for x in r]})
-    ex.log('cercador', f"{len(out)} materials buscats al catàleg")
-    return {**entrada, 'materials': out}
+NUM = r'(\d+(?:[.,]\d+)?)'
+def _n(x): return float(x.replace(',', '.'))
 
+def regles(ordre):
+    """Interpretació sense model: cobreix les ordres més habituals."""
+    acc = []
+    o = ordre.strip().rstrip('.')
+    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a casa(?: de| d'| del)?)\s+(?:la |el |en |na )?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
+    if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
+    if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
+    mo = {}
+    for k, pat in (('oficial', r'oficial'), ('ajudant', r'ajudant|ayudante|aprenent'), ('parella', r'parella|pareja')):
+        mm = re.search(NUM + r"\s*h(?:ores|oras)?\s*(?:d'|de |del )?(?:" + pat + ')', o, re.I)
+        if mm: mo[k] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
+    mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
+    if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
+    if mo: acc.append({'op': 'ma_obra', **mo})
+    for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
+        t = tros.strip(' .')
+        if len(t) < 3: continue
+        if re.match(r"(treu|traieu|elimina|esborra|borra|quita|sobra)\b", t, re.I):
+            acc.append({'op': 'treure', 'quin': re.sub(r"^\w+\s+(?:el |la |els |les |l')?", '', t)}); continue
+        mm = re.match(r"(?:canvia|cambia|posa|pon)\s+(?:la quantitat (?:de |del )?)?(.+?)\s+a\s+" + NUM + r"\s*(?:m|metres|unitats|ud)?$", t, re.I)
+        if mm: acc.append({'op': 'quantitat', 'quin': mm.group(1), 'quantitat': _n(mm.group(2))}); continue
+        mm = re.match(r"(?:subcontracta|pladur|pintor|fuster|paleta|guixaire)\b(.*?)" + NUM + r"\s*(?:€|euros?)", t, re.I)
+        if mm: acc.append({'op': 'subcontracta', 'text': t[:mm.start(2)].strip(), 'cost': _n(mm.group(2))}); continue
+        mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
+        if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1))}); continue
+        t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
+        if len(t2) >= 3: acc.append({'op': 'afegir', 'cerca': t2, 'quantitat': 1})
+    return acc
+
+# ------------------------------------------------------------------ CERCADOR
+SIST_TRIA = "Tria l'article del catàleg que correspon millor a la petició. Retorna NOMÉS JSON {\"index\": número} (0 si cap encaixa, començant per 1)."
+
+def cerca(entrada, ex: Execucio):
+    accions = copy.deepcopy(entrada['accions'])
+    for a in accions:
+        if a['op'] != 'afegir': continue
+        cands = cercador().cerca(a.get('cerca', ''), n=6)
+        a['candidats'] = [{k: c[k] for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores')} for c in cands]
+        tria = 0 if cands else None
+        if len(cands) > 1 and entrada.get('via') == 'model':
+            try:
+                llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
+                r = json.loads(re.search(r'\{.*\}', llm.xat([{'role': 'user', 'content': f"Petició: {a['cerca']}\n{llista}"}],
+                                                           sistema=SIST_TRIA, json_mode=True), re.S).group(0))
+                if 1 <= int(r.get('index', 0)) <= len(cands): tria = int(r['index']) - 1
+            except Exception as e:
+                ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
+        a['triat'] = tria
+        if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
+        else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
+    return {**entrada, 'accions': accions}
+
+# ------------------------------------------------------------------ CALCULISTA
 def calcula(entrada, ex: Execucio):
-    linies = []
-    for m in entrada['materials']:
-        if m['candidats']:
-            c = m['candidats'][0]
-            linies.append({'art': c['descripcio'], 'q': m['quantitat'], 'p': c['pvp'], 'import': round(m['quantitat'] * (c['pvp'] or 0), 2)})
-    mo = entrada.get('ma_obra') or {}
-    import_mo = round((mo.get('oficial_h') or 0) * 40 + (mo.get('ajudant_h') or 0) * 30, 2)
-    return {**entrada, 'linies': linies, 'import_ma_obra': import_mo, 'base': round(sum(l['import'] for l in linies) + import_mo, 2)}
+    for a in entrada['accions']:
+        if a['op'] == 'afegir' and a.get('triat') is not None:
+            c = a['candidats'][a['triat']]
+            a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': c['pvp'], 'ref': c.get('ref') or c.get('codi'),
+                          'font': c['font'], 'categoria': c.get('categoria')}
+            if c.get('tipus') == 'partida' and c.get('hores'):
+                a['linia']['hores_ofi_u'] = c['hores']
+        if a['op'] == 'subcontracta':
+            a['linia'] = {'art': (a.get('text') or 'SUBCONTRACTA').upper(), 'q': 1, 'sub': a.get('cost') or 0}
+    return entrada
 
-def pendent(nom):
-    def f(entrada, ex):
-        ex.log(nom, 'Aquest agent s\'activa a la fase 2', 'info')
-        return entrada
-    return f
+# ------------------------------------------------------------------ REDACTOR
+PARTIDES = [  # (paraules de la categoria, nom ca, nom es)
+    (('mecan', 'cable', 'tubo corrugado', 'tubo rigido', 'caja', 'magneto', 'diferencial', 'interruptor', 'enchufe', 'canaliz', 'protecc', 'ilumin', 'electric', 'instalacion', 'ade', 'efapel', 'chint', 'circuito', 'movilidad', 'canal efapel', 'downlight', 'led', 'luminaria', 'foco', 'plafon', 'lampara'), 'ELECTRICITAT', 'ELECTRICIDAD'),
+    (('clima', 'ventila', 'aire', 'unex', 'split'), 'CLIMATITZACIÓ', 'CLIMATIZACIÓN'),
+    (('calefac', 'gas', 'caldera', 'radiador'), 'CALEFACCIÓ', 'CALEFACCIÓN'),
+    (('baño', 'grifer', 'sanit'), 'SANITARIS', 'SANITARIOS'),
+    (('fontan', 'tuber', 'saneam', 'bomba'), "AIGUA I DESGUASSOS", 'AGUA Y DESAGÜES'),
+    (('renovab', 'fotovolt', 'solar'), 'ENERGIA SOLAR', 'ENERGÍA SOLAR'),
+    (('albañil', 'tabique', 'ceram', 'obra civil', 'impermeab', 'aislam'), 'PALETERIA', 'ALBAÑILERÍA'),
+]
+def nom_partida(cat, lang):
+    c = (cat or '').lower()
+    for claus, ca, es in PARTIDES:
+        if any(k in c for k in claus): return ca if lang == 'ca' else es
+    return 'MATERIAL'
 
-def executa(usuari_id, ordre):
-    ex = Execucio(usuari_id, ordre)
+def redacta(entrada, ex: Execucio):
+    d = copy.deepcopy(entrada['estat']); lang = d.get('idioma', 'ca'); fets = []
+    def partida(nom):
+        nom = (nom or 'MATERIAL').upper()
+        c = next((c for c in d['capitols'] if c['nom'] == nom), None)
+        if not c: c = {'nom': nom, 'linies': []}; d['capitols'].append(c)
+        return c
+    for a in entrada['accions']:
+        op = a['op']
+        if op == 'afegir' and a.get('linia'):
+            l = a['linia']; nom = a.get('partida') or nom_partida(f"{l.pop('categoria', '')} {l['art']}", lang)
+            partida(nom)['linies'].append(l); fets.append(f"+ {l['q']:g} × {l['art']}")
+        elif op == 'subcontracta' and a.get('linia'):
+            partida(a.get('partida') or ('SUBCONTRACTES' if lang == 'ca' else 'SUBCONTRATAS'))['linies'].append(a['linia'])
+            fets.append(f"+ subcontracta {a['linia']['art']} ({a['linia']['sub']:.2f} € + 15 %)")
+        elif op in ('treure', 'quantitat', 'preu'):
+            pos = M.troba_linia(d, a.get('quin', ''))
+            if not pos: ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); continue
+            ci, li = pos; l = d['capitols'][ci]['linies'][li]
+            if op == 'treure':
+                d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}")
+                if not d['capitols'][ci]['linies']: d['capitols'].pop(ci)
+            elif op == 'quantitat' and a.get('quantitat') is not None:
+                l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
+            elif op == 'preu' and a.get('preu') is not None:
+                l['p'] = a['preu']; l.pop('sub', None); fets.append(f"{l['art']}: preu {a['preu']:.2f} €")
+        elif op == 'client':
+            cl = d['client']
+            for i, k in enumerate(('nom', 'adreca', 'poblacio')):
+                if a.get(k): cl[i] = a[k].upper()
+            if a.get('telefon'): d['telefons'] = a['telefon']
+            fets.append(f"client {cl[0]}")
+        elif op == 'titol' and a.get('titol'):
+            d['titol'] = a['titol'].upper(); d['obra'] = a['titol'].lower(); fets.append(f"títol {d['titol']}")
+        elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
+            d['idioma'] = a['idioma']; fets.append('idioma ' + ('català' if a['idioma'] == 'ca' else 'castellà'))
+        elif op == 'ma_obra':
+            mo = d.setdefault('ma_obra', {})
+            for k in ('oficial', 'ajudant', 'parella', 'preu_tancat'):
+                if a.get(k) is not None: mo[k] = a[k]
+            fets.append(f"mà d'obra {M.import_mo(d):.2f} €")
+        elif op == 'partida' and a.get('nom'):
+            partida(a['nom']); fets.append(f"partida {a['nom'].upper()}")
+        elif op == 'comissio' and a.get('percentatge') is not None:
+            d['comissio_company'] = a['percentatge'] / 100 if a['percentatge'] > 1 else a['percentatge']; fets.append(f"comissió {d['comissio_company'] * 100:g} %")
+    ex.log('redactor', '; '.join(fets) or 'Cap canvi')
+    return {**entrada, 'estat': d, 'fets': fets}
+
+# ------------------------------------------------------------------ REVISOR
+def revisa(entrada, ex: Execucio):
+    d = entrada['estat']; avisos = []
+    for c in d['capitols']:
+        for l in c['linies']:
+            l.pop('dte', None)                          # mai descomptes si no es demanen
+            if l.get('p') is None and l.get('sub') is None: avisos.append(f"«{l['art']}» no té preu")
+            if (l.get('q') or 0) <= 0: avisos.append(f"«{l['art']}» té quantitat 0")
+            if l.get('sub') is not None and not l.get('_avisat'):
+                avisos.append(f"S'ha afegit un 15 % de comissió a la subcontracta «{l['art']}»"); l['_avisat'] = True
+    if not d['client'][0]: avisos.append('Falta el nom del client')
+    hores_part = sum((l.get('hores_ofi_u') or 0) * (l.get('q') or 0) for c in d['capitols'] for l in c['linies'])
+    d['hores'] = {'partides_oficial': round(hores_part, 2), **{k: v for k, v in (d.get('ma_obra') or {}).items() if k in ('oficial', 'ajudant', 'parella')}}
+    for a in avisos: ex.log('revisor', a, 'avis')
+    return {**entrada, 'estat': d, 'avisos': avisos, 'totals': M.totals(d)}
+
+# ------------------------------------------------------------------ MAQUETADOR
+def carpeta(usuari_id, num):
+    p = os.path.join(DADES, 'pressupostos', str(usuari_id), str(num)); os.makedirs(p, exist_ok=True); return p
+
+def maqueta(entrada, ex: Execucio):
+    d = entrada['estat']
+    if not any(c['linies'] for c in d['capitols']) and not M.import_mo(d):
+        return {**entrada, 'pdfs': {}}
+    emp = entrada.get('empresa') or {}; dirp = carpeta(ex.usuari_id, d['num']); pdfs = {}
+    for v in ('client', 'intern'):
+        out = os.path.join(dirp, f"{d['num']}_{v}.pdf")
+        PDF.genera(d, v, out, emp); pdfs[v] = out
+    ex.log('maquetador', f"PDF client i detall intern generats ({'plantilla pròpia' if emp.get('plantilla_pdf') else 'plantilla genèrica'})")
+    return {**entrada, 'pdfs': pdfs}
+
+# ------------------------------------------------------------------ EXECUCIÓ
+def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None):
+    p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
+    estat = json.loads(p['dades'])
+    ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
     try:
-        d = ex.pas('interpret', interpret, {'ordre': ordre})
-        d = ex.pas('cercador', cerca_materials, d)
-        d = ex.pas('calculista', calcula, d)
-        for a in ('redactor', 'revisor', 'maquetador'):
-            d = ex.pas(a, pendent(a), d)
-        ex.acaba(); return ex.id, d
+        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat})
+        x = ex.pas('cercador', cerca, x)
+        x = ex.pas('calculista', calcula, x)
+        x = ex.pas('redactor', redacta, x)
+        ex.emet_client({'tipus': 'estat', 'estat': x['estat'], 'totals': M.totals(x['estat'])})
+        x = ex.pas('revisor', revisa, x)
+        x['empresa'] = empresa
+        x = ex.pas('maquetador', maqueta, x)
+        d = x['estat']; t = x['totals']
+        db.q("UPDATE pressupostos SET dades=?, client=?, obra=?, total=?, actualitzat=datetime('now') WHERE id=?",
+             (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
+        resposta = x.get('resposta') or ('Fet: ' + '; '.join(x['fets']) if x['fets'] else "No he entès què cal canviar. Prova-ho dient el material i la quantitat.")
+        ex.acaba()
+        return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:
-        ex.acaba(str(e)); return ex.id, None
+        ex.acaba(str(e))
+        return {'execucio': ex.id, 'error': str(e)}
