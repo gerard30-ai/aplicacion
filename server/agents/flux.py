@@ -5,7 +5,7 @@ import json, os, re, copy
 from .runner import Execucio
 from . import llm
 from ..rag.search import Cercador
-from ..rag.text import normalitza
+from ..rag.text import normalitza, termes_consulta
 from ..pressupost import model as M
 from ..pressupost import pdf as PDF
 from ..pressupost import partides as PP
@@ -82,13 +82,15 @@ def combina(model, regl, demana_partida=False):
     if rm:
         out = [a for a in out if a.get('op') != 'ma_obra'] + [rm]
     # treure: el model es confon amb els índexs; manen les regles (per text). I el que es treu no s'afegeix.
-    rt = [a for a in regl if a['op'] == 'treure']
+    rt = [a for a in regl if a['op'] in ('treure', 'quantitat', 'preu')]
     if rt:
-        objectius = [set(normalitza(a['quin']).split()) for a in rt]
+        arrel = lambda w: w[:-1] if len(w) > 3 and w.endswith('s') else w
+        objectius = [{arrel(t) for g in termes_consulta(a['quin']) for t in g} for a in rt]
         def toca(txt):
-            w = set(normalitza(txt or '').split())
-            return any(len(w & o) >= max(1, min(len(o), 1)) for o in objectius)
-        out = [a for a in out if a.get('op') != 'treure' and not (a.get('op') == 'afegir' and toca(a.get('cerca')))] + rt
+            w = {arrel(x) for x in normalitza(txt or '').split()}
+            return any(any(x.startswith(o) or o.startswith(x) for x in w for o in obj if len(o) > 2) for obj in objectius)
+        ops = {a['op'] for a in rt}
+        out = [a for a in out if a.get('op') not in ops and not (a.get('op') == 'afegir' and toca(a.get('cerca')))] + rt
     for a in out:
         if a.get('op') == 'afegir':
             if not a.get('quantitat'): a['quantitat'] = 1
@@ -193,8 +195,12 @@ def redacta(entrada, ex: Execucio):
         c = next((c for c in d['capitols'] if c['nom'] == nom), None)
         if not c: c = {'nom': nom, 'linies': []}; d['capitols'].append(c)
         return c
-    for a in entrada['accions']:
+    ordre_ops = {'treure': 0, 'quantitat': 1, 'preu': 1}
+    trets = set()
+    for a in sorted(entrada['accions'], key=lambda a: ordre_ops.get(a['op'], 2)):
         op = a['op']
+        if op == 'afegir' and a.get('linia') and a['linia']['art'] in trets:
+            ex.log('redactor', f"No afegeixo «{a['linia']['art']}»: s'acaba de treure en aquesta mateixa ordre", 'avis'); continue
         if op == 'afegir' and a.get('linia'):
             l = a['linia']; nom = a.get('partida') or nom_partida(f"{l.pop('categoria', '')} {l['art']}", lang)
             partida(nom)['linies'].append(l); fets.append(f"+ {l['q']:g} × {l['art']}")
@@ -206,7 +212,7 @@ def redacta(entrada, ex: Execucio):
             if not pos: ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); continue
             ci, li = pos; l = d['capitols'][ci]['linies'][li]
             if op == 'treure':
-                d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}")
+                d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}"); trets.add(l['art'])
                 if not d['capitols'][ci]['linies']: d['capitols'].pop(ci)
             elif op == 'quantitat' and a.get('quantitat') is not None:
                 l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
