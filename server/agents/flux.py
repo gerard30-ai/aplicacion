@@ -61,7 +61,7 @@ def interpret(entrada, ex: Execucio):
         txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n\nORDRE: {ordre}"}],
                       sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
-        acc = combina(d.get('accions', []), regles(ordre))
+        acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
         return {**entrada, 'accions': acc, 'resposta': '', 'via': 'model'}
     except Exception as e:
@@ -70,7 +70,7 @@ def interpret(entrada, ex: Execucio):
 
 MO_PARAULES = re.compile(r"\b(oficial|ajudant|ayudante|parella|pareja|hores|horas|m[aà] d'obra|mano de obra)\b", re.I)
 
-def combina(model, regl):
+def combina(model, regl, demana_partida=False):
     """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
     per a aquests dos camps manen les regles (deterministes)."""
     out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
@@ -81,8 +81,18 @@ def combina(model, regl):
     rm = next((a for a in regl if a['op'] == 'ma_obra'), None)
     if rm:
         out = [a for a in out if a.get('op') != 'ma_obra'] + [rm]
+    # treure: el model es confon amb els índexs; manen les regles (per text). I el que es treu no s'afegeix.
+    rt = [a for a in regl if a['op'] == 'treure']
+    if rt:
+        objectius = [set(normalitza(a['quin']).split()) for a in rt]
+        def toca(txt):
+            w = set(normalitza(txt or '').split())
+            return any(len(w & o) >= max(1, min(len(o), 1)) for o in objectius)
+        out = [a for a in out if a.get('op') != 'treure' and not (a.get('op') == 'afegir' and toca(a.get('cerca')))] + rt
     for a in out:
-        if a.get('op') == 'afegir' and not a.get('quantitat'): a['quantitat'] = 1
+        if a.get('op') == 'afegir':
+            if not a.get('quantitat'): a['quantitat'] = 1
+            if not demana_partida: a.pop('partida', None)   # la partida la decideix el Redactor (per família)
     return out
 
 NUM = r'(\d+(?:[.,]\d+)?)'
@@ -92,6 +102,7 @@ def regles(ordre):
     """Interpretació sense model: cobreix les ordres més habituals."""
     acc = []
     o = ordre.strip().rstrip('.')
+    o = re.sub(r"\b(\w+)-(li|hi|ho|los|les|la|lo|ne|me|te|nos|vos)\b", r"\1", o)   # treu-li -> treu, posa-hi -> posa
     m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a casa(?: de| d'| del)?)\s+(?:la |el |en |na )?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
     if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
@@ -114,7 +125,8 @@ def regles(ordre):
         mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
         if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1))}); continue
         t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
-        if len(t2) >= 3: acc.append({'op': 'afegir', 'cerca': t2, 'quantitat': 1})
+        if len(t2) >= 3 and not re.fullmatch(r"(afegeix|afegir|posa|pon|añade|treu|també|tambien|i|y)", t2, re.I):
+            acc.append({'op': 'afegir', 'cerca': t2, 'quantitat': 1})
     return acc
 
 # ------------------------------------------------------------------ CERCADOR
