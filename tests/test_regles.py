@@ -62,3 +62,12 @@ def test_installacio_pis():
 def test_respostes_traduides():
     assert text_resposta(["mà d'obra 160.00 €"], [], False, 'es').startswith('Hecho: mano de obra')
     assert text_resposta([], [], True, 'en').startswith("I haven't added anything")
+
+def test_ma_obra_a_zero_del_model_no_compta():
+    out = combina([{'op': 'ma_obra', 'oficial': 0, 'ajudant': 0, 'parella': 0, 'preu_tancat': 0}], regles('quadre elèctric bàsic'))
+    assert not any(a['op'] == 'ma_obra' for a in out)
+
+def test_installacio_elevada():
+    q = rebt.detecta_installacio("instal·lació elèctrica completa d'un pis amb electrificació elevada")
+    assert q and q['elevada']
+    assert rebt.installacio(q, 'ca')['quadre']['tipus'] == 'elevada'

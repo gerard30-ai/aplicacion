@@ -85,6 +85,8 @@ def combina(model, regl, demana_partida=False):
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
         out = [a for a in out if a.get('op') != 'client'] + [{**mc, **rc}]
+    # el model a vegades torna ma_obra amb tot a 0 quan no se n'ha parlat: no és una ordre
+    out = [a for a in out if not (a.get('op') == 'ma_obra' and not any((a.get(k) or 0) for k in ('oficial', 'ajudant', 'parella', 'preu_tancat')))]
     rm = next((a for a in regl if a['op'] == 'ma_obra'), None)
     if rm:
         out = [a for a in out if a.get('op') != 'ma_obra'] + [rm]
@@ -268,7 +270,7 @@ def nom_partida(cat, lang):
     return 'MATERIAL'
 
 def redacta(entrada, ex: Execucio):
-    d = copy.deepcopy(entrada['estat']); lang = d.get('idioma', 'ca'); fets = []
+    d = copy.deepcopy(entrada['estat']); lang = d.get('idioma', 'ca'); fets = []; no_linia = []
     def partida(nom):
         nom = (nom or 'MATERIAL').upper()
         c = next((c for c in d['capitols'] if c['nom'] == nom), None)
@@ -289,7 +291,8 @@ def redacta(entrada, ex: Execucio):
             fets.append(f"+ subcontracta {a['linia']['art']} ({a['linia']['sub']:.2f} € + 15 %)")
         elif op in ('treure', 'quantitat', 'preu'):
             pos = M.troba_linia(d, a.get('quin', ''))
-            if not pos: ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); continue
+            if not pos:
+                ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); no_linia.append(a.get('quin', '')); continue
             ci, li = pos; l = d['capitols'][ci]['linies'][li]
             if op == 'treure':
                 d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}"); trets.add(l['art'])
@@ -301,11 +304,11 @@ def redacta(entrada, ex: Execucio):
         elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon'):
             continue
         elif op == 'client':
-            cl = d['client']
+            cl = d['client']; abans = list(cl)
             for i, k in enumerate(('nom', 'adreca', 'poblacio')):
                 if _valid(a.get(k)): cl[i] = a[k].upper()
             if a.get('telefon'): d['telefons'] = a['telefon']
-            if cl[0]: fets.append(f"client {cl[0]}")
+            if cl[0] and cl != abans: fets.append(f"client {cl[0]}")
         elif op == 'titol' and _valid(a.get('titol')):
             d['titol'] = a['titol'].upper(); d['obra'] = a['titol'].lower(); fets.append(f"títol {d['titol']}")
         elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
@@ -324,7 +327,7 @@ def redacta(entrada, ex: Execucio):
     d['capitols'] = [c for c in d['capitols'] if c['linies']]
     fets = [f for f in fets if not (f.startswith('partida ') and f[8:].upper() in buits)]
     ex.log('redactor', '; '.join(fets) or 'Cap canvi')
-    return {**entrada, 'estat': d, 'fets': fets}
+    return {**entrada, 'estat': d, 'fets': fets, 'no_linia': no_linia}
 
 # ------------------------------------------------------------------ REVISOR
 def revisa(entrada, ex: Execucio):
@@ -413,6 +416,10 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
+        if x.get('no_linia'):
+            nl = {'es': 'No encuentro en el presupuesto', 'en': "I can't find in the quote"}.get(idioma, 'No trobo al pressupost')
+            extra = f"{nl}: " + ', '.join(f'«{q}»' for q in x['no_linia']) + '.'
+            resposta = extra if not (fets or no_trobats) else resposta + ' ' + extra
         notes = [a['text'] for a in x['accions'] if a.get('op') == 'nota']
         if notes:
             resposta = ' '.join(notes) + ((' ' + resposta) if (fets or no_trobats) else '')

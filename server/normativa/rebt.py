@@ -200,7 +200,7 @@ def detecta_installacio(ordre):
     sala = re.search(r'(?:menjador|sala|sal[oó]n|comedor)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
     pass_ = re.search(r'(?:passad[ií]s|pasillo)\s+(?:de\s+)?(\d+)\s*(?:m|metres|metros)', o)
     cuina = re.search(r'(?:cuina|cocina)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
-    return {'op': 'installacio', 'm2': m2, 'dormitoris': dorms, 'banys': banys,
+    return {'op': 'installacio', 'elevada': bool(re.search(r'elevad|elevat', o)), 'm2': m2, 'dormitoris': dorms, 'banys': banys,
             'menjador_m2': int(sala.group(1)) if sala else None, 'passadis_m': int(pass_.group(1)) if pass_ else None,
             'cuina_m2': int(cuina.group(1)) if cuina else None,
             'terrassa': bool(re.search(r'terrassa|terraza|balc[oó]', o)), 'garatge': bool(re.search(r'garatge|garaje', o)),
@@ -253,7 +253,7 @@ def installacio(q, lang='ca', cercador=None):
     if 'C8' in total: extres.append('C8')
     if 'C9' in total: extres.append('C9')
     if q.get('ve'): extres.append('C13')
-    elevada = (q.get('m2') or 0) > 160 or any(x in extres for x in ('C6', 'C7', 'C8', 'C9'))
+    elevada = q.get('elevada') or (q.get('m2') or 0) > 160 or any(x in extres for x in ('C6', 'C7', 'C8', 'C9'))
     # metres de cada tipus de cable
     metres = {}
     for c, el in total.items():

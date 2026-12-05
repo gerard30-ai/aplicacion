@@ -13,7 +13,7 @@ SINONIMS = {
     "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
     "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
     "caixa": "caja", "caixes": "caja", "registre": "registro", "derivacio": "derivacion",
-    "quadre": "cuadro", "diferencial": "diferencial", "magnetotermic": "magnetotermico", "automatic": "magnetotermico",
+    "quadre": "cuadro", "diferencial": "diferencial", "magnetotermic": "magnetotermico automatico pia", "automatic": "magnetotermico",
     "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
     "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
     "plat": "plato", "banyera": "bañera", "vater": "inodoro", "inodor": "inodoro", "wc": "inodoro", "cisterna": "cisterna",
