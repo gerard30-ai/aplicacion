@@ -249,6 +249,16 @@ async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
         db.q("UPDATE pressupostos SET estat=?, actualitzat=datetime('now') WHERE id=?", (d['estat'], pid))
     return _pres(u['id'], pid)
 
+@app.delete('/api/pressupostos/{pid}')
+def api_pressupost_esborra(pid: int, u=Depends(cal_usuari)):
+    import shutil
+    p = _pres(u['id'], pid)
+    db.q("UPDATE execucions SET pressupost_id=NULL WHERE pressupost_id=?", (pid,))
+    db.q("DELETE FROM pressupostos WHERE id=? AND usuari_id=?", (pid, u['id']))
+    if not db.q("SELECT 1 FROM pressupostos WHERE usuari_id=? AND numero=?", (u['id'], p['numero']), un=True):
+        shutil.rmtree(flux.carpeta(u['id'], p['numero']), ignore_errors=True)
+    return {'ok': True}
+
 @app.get('/api/pressupostos/{pid}/pdf/{versio}')
 def api_pdf(pid: int, versio: str, u=Depends(cal_usuari)):
     p = _pres(u['id'], pid)

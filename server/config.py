@@ -1,5 +1,5 @@
 """Configuració de l'app (tot via variables d'entorn o fitxer .env, cap servei extern obligatori)."""
-import os, secrets
+import os, re, secrets
 ARREL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DADES = os.path.join(ARREL, 'dades')
 
@@ -9,7 +9,9 @@ def _env_file():
         for l in open(p, encoding='utf-8'):
             l = l.strip()
             if l and not l.startswith('#') and '=' in l:
-                k, v = l.split('=', 1); os.environ.setdefault(k.strip(), v.strip())
+                k, v = l.split('=', 1)
+                v = re.split(r'\s+#', v, 1)[0]  # treu comentaris al final de línia
+                os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 _env_file()
 # Carpeta de dades privades (catàlegs, preus, base de dades, PDF). Mai es puja al repositori.
 DADES = os.path.abspath(os.environ.get('DADES_DIR') or DADES)

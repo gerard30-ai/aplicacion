@@ -4,8 +4,11 @@ let P = null, vista = 'client', ocupat = false, previes = new Set();
 llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join('');
 api('/api/jo').then(u => qui.textContent = u.empresa || u.email).catch(() => location.href = '/login');
 document.querySelectorAll('nav .pestanyes button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav .pestanyes button').forEach(x => x.classList.toggle('act', x === b));
+  menu.classList.remove('obert');
   document.getElementById('p-xat').style.display = b.dataset.p === 'xat' ? '' : 'none';
+  if (b.dataset.p !== 'xat' && !document.getElementById('tornar')) { const t = document.createElement('button'); t.id = 'tornar'; t.className = 'btn gran'; t.textContent = '← Tornar al pressupost';
+    t.style.cssText = 'position:fixed;bottom:22px;right:22px;z-index:20'; t.onclick = () => document.querySelector('[data-p=xat]').click(); document.body.append(t); }
+  if (b.dataset.p === 'xat') document.getElementById('tornar')?.remove();
   document.getElementById('p-cataleg').style.display = b.dataset.p === 'cataleg' ? 'grid' : 'none';
   document.getElementById('p-informes').style.display = b.dataset.p === 'informes' ? 'grid' : 'none';
   document.getElementById('p-partides').style.display = b.dataset.p === 'partides' ? 'grid' : 'none';
@@ -28,10 +31,11 @@ const llum = (a, c) => { const e = document.getElementById('ll-' + a); if (e) e.
 // ---------- llista de pressupostos per client ----------
 async function carregaLlista() {
   const ps = await api('/api/pressupostos'), g = {};
-  ps.forEach(p => (g[p.client || 'Sense client'] ??= []).push(p));
+  const f = (window.filtre && filtre.value || '').toLowerCase();
+  ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || 'Sense client'] ??= []).push(p));
   llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map(p =>
-    `<div class="it ${P && P.id === p.id ? 'act' : ''}" onclick="obre(${p.id})">${esc(p.numero)} · ${esc(p.obra || 'sense títol')}<small>${eur(p.total)} · ${esc(p.estat)}</small></div>`).join('')).join('')
-    || '<p class="mut pet" style="padding:8px">Encara no tens pressupostos.</p>';
+    `<div class="it ${P && P.id === p.id ? 'act' : ''}" onclick="obre(${p.id});tancaLlista()"><div class="txt"><b>Nº ${esc(p.numero)}</b> · ${esc(p.obra || 'sense títol')}<small>${eur(p.total)} · ${esc(p.estat)}</small></div><button class="x" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">🗑 Esborrar</button></div>`).join('')).join('')
+    || '<p class="mut" style="padding:8px">Encara no tens pressupostos.</p>';
   return ps;
 }
 async function obre(id) {
@@ -44,6 +48,12 @@ async function nouPressupost() {
   msg(`Pressupost nou, número ${P.numero}. Explica'm l'obra: client, què cal fer, materials i hores.\nExemple: «Per a Marta Puig: 20 metres de cable 3x2,5, 6 endolls Efapel blancs i 4 hores d'oficial».`);
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); carregaLlista(); txt.focus();
 }
+document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('obert'); });
+function obreLlista() { calaix.classList.add('obert'); carregaLlista(); }
+function tancaLlista() { calaix.classList.remove('obert'); }
+const EXEMPLES = ["Per a Joan Garcia: 20 metres de cable 3x2,5", "Posa-hi 6 endolls Efapel blancs", "4 hores d'oficial", "Treu els endolls", "Canvia el cable a 30 metres"];
+exemples.innerHTML = '<span class="mut pet" style="width:100%">Pots dir coses com:</span>' + EXEMPLES.map(e => `<button type="button">${esc(e)}</button>`).join('');
+exemples.querySelectorAll('button').forEach(b => b.onclick = () => envia(b.textContent));
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
@@ -69,6 +79,17 @@ function pinta(d, tot) {
   ${intern && tot.comissio ? `<br><span class="mut pet">Inclou comissió de company: ${eur(tot.comissio)}</span>` : ''}</p>`;
 }
 
+// ---------- resposta en veu alta (navegador, sense serveis externs) ----------
+const parla = document.getElementById('parla');
+parla.checked = localStorage.getItem('parla') !== '0';
+parla.onchange = () => localStorage.setItem('parla', parla.checked ? '1' : '0');
+function diu(t) {
+  if (!parla.checked || !t || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(String(t).replace(/[€]/g, ' euros').slice(0, 400));
+  const v = speechSynthesis.getVoices(); u.voice = v.find(x => /^ca/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null;
+  u.lang = u.voice ? u.voice.lang : 'ca-ES'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
 // ---------- ordre -> agents (en directe) ----------
 async function envia(ordre) {
   if (ocupat) return; if (!P) await nouPressupost();
@@ -91,9 +112,9 @@ function esdeveniment(ev) {
   if (ev.tipus === 'estat') { P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); }
   if (ev.tipus === 'fi') {
     if (ev.error) { msg('Hi ha hagut un error: ' + ev.error); estatBolaSet('', 'Error'); return; }
-    P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); msg(ev.resposta);
+    P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); msg(ev.resposta); diu(ev.resposta);
     avisos.innerHTML = (ev.avisos || []).map(a => `<div class="avis">${esc(a)}</div>`).join('');
-    estatBolaSet('', 'Llest. Pots afegir o canviar coses.'); carregaLlista();
+    estatBolaSet('', 'Fet! Prem el botó per afegir o canviar coses'); carregaLlista();
   }
 }
 f.onsubmit = e => { e.preventDefault(); const t = txt.value.trim(); if (t) { txt.value = ''; envia(t); } };
@@ -112,7 +133,7 @@ mic.onclick = async () => {
       try { const r = await fetch('/api/veu', {method: 'POST', body: fd}); const d = await r.json(); if (!r.ok) throw new Error(d.detail);
         if (d.text) envia(d.text); else estatBolaSet('', 'No t\'he sentit bé, torna-ho a provar'); }
       catch (x) { msg(x.message); estatBolaSet('', 'Escriu l\'ordre mentre no hi hagi veu'); } };
-    rec.start(); mic.classList.add('on'); estatBolaSet('escolta', 'T\'escolto... prem un altre cop per acabar');
+    rec.start(); mic.classList.add('on'); estatBolaSet('escolta', 'T\'escolto... Quan acabis, torna a prémer el botó');
     (function nivell() { if (rec.state !== 'recording') { bola.style.setProperty('--nivell', 1); return; }
       an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
       bola.style.setProperty('--nivell', 1 + m / 160); requestAnimationFrame(nivell); })();
@@ -158,3 +179,12 @@ async function desaPE() { PE.nom = peNom.value; PE.unitat = peUni.value; PE.hore
   try { if (PE.id) await api('/api/partides/' + PE.id, {method: 'PUT', body: PE}); else PE.id = (await api('/api/partides', {method: 'POST', body: PE})).id;
     toast('Partida desada'); await carregaPartides(); editaPartida(PE.id); } catch (x) { toast(x.message); } }
 async function esborraPE() { if (!confirm('Esborrar la partida?')) return; await api('/api/partides/' + PE.id, {method: 'DELETE'}); edPart.innerHTML = '<p class="mut">Partida esborrada.</p>'; carregaPartides(); }
+
+// ---------- esborrar pressupostos ----------
+async function esborraP(id, num) {
+  id = id || (P && P.id); num = num || (P && P.numero); if (!id) return;
+  if (!confirm(`Segur que vols esborrar el pressupost ${num}? No es pot desfer.`)) return;
+  await api('/api/pressupostos/' + id, {method: 'DELETE'}); toast(`Pressupost ${num} esborrat`);
+  const ps = await carregaLlista();
+  if (P && P.id === id) { P = null; if (ps.length) obre(ps[0].id); else nouPressupost(); }
+}

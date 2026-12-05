@@ -8,4 +8,5 @@ pypdf
 reportlab
 pillow
 # Veu local (recomanat):
-# faster-whisper
+faster-whisper
+av>=11,<17
