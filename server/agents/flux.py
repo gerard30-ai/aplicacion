@@ -272,9 +272,12 @@ def maqueta(entrada, ex: Execucio):
     return {**entrada, 'pdfs': pdfs}
 
 # ------------------------------------------------------------------ EXECUCIÓ
+def _clau(d):
+    return json.dumps([d.get('client'), d.get('titol'), d.get('capitols'), d.get('ma_obra')], sort_keys=True, ensure_ascii=False, default=str)
+
 def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None):
     p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
-    estat = json.loads(p['dades'])
+    estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
     try:
         x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}})
@@ -289,7 +292,12 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         db.q("UPDATE pressupostos SET dades=?, client=?, obra=?, total=?, actualitzat=datetime('now') WHERE id=?",
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
-        resposta = ('Fet: ' + '; '.join(x['fets']) + '.') if x['fets'] else ''
+        fets = [f for f in (x.get('fets') or []) if str(f).strip()]
+        resposta = ('Fet: ' + '; '.join(fets) + '.') if fets else ''
+        if not fets and not no_trobats and _clau(d) == _clau(estat0):
+            resposta = ("No he afegit res. Encara no sé muntar una feina sencera a partir d'una frase general. "
+                        "Digues-me el material concret (per exemple: «un diferencial de 40 A i 5 magnetotèrmics»), "
+                        "o crea-la un cop a «Les meves partides» i després només caldrà dir-ne el nom.")
         if no_trobats:
             resposta += (' ' if resposta else '') + 'No he trobat al catàleg: ' + ', '.join(f'«{n}»' for n in no_trobats) + \
                 '. Prova-ho amb una altra descripció o afegeix aquest proveïdor.'
