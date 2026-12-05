@@ -10,6 +10,7 @@ from ..pressupost import model as M
 from ..pressupost import pdf as PDF
 from ..pressupost import partides as PP
 from .. import db
+from ..normativa import rebt
 from ..config import DADES
 
 _cercador = None
@@ -77,6 +78,9 @@ def combina(model, regl, demana_partida=False):
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
     if not any(a.get('op') == 'afegir' for a in out):
         out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
+    rq = next((a for a in regl if a['op'] == 'quadre'), None)
+    if rq:   # el quadre surt de la recepta REBT: fora el material que s'hagi inventat el model
+        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre')] + [rq]
     rc = next((a for a in regl if a['op'] == 'client'), None)
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
@@ -120,6 +124,8 @@ def regles(ordre):
     mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     if mo: acc.append({'op': 'ma_obra', **mo})
+    qd = rebt.detecta(ordre)
+    if qd: return acc + [qd]          # quadre d'habitatge: el munta la recepta REBT, no el text lliure
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if len(t) < 3 or SALUTACIO.fullmatch(t): continue
@@ -152,10 +158,34 @@ def _encaixa(q, c):
         return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)
     return True
 
-def cerca(entrada, ex: Execucio):
-    accions = copy.deepcopy(entrada['accions'])
+def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
+    out = []
     for a in accions:
-        if a['op'] != 'afegir': continue
+        if a.get('op') != 'quadre': out.append(a); continue
+        r = rebt.munta(a, idioma_ui, cercador())
+        nom = {'ca': 'QUADRE ELÈCTRIC', 'es': 'CUADRO ELÉCTRICO'}.get(lang, 'QUADRE ELÈCTRIC')
+        sense_preu = []
+        for l in r['linies']:
+            if l['p'] is None and not l.get('ref'):   # sense referència fixa (p. ex. caixa d'empotrar): que la busqui el cercador
+                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True}); continue
+            if l['p'] is None: sense_preu.append(l['ref'])
+            c = {'font': 'REBT', 'tipus': 'article', 'codi': l['ref'], 'ref': l['ref'], 'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'cuadro electrico'}
+            out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
+        if not any(x.get('op') == 'ma_obra' for x in accions):
+            out.append({'op': 'ma_obra', **r['hores'], 'silenci': True, 'suma': True})
+        nota = r['explicacio']
+        if sense_preu:
+            nota += {'es': ' Sin precio en tus tarifas (pon la tarifa CHINT en el panel de administración o dime el precio): ',
+                     'en': ' No price in your price lists (upload the CHINT price list in the admin panel or tell me the price): '}.get(idioma_ui,
+                     ' Sense preu a les teves tarifes (puja la tarifa CHINT al panell d\'administració o digue\'m el preu): ') + ', '.join(sense_preu) + '.'
+        out.append({'op': 'nota', 'text': nota})
+        ex.log('cercador', f"Recepta REBT: {a.get('tipus')} {a.get('extres')} -> {len(r['linies'])} línies")
+    return out
+
+def cerca(entrada, ex: Execucio):
+    accions = expandeix_quadre(copy.deepcopy(entrada['accions']), (entrada.get('estat') or {}).get('idioma', 'ca'), ex, entrada.get('idioma_ui', 'ca'))
+    for a in accions:
+        if a['op'] != 'afegir' or a.get('fix'): continue
         a['cerca'] = re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip()   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
@@ -222,7 +252,8 @@ def redacta(entrada, ex: Execucio):
             ex.log('redactor', f"No afegeixo «{a['linia']['art']}»: s'acaba de treure en aquesta mateixa ordre", 'avis'); continue
         if op == 'afegir' and a.get('linia'):
             l = a['linia']; nom = a.get('partida') or nom_partida(f"{l.pop('categoria', '')} {l['art']}", lang)
-            partida(nom)['linies'].append(l); fets.append(f"+ {l['q']:g} × {l['art']}")
+            partida(nom)['linies'].append(l)
+            if not a.get('silenci'): fets.append(f"+ {l['q']:g} × {l['art']}")
         elif op == 'subcontracta' and a.get('linia'):
             partida(a.get('partida') or ('SUBCONTRACTES' if lang == 'ca' else 'SUBCONTRATAS'))['linies'].append(a['linia'])
             fets.append(f"+ subcontracta {a['linia']['art']} ({a['linia']['sub']:.2f} € + 15 %)")
@@ -252,8 +283,8 @@ def redacta(entrada, ex: Execucio):
         elif op == 'ma_obra':
             mo = d.setdefault('ma_obra', {})
             for k in ('oficial', 'ajudant', 'parella', 'preu_tancat'):
-                if a.get(k) is not None: mo[k] = a[k]
-            fets.append(f"mà d'obra {M.import_mo(d):.2f} €")
+                if a.get(k) is not None: mo[k] = (mo.get(k) or 0) + a[k] if a.get('suma') else a[k]
+            if not a.get('silenci'): fets.append(f"mà d'obra {M.import_mo(d):.2f} €")
         elif op == 'partida' and a.get('nom'):
             partida(a['nom']); fets.append(f"partida {a['nom'].upper()}")
         elif op == 'comissio' and a.get('percentatge') is not None:
@@ -338,7 +369,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
     estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
     try:
-        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}})
+        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}, 'idioma_ui': idioma})
         x = ex.pas('cercador', cerca, x)
         x = ex.pas('calculista', calcula, x)
         x = ex.pas('redactor', redacta, x)
@@ -352,6 +383,9 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
+        notes = [a['text'] for a in x['accions'] if a.get('op') == 'nota']
+        if notes:
+            resposta = ' '.join(notes) + ((' ' + resposta) if (fets or no_trobats) else '')
         if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
             resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
         ex.acaba()

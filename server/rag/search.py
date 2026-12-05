@@ -44,6 +44,14 @@ class Cercador:
         out.sort(key=lambda d: -d['puntuacio'])
         return out[:n]
 
+    def per_ref(self, refs):
+        """Article exacte per referència o codi (el primer de la llista que existeixi amb preu)."""
+        for r in refs:
+            row = self.db.execute("SELECT * FROM articles WHERE (ref = ? OR codi = ?) AND pvp > 0 ORDER BY id LIMIT 1", (r, r)).fetchone()
+            if row:
+                d = dict(row); d['extra'] = json.loads(d['extra'] or '{}'); return d
+        return None
+
     def recarrega(self):
         self.prio = {r['id']: r['prioritat'] for r in self.db.execute("SELECT id, prioritat FROM fonts")}
 
