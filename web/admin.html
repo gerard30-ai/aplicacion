@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administració · Pressupost per veu</title>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+.lay{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 64px)}aside{border-right:1px solid var(--line);padding:20px 12px}
+aside button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;font:inherit;color:var(--mut);cursor:pointer}aside button.act{background:#fff;color:var(--fg);box-shadow:0 1px 3px #0001}
+.cont{padding:32px;overflow:auto}.sec{display:none}.sec.act{display:block}
+.cercle{position:relative;width:min(520px,90vw);aspect-ratio:1;margin:10px auto}
+.ag{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;text-align:center;cursor:pointer;transition:.3s;font-size:13px;font-weight:550}
+.ag small{display:block;font-weight:400;color:var(--mut);font-size:11px}.ag:hover{transform:scale(1.06)}
+.ag.treballant{border-color:var(--acc);box-shadow:0 0 0 6px #2563eb1f,0 0 30px #2563eb55;animation:pols 1.2s infinite}.ag.fet{border-color:var(--ok)}.ag.error{border-color:var(--err);box-shadow:0 0 0 6px #dc26261f}
+.ag.sel{outline:3px solid var(--fg);outline-offset:4px}
+@keyframes pols{50%{box-shadow:0 0 0 12px #2563eb10,0 0 40px #2563eb66}}
+.centre{position:absolute;inset:0;margin:auto;width:150px;height:150px;display:grid;place-items:center;text-align:center}
+pre{background:#f4f4f5;padding:12px;border-radius:10px;font-size:12px;overflow:auto;max-height:260px;white-space:pre-wrap}
+.graella2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}tr.clic{cursor:pointer}tr.clic:hover{background:#fafafa}
+.log{font:12px ui-monospace,monospace;padding:3px 0;border-bottom:1px dashed var(--line)}.log.error{color:var(--err)}.log.avis{color:var(--warn)}
+@media(max-width:1000px){.lay,.graella2{grid-template-columns:1fr}}
+</style></head><body>
+<nav class="top"><div class="wrap" style="max-width:none"><a class="marca" href="/admin"><i></i><span data-marca></span>&nbsp;<span class="xip">admin</span></a><div class="enll"><a href="/app">Obrir l'app</a><a href="#" onclick="surt()">Sortir</a></div></div></nav>
+<div class="lay"><aside>
+ <button class="act" data-s="usuaris">Clients i credencials</button><button data-s="monitor">Monitor d'agents</button><button data-s="contactes">Missatges de contacte</button><button data-s="sistema">Sistema</button>
+</aside><div class="cont">
+ <section class="sec act" id="s-usuaris"><h2>Clients i credencials</h2>
+  <form id="fu" class="card" style="display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:12px;align-items:end">
+   <div><label>Correu</label><input name="email" type="email" required></div><div><label>Nom</label><input name="nom"></div><div><label>Empresa</label><input name="empresa"></div>
+   <div><label>Rol</label><select name="rol"><option value="client">Client</option><option value="admin">Admin</option></select></div><button class="btn">Crear accés</button></form>
+  <div id="cred"></div>
+  <div class="card" style="margin-top:20px;padding:8px 16px"><table><thead><tr><th>Client</th><th>Rol</th><th>Configurat</th><th>Pressup.</th><th>Execucions</th><th>Últim accés</th><th></th></tr></thead><tbody id="tu"></tbody></table></div>
+ </section>
+ <section class="sec" id="s-monitor"><h2>Monitor d'agents</h2><p class="mut">Els cercles s'encenen en directe. Clica una execució i després un agent per veure'n el detall.</p>
+  <div class="graella2"><div class="card"><div class="cercle" id="cercle"><div class="centre"><div><div class="bola" style="--mida:80px" id="bolaM"><div class="aura"></div><div class="nucli"></div></div><div id="exSel" class="mut pet">Cap execució</div></div></div></div>
+   <div id="detAg" style="margin-top:8px"></div></div>
+   <div><div class="card" style="padding:8px 16px;margin-bottom:16px"><h3 style="margin:10px 0">Rendiment per agent</h3><table><thead><tr><th>Agent</th><th>Passos</th><th>Errors</th><th>Temps mitjà</th></tr></thead><tbody id="tstats"></tbody></table></div>
+   <div class="card" style="padding:8px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:10px 0">Execucions</h3><select id="filtreU" style="width:auto"><option value="">Tots els clients</option></select></div>
+   <table><thead><tr><th>#</th><th>Client</th><th>Ordre</th><th>Estat</th><th>Temps</th></tr></thead><tbody id="tex"></tbody></table></div></div></div>
+  <div class="card" style="margin-top:20px"><h3>Logs</h3><div id="logs" class="mut pet">Selecciona una execució.</div></div>
+ </section>
+ <section class="sec" id="s-contactes"><h2>Missatges de contacte</h2><div class="card" style="padding:8px 16px"><table><thead><tr><th>Data</th><th>Nom</th><th>Empresa</th><th>Correu / Telèfon</th><th>Missatge</th></tr></thead><tbody id="tc"></tbody></table></div></section>
+ <section class="sec" id="s-sistema"><h2>Sistema</h2><div id="sis" class="card"></div></section>
+</div></div>
+<script src="/static/js/comu.js"></script><script src="/static/js/admin.js"></script></body></html>

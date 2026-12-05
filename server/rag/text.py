@@ -1,0 +1,65 @@
+"""Normalització de text per al cercador (català/castellà, mides i referències)."""
+import re, unicodedata
+
+def sense_accents(s: str) -> str:
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
+
+# Paraules en català (o col·loquials) -> com surten al catàleg (castellà de Saltoki)
+SINONIMS = {
+    "endoll": "enchufe schuko", "endolls": "enchufe schuko", "enchufe": "enchufe schuko",
+    "linia": "circuito linea", "circuit": "circuito", "circuits": "circuito", "enllumenat": "alumbrado",
+    "interruptor": "interruptor", "commutador": "conmutador", "conmutador": "conmutador", "creuament": "cruce",
+    "mecanisme": "mecanismo", "marc": "marco", "tecla": "tecla", "tapa": "tapa",
+    "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
+    "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
+    "caixa": "caja", "caixes": "caja", "registre": "registro", "derivacio": "derivacion",
+    "quadre": "cuadro", "diferencial": "diferencial", "magnetotermic": "magnetotermico", "automatic": "magnetotermico",
+    "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
+    "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
+    "plat": "plato", "banyera": "bañera", "vater": "inodoro", "inodor": "inodoro", "wc": "inodoro", "cisterna": "cisterna",
+    "termo": "termo", "escalfador": "calentador", "caldera": "caldera", "radiador": "radiador",
+    "aire": "aire split", "split": "split", "conducte": "conducto", "conductes": "conducto", "reixa": "rejilla",
+    "aerotermia": "aerotermia", "bomba": "bomba", "placa": "placa", "plaques": "placa", "solar": "solar",
+    "canonada": "tuberia", "canonades": "tuberia", "desguas": "desague", "desaigua": "desague", "sifo": "sifon",
+    "colze": "codo", "maniguet": "manguito", "te": "te", "clau": "llave", "valvula": "valvula", "pas": "paso",
+    "coure": "cobre", "multicapa": "multicapa", "pex": "pex", "pvc": "pvc", "aillament": "aislamiento", "coquilla": "coquilla",
+    "blanc": "blanco", "negre": "negro", "gris": "gris", "inox": "inox",
+    "cuina": "cocina", "forn": "horno", "rentaplats": "lavavajillas", "rentadora": "lavadora", "campana": "campana",
+    "ventilador": "ventilador", "extractor": "extractor", "timbre": "timbre", "porter": "portero", "antena": "antena",
+    "carregador": "cargador", "cotxe": "vehiculo", "recarrega": "recarga",
+}
+STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros"}
+
+def normalitza(s: str) -> str:
+    """Text indexable: minúscules, sense accents, decimals '2,5'->'2p5', lletra/número separats."""
+    s = sense_accents(str(s)).lower()
+    s = re.sub(r'(\d)[\.,](\d)', r'\1p\2', s)          # 2,5 / 2.5 -> 2p5
+    s = re.sub(r'(\d)\s*mm2\b', r'\1 mm2', s)
+    s = re.sub(r'(?<=\d)x(?=\d)', ' x ', s)            # 3x2p5 -> 3 x 2p5
+    s = re.sub(r'(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])', ' ', s)  # 3g2p5 -> 3 g 2p5 (2p5 es manté)
+    s = re.sub(r'(\d) p (\d)', r'\1p\2', s)
+    s = re.sub(r'[^a-z0-9ñ]+', ' ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+def termes_consulta(q: str):
+    """Retorna llista de grups de termes: cada grup és un OR (paraula original + sinònims)."""
+    grups = []
+    for t in normalitza(q).split():
+        if t in STOP or (len(t) == 1 and not t.isdigit()):
+            continue
+        alt = {t}
+        if t in SINONIMS:
+            alt.update(SINONIMS[t].split())          # alternatives (OR)
+        if t.endswith('s') and len(t) > 3:
+            alt.add(t[:-1])
+        grups.append(sorted(alt))
+    return grups
+
+# Prefixos de marca del catàleg Saltoki -> nom complet (s'afegeix a l'índex)
+MARQUES = {"sch": "schneider", "leg": "legrand", "hag": "hager", "unx": "unex", "sim": "simon", "nie": "niessen",
+    "abb": "abb", "sie": "siemens", "jng": "jung", "gro": "grohe", "hg": "hansgrohe", "bti": "bticino",
+    "omr": "omron", "eat": "eaton", "men": "mennekes", "fnt": "fonestar", "tve": "televes", "phi": "philips",
+    "lvt": "lovato", "pem": "pemsa", "ps": "polysan", "gh": "geberit", "wil": "wilo", "ldv": "ledvance"}
+def marca(desc: str) -> str:
+    p = str(desc).split(' ', 1)[0].lower()
+    return MARQUES.get(p, '')

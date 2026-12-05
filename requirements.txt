@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart
+itsdangerous
+pandas
+openpyxl
+pypdf
+# Veu local (recomanat):
+# faster-whisper

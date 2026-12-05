@@ -1,0 +1,54 @@
+{
+  "_info": "EXEMPLE. Copia'l com a fonts.json a la carpeta de dades (dades/fonts/ o la de DADES_DIR). Els fitxers de preus i catàlegs NO es pugen mai al repositori: es queden a l'ordinador o servidor on corre l'app.",
+  "fonts": [
+    {
+      "id": "base_pvp",
+      "nom": "Base de preus PVP (revisada)",
+      "fitxer": "base_preus_pvp.xlsx",
+      "full": "Base preus PVP",
+      "prioritat": 3,
+      "columnes": {
+        "descripcio": "Article",
+        "pvp": "PVP (€) A USAR",
+        "ref": "Referència",
+        "categoria": "Família",
+        "unitat": "Unitat",
+        "notes": "Origen del preu"
+      }
+    },
+    {
+      "id": "partides_salfon",
+      "nom": "Partides Saltoki (Salfon, MO a 40 €/h)",
+      "fitxer": "partides_salfon.xlsx",
+      "full": "Partides",
+      "prioritat": 2,
+      "tipus": "partida",
+      "columnes": {
+        "codi": "Codi",
+        "descripcio": "Partida",
+        "pvp": "Preu partida a 40 €/h (USAR)",
+        "pvp_alternatiu": "Preu partida Salfon (€)",
+        "hores": "Hores MO",
+        "categoria": "Divisió",
+        "grup": "Família"
+      }
+    },
+    {
+      "id": "saltoki",
+      "nom": "Catàleg Saltoki (Salfon)",
+      "fitxer": "cataleg_articles_salfon.csv",
+      "prioritat": 1,
+      "columnes": {
+        "codi": "Codi",
+        "descripcio": "Article",
+        "pvp": "PVP (€)",
+        "ref": "Ref. proveïdor",
+        "grup": "Grup",
+        "categoria": "Família",
+        "subcategoria": "Subfamília",
+        "divisio": "Divisió",
+        "net": "Net aprox. (€)"
+      }
+    }
+  ]
+}

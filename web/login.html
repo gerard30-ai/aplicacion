@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar · Pressupost per veu</title>
+<link rel="stylesheet" href="/static/css/estil.css"></head><body style="min-height:100vh;display:grid;place-items:center">
+<form id="f" class="card apareix" style="width:min(380px,92vw);text-align:center">
+ <div class="bola" style="--mida:90px;margin-bottom:8px"><div class="aura"></div><div class="nucli"></div></div>
+ <h2 style="margin-top:10px">Accés clients</h2><p class="mut pet">Les credencials te les dona l'administrador.</p>
+ <div style="text-align:left"><label>Correu</label><input name="email" type="email" required autocomplete="username"><label>Contrasenya</label><input name="contrasenya" type="password" required autocomplete="current-password"></div>
+ <button class="btn" style="width:100%;justify-content:center;margin-top:20px">Entrar</button><p id="estat" class="err pet"></p>
+ <a href="/" class="mut pet">← Tornar a l'inici</a>
+</form>
+<script src="/static/js/comu.js"></script><script>
+f.onsubmit = async e => { e.preventDefault();
+  try { const d = await api('/api/login', {method: 'POST', body: Object.fromEntries(new FormData(f))}); location.href = d.desti; }
+  catch (x) { estat.textContent = x.message; } };
+</script></body></html>

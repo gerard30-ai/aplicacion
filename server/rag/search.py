@@ -1,0 +1,50 @@
+"""Cercador local del catàleg (BM25 sobre SQLite FTS5 + prioritat de font)."""
+import json, os, sqlite3
+from .text import termes_consulta, normalitza
+from .index import DB
+
+class Cercador:
+    def __init__(self, db_path=DB):
+        self.db = sqlite3.connect(db_path, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.prio = {r['id']: r['prioritat'] for r in self.db.execute("SELECT id, prioritat FROM fonts")}
+
+    def _match(self, grups, prefix=True):
+        parts = []
+        for g in grups:
+            alt = [(f'"{t}"*' if prefix and len(t) >= 3 and not t[0].isdigit() else f'"{t}"') for t in g]
+            parts.append('(' + ' OR '.join(alt) + ')')
+        return ' AND '.join(parts)
+
+    def cerca(self, q, n=10, font=None, tipus=None, nomes_amb_preu=True):
+        grups = termes_consulta(q)
+        if not grups: return []
+        res = []
+        # 1) tots els termes; 2) si no hi ha res, relaxa traient l'últim terme cada cop
+        for k in range(len(grups), max(0, len(grups) - 3), -1):
+            sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid
+                     WHERE idx MATCH ?""" + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + \
+                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT 200"
+            args = [self._match(grups[:k])] + ([font] if font else []) + ([tipus] if tipus else [])
+            res = self.db.execute(sql, args).fetchall()
+            if res: break
+        out = []
+        for r in res:
+            d = dict(r)
+            d['extra'] = json.loads(d['extra'] or '{}')
+            punt = -d.pop('score') + 1.5 * self.prio.get(d['font'], 1)
+            paraules = [w for w in normalitza(d['descripcio']).split() if w not in ('ml', 'ud', 'm2')][:3]
+            if any(w.startswith(t) for t in grups[0] for w in paraules[:2]): punt += 2.5   # l'article ÉS el que es busca
+            d['puntuacio'] = round(punt, 3)
+            out.append(d)
+        out.sort(key=lambda d: -d['puntuacio'])
+        return out[:n]
+
+    def fonts(self):
+        return [dict(r) for r in self.db.execute("SELECT * FROM fonts ORDER BY prioritat DESC")]
+
+if __name__ == '__main__':
+    import sys
+    c = Cercador()
+    for r in c.cerca(' '.join(sys.argv[1:]) or 'cable 3x2,5'):
+        print(f"{r['puntuacio']:7.2f} {r['font']:16} {r['pvp'] or 0:9.2f}  {r['descripcio'][:70]}  [{r['ref']}]")

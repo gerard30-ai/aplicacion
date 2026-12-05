@@ -1,0 +1,7 @@
+# Dades privades: catàlegs, preus, descomptes, factures, base de dades i PDF. MAI al repositori.
+dades/*
+!dades/fonts/
+dades/fonts/*
+!dades/fonts/fonts.exemple.json
+.env
+__pycache__/
