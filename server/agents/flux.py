@@ -110,7 +110,7 @@ def regles(ordre):
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
     mo = {}
     for k, pat in (('oficial', r'oficial'), ('ajudant', r'ajudant|ayudante|aprenent'), ('parella', r'parella|pareja')):
-        mm = re.search(NUM + r"\s*h(?:ores|oras)?\s*(?:d'|de |del )?(?:" + pat + ')', o, re.I)
+        mm = re.search(NUM + r"\s*(?:h(?:ores|oras)?\s*)?(?:d'|de |del )?(?:" + pat + ')', o, re.I)
         if mm: mo[k] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')

@@ -30,7 +30,10 @@ def con():
     return c
 
 def inicia():
-    with con() as c: c.executescript(ESQUEMA)
+    with con() as c:
+        c.executescript(ESQUEMA)
+        cols = [r[1] for r in c.execute('PRAGMA table_info(execucions)')]
+        if 'resposta' not in cols: c.execute('ALTER TABLE execucions ADD COLUMN resposta TEXT')
 
 def q(sql, args=(), un=False):
     with _lock, con() as c:

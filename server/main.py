@@ -242,6 +242,11 @@ def api_pressupost_nou(u=Depends(cal_usuari)):
 @app.get('/api/pressupostos/{pid}')
 def api_pressupost(pid: int, u=Depends(cal_usuari)): return _pres(u['id'], pid)
 
+@app.get('/api/pressupostos/{pid}/conversa')
+def api_conversa(pid: int, u=Depends(cal_usuari)):
+    _pres(u['id'], pid)
+    return db.q("SELECT ordre, resposta, error, inici FROM execucions WHERE pressupost_id=? AND usuari_id=? ORDER BY id", (pid, u['id']))
+
 @app.patch('/api/pressupostos/{pid}')
 async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
     _pres(u['id'], pid); d = await req.json()
@@ -276,7 +281,10 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
     if not ordre: raise HTTPException(400, 'Ordre buida')
     cfg = config_usuari(u['id']); qq = queue.Queue()
     def corre():
-        try: qq.put({'tipus': 'fi', **flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg)})
+        try:
+            r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg)
+            if r.get('execucio'): db.q("UPDATE execucions SET resposta=? WHERE id=?", (r.get('resposta'), r['execucio']))
+            qq.put({'tipus': 'fi', **r})
         except Exception as e: qq.put({'tipus': 'fi', 'error': str(e)})
     threading.Thread(target=corre, daemon=True).start()
     async def gen():
