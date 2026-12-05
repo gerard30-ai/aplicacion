@@ -218,13 +218,15 @@ def redacta(entrada, ex: Execucio):
                 l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
             elif op == 'preu' and a.get('preu') is not None:
                 l['p'] = a['preu']; l.pop('sub', None); fets.append(f"{l['art']}: preu {a['preu']:.2f} €")
+        elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon'):
+            continue
         elif op == 'client':
             cl = d['client']
             for i, k in enumerate(('nom', 'adreca', 'poblacio')):
-                if a.get(k): cl[i] = a[k].upper()
+                if _valid(a.get(k)): cl[i] = a[k].upper()
             if a.get('telefon'): d['telefons'] = a['telefon']
             fets.append(f"client {cl[0]}")
-        elif op == 'titol' and a.get('titol'):
+        elif op == 'titol' and _valid(a.get('titol')):
             d['titol'] = a['titol'].upper(); d['obra'] = a['titol'].lower(); fets.append(f"títol {d['titol']}")
         elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
             d['idioma'] = a['idioma']; fets.append('idioma ' + ('català' if a['idioma'] == 'ca' else 'castellà'))
@@ -237,6 +239,9 @@ def redacta(entrada, ex: Execucio):
             partida(a['nom']); fets.append(f"partida {a['nom'].upper()}")
         elif op == 'comissio' and a.get('percentatge') is not None:
             d['comissio_company'] = a['percentatge'] / 100 if a['percentatge'] > 1 else a['percentatge']; fets.append(f"comissió {d['comissio_company'] * 100:g} %")
+    # els capítols buits no es guarden (excepte el que s'acaba de demanar explícitament en aquesta ordre)
+    nous = {a['nom'].upper() for a in entrada['accions'] if a.get('op') == 'partida' and a.get('nom')}
+    d['capitols'] = [c for c in d['capitols'] if c['linies'] or c['nom'].upper() in nous]
     ex.log('redactor', '; '.join(fets) or 'Cap canvi')
     return {**entrada, 'estat': d, 'fets': fets}
 
@@ -299,6 +304,11 @@ def text_resposta(fets, no_trobats, sense_canvis, idioma='ca'):
         r += (' ' if r else '') + F['no_trobat'] + ': ' + ', '.join(f'«{n}»' for n in no_trobats) + '. ' + F['prova']
     if not r: r = F['res'] if sense_canvis else F['no_entes']
     return r
+
+def _valid(v):
+    # descarta valors buits o de farciment que posa el model ('—', '-', 'N/A', 'desconegut'...)
+    v = str(v or '').strip()
+    return len(re.sub(r'[^\wÀ-ú]', '', v)) >= 2 and v.lower() not in ('n/a', 'na', 'none', 'null', 'desconegut', 'desconocido', 'unknown', 'sense', 'cap')
 
 def _clau(d):
     return json.dumps([d.get('client'), d.get('titol'), d.get('capitols'), d.get('ma_obra')], sort_keys=True, ensure_ascii=False, default=str)
