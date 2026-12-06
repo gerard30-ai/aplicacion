@@ -30,7 +30,7 @@ def test_resposta_curta_a_la_pregunta_del_client():
 
 def test_manguera_i_conductes():
     from server.agents.flux import tradueix_cerca, _encaixa
-    assert tradueix_cerca('manguera 3x2,5') == 'cable 3x2,5'
+    assert tradueix_cerca('manguera 3x2,5') == 'cable RV-K 3G2,5'
     assert tradueix_cerca('manguera de reg') == 'manguera de reg'
     assert not _encaixa('conducte 40x20', {'descripcio': 'DAIKIN CONDUCTO UNIDAD INTERIOR INVERTER 5KW', 'categoria': 'aire'})
     assert _encaixa('split daikin inverter', {'descripcio': 'DAIKIN SPLIT INVERTER 3,5KW', 'categoria': 'aire'})
@@ -43,3 +43,12 @@ def test_linies_de_tarifa_pdf():
     assert m['ref'] == '60012 1AB' and num(m['preu']) == 39.33
     m = LINIA.match('MBN116E Interruptor automático 1P+N 16A 6kA curva C 1.234,50')
     assert m['ref'] == 'MBN116E' and num(m['preu']) == 1234.5
+
+def test_cable_mm_i_sigles():
+    from server.agents.flux import tradueix_cerca, _encaixa
+    assert tradueix_cerca('20 metres de cable de 6 mm') == '20 metres de cable LHA H07Z1-K 6mm'
+    assert tradueix_cerca('cable de terra nu 35') == 'cable de terra nu 35'
+    assert tradueix_cerca('cable 3x2,5') == 'cable 3x2,5'
+    assert not _encaixa('cable LHA H07Z1-K 6mm', {'descripcio': 'KG CABLE CU DESNUDO 6MM TOMA TIERRA'})
+    assert _encaixa('cable LHA H07Z1-K 6mm', {'descripcio': 'ML CABLE LHA H07Z1-K(AS) 6MM NEGRO FLEX'})
+    assert _encaixa('caixa general de protecció CGP-7 Cahors', {'descripcio': 'CAH CGP-7-160 BUC ESQUEMA 7'})

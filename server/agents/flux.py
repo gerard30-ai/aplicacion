@@ -201,12 +201,18 @@ GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric',
 
 MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'cassette', 'conductes', 'conductos', 'calentador', 'escalfador')
 
-MAQ_FORTES = {'inverter', 'unidad', 'caldera', 'aerotermia', 'frigorias', 'btu'}
+EXCLOU = {'desnudo', 'armado', 'solar', 'rvfv', 'fotovoltaico', 'oem'}
+MAQ_FORTES = {'inverter', 'unidad', 'ud', 'vrv', 'fancoil', 'caldera', 'aerotermia', 'frigorias', 'btu'}
 
 def tradueix_cerca(q):
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
     if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
-        q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable', q)
+        q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable RV-K', q)
+        q = re.sub(r'(\d)\s*[xX]\s*(\d)', r'\1G\2', q)   # 3x2,5 -> 3G2,5 (com surt al catàleg)
+    # «cable de 6 mm» (sense 3x / 3G): cable unipolar flexible lliure d'halògens, el d'una instal·lació d'habitatge
+    m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
+    if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
+        q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
     return q
 
 def _encaixa(q, c):
@@ -220,6 +226,11 @@ def _encaixa(q, c):
         return False
     if desc & MAQ_FORTES and not (set(qn) & (MAQ_FORTES | set(MAQUINES))):   # «conducte 40x20» no és una unitat de clima de 2.000 €
         return False
+    if (desc & EXCLOU) - set(qn) or (primera == 'kg' and 'kg' not in qn):   # cable nu (al kg), armat o solar només si es demana
+        return False
+    sigles = {normalitza(x) for x in re.findall(r'\b[A-Z]{2,4}\b', q)} - MARQUES_NOMS
+    if sigles & desc:   # «CGP-7», «IGA», «BUC»: la sigla ja diu què és
+        return True
     for g in termes_consulta(q):
         if any(x in MARQUES_NOMS or x.isdigit() or x in GENERIC or re.fullmatch(r'\d+p\d+|\d+[a-z]+', x) for x in g): continue
         return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)
@@ -279,6 +290,7 @@ def cerca(entrada, ex: Execucio):
     lang_p = (entrada.get('estat') or {}).get('idioma', 'ca'); lang_ui = entrada.get('idioma_ui', 'ca')
     accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui)
     accions = expandeix_quadre(accions, lang_p, ex, lang_ui)
+    notes_var = []
     for a in accions:
         if a['op'] != 'afegir' or a.get('fix'): continue
         a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip())   # «EFAPEL, Quadre, 100A» -> paraules soltes
@@ -296,9 +308,17 @@ def cerca(entrada, ex: Execucio):
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
         a['triat'] = tria
+        sig = {normalitza(x) for x in re.findall(r'\b[A-Z]{2,4}\b', a.get('cerca', ''))} - MARQUES_NOMS
+        if tria is not None and sig and len(cands) >= 3:
+            ps = [c['pvp'] for c in cands if c.get('pvp')]
+            if ps and max(ps) > 1.5 * min(ps):
+                opc = '; '.join(f"{c['descripcio']} ({c['pvp']:.2f} €)" for c in cands[:5] if c.get('pvp'))
+                notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
+                                  'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
+                                 .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
-    return {**entrada, 'accions': accions}
+    return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
 
 # ------------------------------------------------------------------ CALCULISTA
 def calcula(entrada, ex: Execucio):
