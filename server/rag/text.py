@@ -30,20 +30,19 @@ SINONIMS = {
     "pinta": "peine", "portalampades": "portalamparas", "portalampara": "portalamparas", "detector": "detector movimiento presencia",
     "font": "fuente alimentacion driver", "escaire": "escuadra", "enllac": "racor enlace", "maniguets": "manguito",
     "tovalloler": "toallero secatoallas", "suport": "soporte", "condensats": "condensados", "nu": "desnudo", "alumini": "aluminio",
-    "mural": "mural", "fregadero": "fregadero", "pica": "fregadero pica",
+    "mural": "mural", "classe": "clase", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}
 
 def normalitza(s: str) -> str:
     """Text indexable: minúscules, sense accents, decimals '2,5'->'2p5', lletra/número separats."""
     s = sense_accents(str(s)).lower()
-    s = re.sub(r'(\d)[\.,](\d)', r'\1p\2', s)          # 2,5 / 2.5 -> 2p5
+    s = re.sub(r'(\d)[\.,](\d)', r'\1§\2', s)          # 2,5 / 2.5 -> 2p5 (marcat: «2P 40A» no és un decimal)
     s = re.sub(r'(\d)\s*mm2\b', r'\1 mm2', s)
     s = re.sub(r'(?<=\d)x(?=\d)', ' x ', s)            # 3x2p5 -> 3 x 2p5
     s = re.sub(r'(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])', ' ', s)  # 3g2p5 -> 3 g 2p5 (2p5 es manté)
-    s = re.sub(r'(\d) p (\d)', r'\1p\2', s)
-    s = re.sub(r'[^a-z0-9ñ]+', ' ', s)
-    return re.sub(r'\s+', ' ', s).strip()
+    s = re.sub(r'[^a-z0-9ñ§]+', ' ', s)
+    return re.sub(r'\s+', ' ', s).replace('§', 'p').strip()
 
 def termes_consulta(q: str):
     """Retorna llista de grups de termes: cada grup és un OR (paraula original + sinònims)."""
