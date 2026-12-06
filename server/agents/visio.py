@@ -20,6 +20,8 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
 }
 Regles per als quadres: copia a "text" TOT el que hi ha escrit a cada aparell. Un diferencial porta "ID", "IΔn", "mA" o un botó de test "T":
 la sensibilitat "IΔn 0,300 A" o "0,3 A" són 300 mA, i "0,030 A" o "0,03 A" són 30 mA (mira-ho bé, és el més important).
+L'IGA és l'automàtic general de l'entrada (sovint 2 o 4 pols, de més amperes, al costat de la protecció de sobretensions "POV", "NU6", "SOSTC", "V"); posa'l com a "IGA", no com a magnetotèrmic.
+Les proteccions de sobretensions van com a "sobretensions". Indica els "pols" de cada aparell (4 pols = trifàsic).
 Un aparell que posa "C16", "C10", "B16", "MUN", "MCN" o "MBN" és un magnetotèrmic, no un diferencial.
 Regles: als plànols, un 'MATRIMONI' o 'HABITACIÓ' és un dormitori; 'LAVABO' o 'WC' és un bany; 'CEL OBERT' i les escales no són estances.
 No t'inventis res que no es vegi: si no hi és, posa null o una llista buida. Llegeix bé els textos dels aparells (amperes, mA, marca)."""
@@ -102,7 +104,16 @@ def analitza(imatge, mime='image/jpeg', idioma='ca'):
     problemes = []
     if tipus == 'quadre':
         problemes = problemes_quadre(d.get('quadre'))
-        ordre = 'quadre elèctric bàsic'
+        el = (d.get('quadre') or {}).get('elements') or []
+        n_mag = sum(str(e.get('tipus')).lower() == 'magnetotermic' for e in el)
+        trifasic = any((_int(e.get('pols')) or 0) >= 4 for e in el)
+        if not problemes:
+            ordre = ''   # el quadre ja compleix: no es proposa canviar-lo
+            problemes = ["No hi veig cap problema greu: té IGA, sobretensions i diferencials de 30 mA. No cal canviar-lo."]
+        else:
+            ordre = 'quadre elèctric elevat' if n_mag > 5 else 'quadre elèctric bàsic'
+        if trifasic:
+            problemes.append("És un quadre trifàsic: de moment les receptes de l'app són monofàsiques, revisa el material.")
     elif tipus == 'unifilar':
         circ = ((d.get('quadre') or {}).get('circuits')) or []
         ordre = 'quadre elèctric elevat' if len(circ) > 5 else 'quadre elèctric bàsic'

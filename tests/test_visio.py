@@ -42,3 +42,11 @@ def test_habitacions_en_plural_compten(monkeypatch):
     _simula(monkeypatch, {'tipus': 'croquis', 'estances': [{'tipus': 'dormitori', 'nom': 'Habitacions', 'quantitat': 3},
         {'tipus': 'lavabo', 'nom': 'Lavabo'}, {'tipus': 'cuina', 'nom': 'Cuina'}]})
     assert '3 dormitoris' in visio.analitza(b'x')['ordre']
+
+def test_quadre_bo_no_proposa_canviar(monkeypatch):
+    el = [{'tipus': 'IGA', 'text': 'CHINT NB1-63 C32', 'pols': 4}, {'tipus': 'sobretensions', 'text': 'NU6-II'}]
+    el += [{'tipus': 'diferencial', 'text': 'NL1-63 40A IΔn 0,03A'} for _ in range(4)]
+    el += [{'tipus': 'magnetotermic', 'text': 'C16'} for _ in range(12)]
+    _simula(monkeypatch, {'tipus': 'quadre', 'quadre': {'elements': el}})
+    r = visio.analitza(b'x')
+    assert r['ordre'] == '' and 'No cal canviar-lo' in r['problemes'][0] and 'trifàsic' in r['problemes'][1]
