@@ -135,7 +135,14 @@ def resum(d):
         for li, l in enumerate(c['linies']):
             out.append(f"  [{ci + 1}.{li + 1}] {l['q']} x {l['art']} a {preu_linia(l, d.get('tarifes') or {})} €")
     mo = d.get('ma_obra') or {}
-    if mo: out.append(f"Mà d'obra: {mo}")
+    if mo:
+        t = d.get('tarifes') or {}
+        if mo.get('preu_tancat'):
+            out.append(f"Mà d'obra: preu tancat {r2(mo['preu_tancat'])} €")
+        else:
+            parts = [f"{k} {mo[k]} HORES a {t.get(k, {'oficial': OFICIAL, 'ajudant': AJUDANT, 'parella': PARELLA}[k])} €/h"
+                     for k in ('oficial', 'ajudant', 'parella') if mo.get(k)]
+            out.append(f"Mà d'obra: {', '.join(parts)} = {import_mo(d)} € (les xifres d'oficial/ajudant són HORES, no euros)")
     return '\n'.join(out)
 
 def troba_linia(d, quin):
