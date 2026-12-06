@@ -293,6 +293,17 @@ def api_pressupost_esborra(pid: int, u=Depends(cal_propietari)):
         shutil.rmtree(flux.carpeta(u['id'], p['numero']), ignore_errors=True)
     return {'ok': True}
 
+@app.get('/api/pressupostos/{pid}/hores')
+def api_hores(pid: int, u=Depends(cal_propietari)):
+    """Hores pressupostades (mà d'obra + hores de les partides) contra les hores reals dels parts d'aquest pressupost."""
+    p = _pres(u['id'], pid); h = (p.get('dades') or {}).get('hores') or {}
+    pres = round((h.get('partides_oficial') or 0) + (h.get('oficial') or 0) + (h.get('ajudant') or 0) + 2 * (h.get('parella') or 0), 2)
+    reals = db.q("SELECT COALESCE(SUM(hores),0) AS h, COUNT(*) AS n FROM parts WHERE usuari_id=? AND pressupost_id=?", (u['id'], pid), un=True)
+    per = {r['t']: r['h'] for r in db.q("SELECT COALESCE(NULLIF(treballador,''),'—') AS t, ROUND(SUM(hores),2) AS h FROM parts WHERE usuari_id=? AND pressupost_id=? GROUP BY 1", (u['id'], pid))}
+    real = round(reals['h'], 2)
+    return {'pressupostades': pres, 'reals': real, 'diferencia': round(real - pres, 2), 'parts': reals['n'], 'per_treballador': per,
+            'estat': 'sense_pressupost' if not pres else ('passat' if real > pres * 1.1 else 'dins')}
+
 @app.get('/api/pressupostos/{pid}/pdf/{versio}')
 def api_pdf(pid: int, versio: str, u=Depends(cal_oficial)):
     p = _pres(u['id'], pid)

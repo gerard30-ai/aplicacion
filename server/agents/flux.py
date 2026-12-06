@@ -506,6 +506,10 @@ def revisa(entrada, ex: Execucio):
             if l.get('sub') is not None and not l.get('_avisat'):
                 avisos.append(f"S'ha afegit un 15 % de comissió a la subcontracta «{l['art']}»"); l['_avisat'] = True
     if not d['client'][0]: avisos.append('Falta el nom del client')
+    try:
+        from ..normativa import revisor as REV
+        avisos += REV.revisa(d)
+    except Exception as e: ex.log('revisor', f'Revisor normatiu: {str(e)[:80]}', 'avis')
     hores_part = sum((l.get('hores_ofi_u') or 0) * (l.get('q') or 0) for c in d['capitols'] for l in c['linies'])
     d['hores'] = {'partides_oficial': round(hores_part, 2), **{k: v for k, v in (d.get('ma_obra') or {}).items() if k in ('oficial', 'ajudant', 'parella')}}
     for a in avisos: ex.log('revisor', a, 'avis')
