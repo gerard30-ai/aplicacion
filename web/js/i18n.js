@@ -1,6 +1,10 @@
 // Traduccions de la pantalla (Ajustos > Idioma). Afegir una clau aquí i posar data-t="clau" a l'HTML.
 const TEXTOS = {
   ca: {
+    tg_pis: "Instal·lació d'un pis", tg_pis_d: 'Circuits, punts i quadre segons el REBT', tg_pis_o: "Instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions, electrificació bàsica",
+    tg_quadre: 'Quadre elèctric', tg_quadre_d: 'Bàsic o elevat, amb el material de les teves tarifes', tg_quadre_o: 'Quadre elèctric elevat amb aire condicionat',
+    tg_foto: "Foto d'un plànol o d'un quadre", tg_foto_d: "La llegeixo i et proposo el pressupost", tg_mat: 'Material i hores', tg_mat_d: 'Dicta-ho tal com ho diries a un company',
+    tg_mat_o: "Per a Joan Garcia: 20 metres de cable 3x2,5, 6 endolls i 4 hores d'oficial", k_material: 'Material', k_mo: "Mà d'obra", k_total: 'Total IVA inclòs', obra: 'Obra',
     nou: 'Nou pressupost', buscar: 'Buscar client o número', recents: 'Pressupostos', material: 'Buscar material', partides: 'Les meves partides',
     informes: 'Informes', ajustos: 'Ajustos', empresa: "Dades de l'empresa", sortir: 'Sortir', amagar: 'Amagar la barra', mostrar: 'Mostrar la barra',
     veure: 'Pressupost', salutacio_mati: 'Bon dia', salutacio_tarda: 'Bona tarda', salutacio_nit: 'Bona nit', pregunta: "De què va aquest pressupost? Explica'm la feina, per a qui és i on.",
@@ -38,6 +42,10 @@ const TEXTOS = {
     import_press: 'Import pressupostat', pressupostos: 'Pressupostos',
   },
   es: {
+    tg_pis: 'Instalación de un piso', tg_pis_d: 'Circuitos, puntos y cuadro según el REBT', tg_pis_o: 'Instalación eléctrica de un piso de 80 m2 con 3 habitaciones, electrificación básica',
+    tg_quadre: 'Cuadro eléctrico', tg_quadre_d: 'Básico o elevado, con el material de tus tarifas', tg_quadre_o: 'Cuadro eléctrico elevado con aire acondicionado',
+    tg_foto: 'Foto de un plano o un cuadro', tg_foto_d: 'La leo y te propongo el presupuesto', tg_mat: 'Material y horas', tg_mat_d: 'Díctalo como se lo dirías a un compañero',
+    tg_mat_o: 'Para Joan Garcia: 20 metros de cable 3x2,5, 6 enchufes y 4 horas de oficial', k_material: 'Material', k_mo: 'Mano de obra', k_total: 'Total IVA incluido', obra: 'Obra',
     nou: 'Nuevo presupuesto', buscar: 'Buscar cliente o número', recents: 'Presupuestos', material: 'Buscar material', partides: 'Mis partidas',
     informes: 'Informes', ajustos: 'Ajustes', empresa: 'Datos de la empresa', sortir: 'Salir', amagar: 'Ocultar la barra', mostrar: 'Mostrar la barra',
     veure: 'Presupuesto', salutacio_mati: 'Buenos días', salutacio_tarda: 'Buenas tardes', salutacio_nit: 'Buenas noches', pregunta: '¿De qué va este presupuesto? Cuéntame el trabajo, para quién es y dónde.',
@@ -75,6 +83,10 @@ const TEXTOS = {
     import_press: 'Importe presupuestado', pressupostos: 'Presupuestos',
   },
   en: {
+    tg_pis: 'Wiring a flat', tg_pis_d: 'Circuits, points and board by the regulations', tg_pis_o: 'Electrical installation for an 80 m2 flat with 3 bedrooms, basic electrification',
+    tg_quadre: 'Distribution board', tg_quadre_d: 'Basic or high, with material from your price lists', tg_quadre_o: 'High electrification board with air conditioning',
+    tg_foto: 'Photo of a plan or a board', tg_foto_d: "I'll read it and propose the quote", tg_mat: 'Materials and hours', tg_mat_d: "Say it as you'd tell a workmate",
+    tg_mat_o: 'For Joan Garcia: 20 metres of 3x2.5 cable, 6 sockets and 4 hours of tradesman', k_material: 'Materials', k_mo: 'Labour', k_total: 'Total incl. VAT', obra: 'Job',
     nou: 'New quote', buscar: 'Search client or number', recents: 'Quotes', material: 'Find material', partides: 'My items',
     informes: 'Reports', ajustos: 'Settings', empresa: 'Company details', sortir: 'Log out', amagar: 'Hide sidebar', mostrar: 'Show sidebar',
     veure: 'Quote', salutacio_mati: 'Good morning', salutacio_tarda: 'Good afternoon', salutacio_nit: 'Good evening', pregunta: "What's this quote about? Tell me the job, who it's for and where.",

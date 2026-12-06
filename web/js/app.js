@@ -3,6 +3,7 @@ let P = null, vista = 'client', ocupat = false, previes = new Set(), JO = {};
 llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join('');
 mic.innerHTML = ic('mic'); env.innerHTML = ic('up'); foto.innerHTML = ic('camera');
 posaIcones(); tradueix();
+let EMP = {}; api('/api/configuracio').then(c => EMP = c.empresa || {}).catch(() => {});
 api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut(); }).catch(() => location.href = '/login');
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
 document.body.classList.add('sense-panell');
@@ -35,7 +36,10 @@ function pagina(p) {
 }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
-function posaTitol() { if (paginaAct === 'xat') titol.textContent = P ? `${t('pressupost')} ${P.numero}${(P.client || P.obra) ? ' · ' + (P.client || P.obra) : ''}` : MARCA; }
+function posaTitol() { if (paginaAct !== 'xat') return;
+  if (!P) { titol.textContent = MARCA; return; }
+  const sub = [P.client, P.obra].filter(Boolean).map(x => esc(String(x))).join(' · ');
+  titol.innerHTML = `<span>${esc(t('pressupost'))} ${esc(P.numero)}</span>${sub ? `<small>${sub}</small>` : ''}<span class="pill ${esc(P.estat || 'esborrany')}">${esc(t(P.estat || 'esborrany'))}</span>`; }
 async function informes() {
   const d = await api('/api/informes'), tt = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
   const ok = (tt.acceptat || {}).n || 0, dec = ok + ((tt.rebutjat || {}).n || 0);
@@ -69,7 +73,10 @@ function escriu(e, text) {
 }
 function buida() { msgs.innerHTML = ''; buit.style.display = ''; salutacio.textContent = salut(); }
 function estatBolaSet(c, txt) { bola.className = 'bola ' + c; estatBola.textContent = txt; }
-const llum = (a, c) => { const e = document.getElementById('ll-' + a); if (e) e.className = c || ''; };
+const llum = (a, c) => { const e = document.getElementById('ll-' + a); if (e) e.className = c || '';
+  const x = pensant && pensant.querySelector(`.passos [data-a="${a}"]`); if (x) x.className = c || ''; };
+function afegeixPassos(e) { const d = document.createElement('div'); d.className = 'passos';
+  d.innerHTML = AG.map(a => `<span data-a="${a}">${esc(t(a))}</span>`).join(''); e.querySelector('.cos').append(d); }
 
 // ---------- llista ----------
 async function carregaLlista() {
@@ -77,7 +84,7 @@ async function carregaLlista() {
   const f = (filtre.value || '').toLowerCase();
   ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || t('sense_client')] ??= []).push(p));
   llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map((p, i) =>
-    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><div class="txt"><b>Nº ${esc(p.numero)} · ${esc(p.obra || t('sense_titol'))}</b><small>${eur(p.total)} · ${esc(t(p.estat))}</small></div><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
+    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><div class="txt"><b>${esc(p.obra || p.client || t('sense_titol'))}</b><small><span class="pill ${esc(p.estat)}">${esc(t(p.estat))}</span><span class="tab">${eur(p.total)}</span></small></div><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
     || `<p class="mut pet" style="padding:8px 10px">${t('cap_pressupost')}</p>`;
   return ps;
 }
@@ -98,12 +105,13 @@ async function nouPressupost(titol) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
 function pintaExemples() {
-  exemples.innerHTML = ['ex1', 'ex2', 'ex3', 'ex4'].map(k => `<button type="button" class="b">${esc(t(k))}</button>`).join('');
-  exemples.querySelectorAll('button').forEach(b => b.onclick = () => envia(b.textContent));
+  const T = [['building', 'tg_pis', 'tg_pis_d'], ['layers', 'tg_quadre', 'tg_quadre_d'], ['camera', 'tg_foto', 'tg_foto_d'], ['box', 'tg_mat', 'tg_mat_d']];
+  exemples.innerHTML = T.map(([i, k, d]) => `<button type="button" class="tg" data-k="${k}"><span class="ic">${ic(i)}</span><span><b>${esc(t(k))}</b><span>${esc(t(d))}</span></span></button>`).join('');
+  exemples.querySelectorAll('.tg').forEach(b => b.onclick = () => { if (b.dataset.k === 'tg_foto') fotoIn.click(); else { txt.value = t(b.dataset.k + '_o'); ajusta(); txt.focus(); } });
 }
 pintaExemples();
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
-async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); } }
+async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
 
 // ---------- vista prèvia ----------
@@ -119,12 +127,16 @@ function pinta(d, tot) {
         <td style="text-align:right">${l.q}</td>${intern ? `<td style="text-align:right">${eur(preuL(l, tf))}</td><td style="text-align:right">${eur(l.q * preuL(l, tf))}</td>` : ''}</tr>`; });
   });
   if (tot.ma_obra) files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">MÀ D'OBRA${intern ? ' · ' + esc(Object.entries(d.ma_obra || {}).map(([k, v]) => k + ' ' + v).join(', ')) : ''}</td><td style="text-align:right;white-space:nowrap">${eur(tot.ma_obra)}</td></tr>`;
-  full.innerHTML = `<div style="display:flex;justify-content:space-between"><b style="font-size:16px">${t('pressupost_n')} ${esc(d.num)}${intern ? ' · ' + t('detall_intern') : ''}</b><span class="mut">${esc(d.data || '')}</span></div>
-  <p style="margin:6px 0 0"><b>${esc(c[0] || t('client_per_definir'))}</b><br><span class="mut">${esc([c[1], c[2], d.telefons].filter(Boolean).join(' · '))}</span></p>
-  ${d.titol ? `<p style="margin-top:14px"><b>${esc(d.titol)}</b></p>` : ''}
-  ${files ? `<table style="margin-top:14px"><thead><tr><th>${t('article')}</th><th style="text-align:right">${t('quant')}</th>${intern ? `<th style="text-align:right">${t('preu')}</th><th style="text-align:right">${t('import')}</th>` : ''}</tr></thead><tbody>${files}</tbody></table>` : `<p class="mut" style="text-align:center;margin:120px 0">${t('buit')}</p>`}
-  <p style="text-align:right;font-size:15px;margin-top:18px"><b>${t('base')}: ${eur(tot.base)}</b><br><span class="mut">${t('iva').replace('21', String(tot.iva_pct ?? 21).replace('.', ','))}: ${eur(tot.iva)} · ${t('total')}: ${eur(tot.total)}</span>
-  ${intern && tot.comissio ? `<br><span class="mut pet">${t('comissio')}: ${eur(tot.comissio)}</span>` : ''}</p>`;
+  kpisP.innerHTML = `<div class="kpi"><small>${esc(t('k_material'))}</small><b class="tab">${eur(Math.max(0, (tot.base || 0) - (tot.ma_obra || 0)))}</b></div>
+   <div class="kpi"><small>${esc(t('k_mo'))}</small><b class="tab">${eur(tot.ma_obra || 0)}</b></div>
+   <div class="kpi gran"><small>${esc(t('k_total'))}</small><b class="tab">${eur(tot.total)}</b></div>`;
+  full.innerHTML = `<div class="doc-cap"><div class="emp">${esc(EMP.nom || JO.empresa || MARCA)}<small>${esc([EMP.adreca, EMP.telefon, EMP.nif].filter(Boolean).join(' · '))}</small></div>
+   <div class="num"><small>${intern ? esc(t('detall_intern')) : esc(t('pressupost_n'))}</small><b>${esc(d.num)}</b><small style="letter-spacing:0;font-weight:500">${esc(d.data || '')}</small></div></div>
+  <div class="doc-cos"><div class="doc-cli"><div><small>${esc(t('client'))}</small><b>${esc(c[0] || t('client_per_definir'))}</b><div class="mut pet">${esc([c[1], c[2], d.telefons].filter(Boolean).join(' · '))}</div></div>
+   ${d.titol ? `<div style="text-align:right"><small>${esc(t('obra'))}</small><b>${esc(d.titol)}</b></div>` : ''}</div>
+  ${files ? `<table style="margin-top:4px"><thead><tr><th>${t('article')}</th><th style="text-align:right">${t('quant')}</th>${intern ? `<th style="text-align:right">${t('preu')}</th><th style="text-align:right">${t('import')}</th>` : ''}</tr></thead><tbody>${files}</tbody></table>` : `<p class="mut" style="text-align:center;margin:120px 0">${t('buit')}</p>`}
+  <div class="doc-tot"><div><span>${t('base')}</span><b>${eur(tot.base)}</b></div><div><span>${t('iva').replace('21', String(tot.iva_pct ?? 21).replace('.', ','))}</span><span>${eur(tot.iva)}</span></div>
+   ${intern && tot.comissio ? `<div><span>${t('comissio')}</span><span>${eur(tot.comissio)}</span></div>` : ''}<div class="t"><span>${t('total')}</span><span>${eur(tot.total)}</span></div></div></div>`;
 }
 
 // ---------- resposta en veu alta ----------
@@ -142,7 +154,7 @@ function diu(text, sempre) {
 let pensant = null;
 async function envia(ordre) {
   if (ocupat) return; if (!P) await nouPressupost();
-  ocupat = true; env.disabled = true; msg(ordre, 'jo'); pensant = msg(t('treballant'), 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla');
+  ocupat = true; env.disabled = true; msg(ordre, 'jo'); pensant = msg(t('treballant'), 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla'); afegeixPassos(pensant);
   estatBolaSet('pensa', t('treballant') + '...'); AG.forEach(a => llum(a));
   if (innerWidth >= 1100) togglePanell(true);
   try {
@@ -160,7 +172,7 @@ async function envia(ordre) {
 }
 async function respon(text, error) {
   const e = pensant; pensant = null;
-  if (e) { e.classList.remove('pensant'); e.classList.toggle('error', !!error); e.querySelector('.txt').classList.remove('brilla'); await escriu(e, text); }
+  if (e) { e.querySelector('.passos')?.remove(); e.classList.remove('pensant'); e.classList.toggle('error', !!error); e.querySelector('.txt').classList.remove('brilla'); await escriu(e, text); }
   else msg(text, 'ia', error ? 'error' : '');
 }
 async function esdeveniment(ev) {
