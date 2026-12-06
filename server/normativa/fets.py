@@ -48,7 +48,8 @@ FETS = [
         "Cada punt de recàrrega amb diferencial de 30 mA propi, com a mínim de classe A (ITC-BT-52)."]),
     (r'circuits|seccio|seccions|magnetotermic|\bpia\b|amper', ["Taula de circuits (" + T1 + "): " + ' '.join(_circ(*c) for c in CIRC)]),
     (r'diferencial|30 ?ma|sensibilitat', [
-        "Als habitatges, els diferencials han de ser de 30 mA de sensibilitat, i com a mínim un per cada 5 circuits (ITC-BT-25, apartat 2.3, i ITC-BT-17)."]),
+        "TOTS els circuits interiors de l'habitatge (llum, endolls, cuina, forn, rentadora, aire, etc., no només llum i endolls) han d'anar protegits amb diferencial de 30 mA de sensibilitat; com a mínim un diferencial per cada 5 circuits (ITC-BT-25, apartat 2.3, i ITC-BT-17).",
+        "En electrificació bàsica: com a mínim 1 diferencial si hi ha fins a 5 circuits i 2 si en té més (ITC-BT-25, apartat 2.3)."]),
     (r'conductor de proteccio|protector|colors?|groc|verd|neutre|terra', [
         "Colors dels conductors: protecció (terra) bicolor GROC-VERD; neutre BLAU; fases MARRÓ, NEGRE o GRIS (ITC-BT-19, apartat 2.2.4; ITC-BT-26). Diu-ho exactament així."]),
     (r'caiguda de tensio|caiguda', ["Caiguda de tensió màxima a la instal·lació interior de l'habitatge: 3 % (ITC-BT-19, apartat 2.2.2)."]),
