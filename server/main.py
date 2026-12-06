@@ -689,6 +689,9 @@ async def api_adjunt_analitza(aid: int, req: Request, u=Depends(cal_oficial)):
     tipus = extres.classifica_fitxer(a['nom'], open(a['ruta'], 'rb').read(), text)
     pr = extres.PROPOSTES[tipus]
     if pr.get('accio') and u.get('rol_empresa', 'propietari') != 'propietari': pr = extres.PROPOSTES['document']; tipus = 'document'
+    if a.get('pressupost_id'):   # perquè el missatge i la resposta es quedin al xat quan es torna a obrir el pressupost
+        db.q("INSERT INTO execucions(usuari_id, pressupost_id, ordre, estat, resposta) VALUES (?,?,?,'fet',?)",
+             (u['id'], a['pressupost_id'], (text + '\n' if text else '') + '📎 ' + a['nom'], pr['ca']))
     return {'tipus': tipus, 'text': pr['ca'], 'accio': pr.get('accio'), 'boto': pr.get('boto')}
 
 @app.post('/api/adjunts/{aid}/aplica')
