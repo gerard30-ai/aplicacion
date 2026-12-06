@@ -19,7 +19,7 @@ const TX = {
     q_zona: 'On treballes?', d_zona: "Així l'app sap quan una feina queda lluny i et pot recordar el desplaçament.", l_poblacio: 'Població on tens la base',
     l_radi: 'Fins a quants km vas normalment?', l_despl: 'Desplaçament fora de zona (€, opcional)',
     q_extra: 'Últims detalls', d_extra: 'Tot és opcional.', l_num: "Número de l'últim pressupost que vas fer", l_notes: "Alguna manera de treballar que l'app hagi de saber?",
-    ph_notes: 'Ex.: els quadres sempre de superfície; mai apliquis descomptes...', l_exemples: 'Pressupostos antics per aprendre el teu estil (PDF o Excel)',
+    l_format: 'Vull que els meus pressupostos surtin amb el meu format', z_format: 'Puja un pressupost teu en PDF', z_format2: 'i el copiaré igual (logo, lletres, columnes)', format_ok: 'Format copiat. Els pressupostos nous sortiran així', ph_notes: 'Ex.: els quadres sempre de superfície; mai apliquis descomptes...', l_exemples: 'Pressupostos antics per aprendre el teu estil (PDF o Excel)',
     z_arrossega: 'Arrossega aquí els fitxers', z_clica: 'o toca per triar-los', z_analitza: 'Mirant els exemples...', z_apres: 'He après dels {n} fitxers',
     q_llest: 'Tot a punt', d_llest: "L'app ja treballa com tu. Ja pots fer el primer pressupost parlant.", comencar: 'Començar',
     enrere: 'Enrere', seguent: 'Següent', ometre: 'Ometre', sortir: 'Ara no', desar_sortir: 'Desar i tornar', pas: 'Pregunta {i} de {n}',
@@ -46,7 +46,7 @@ const TX = {
     q_zona: '¿Dónde trabajas?', d_zona: 'Así la app sabe cuándo un trabajo queda lejos y te puede recordar el desplazamiento.', l_poblacio: 'Población donde tienes la base',
     l_radi: '¿Hasta cuántos km vas normalmente?', l_despl: 'Desplazamiento fuera de zona (€, opcional)',
     q_extra: 'Últimos detalles', d_extra: 'Todo es opcional.', l_num: 'Número del último presupuesto que hiciste', l_notes: '¿Alguna forma de trabajar que la app deba saber?',
-    ph_notes: 'Ej.: los cuadros siempre de superficie; nunca apliques descuentos...', l_exemples: 'Presupuestos antiguos para aprender tu estilo (PDF o Excel)',
+    l_format: 'Quiero que mis presupuestos salgan con mi formato', z_format: 'Sube un presupuesto tuyo en PDF', z_format2: 'y lo copiaré igual (logo, letras, columnas)', format_ok: 'Formato copiado. Los presupuestos nuevos saldrán así', ph_notes: 'Ej.: los cuadros siempre de superficie; nunca apliques descuentos...', l_exemples: 'Presupuestos antiguos para aprender tu estilo (PDF o Excel)',
     z_arrossega: 'Arrastra aquí los archivos', z_clica: 'o toca para elegirlos', z_analitza: 'Mirando los ejemplos...', z_apres: 'He aprendido de los {n} archivos',
     q_llest: 'Todo listo', d_llest: 'La app ya trabaja como tú. Ya puedes hacer el primer presupuesto hablando.', comencar: 'Empezar',
     enrere: 'Atrás', seguent: 'Siguiente', ometre: 'Omitir', sortir: 'Ahora no', desar_sortir: 'Guardar y volver', pas: 'Pregunta {i} de {n}',
@@ -73,7 +73,7 @@ const TX = {
     q_zona: 'Where do you work?', d_zona: 'So the app knows when a job is far away and can remind you about travel.', l_poblacio: 'Town where you are based',
     l_radi: 'How many km do you usually travel?', l_despl: 'Travel charge outside your area (€, optional)',
     q_extra: 'Last details', d_extra: 'All optional.', l_num: 'Number of your last quote', l_notes: 'Anything about how you work the app should know?',
-    ph_notes: 'E.g. boards always surface-mounted; never apply discounts...', l_exemples: 'Old quotes so it learns your style (PDF or Excel)',
+    l_format: 'I want my quotes to use my own layout', z_format: 'Upload one of your quotes as a PDF', z_format2: 'and I will copy it exactly (logo, fonts, columns)', format_ok: 'Layout copied. New quotes will look like this', ph_notes: 'E.g. boards always surface-mounted; never apply discounts...', l_exemples: 'Old quotes so it learns your style (PDF or Excel)',
     z_arrossega: 'Drop the files here', z_clica: 'or tap to choose them', z_analitza: 'Looking at the examples...', z_apres: 'I learned from {n} files',
     q_llest: 'All set', d_llest: 'The app now works your way. You can make your first quote by speaking.', comencar: 'Start',
     enrere: 'Back', seguent: 'Next', ometre: 'Skip', sortir: 'Not now', desar_sortir: 'Save and go back', pas: 'Question {i} of {n}',
@@ -179,6 +179,12 @@ const puja = async files => { if (!files.length) return; const fd = new FormData
    ${e.partides_habituals?.length ? `<p class="nota">${e.partides_habituals.map(esc).join(' · ')}</p>` : ''}
    ${e.ultim_numero ? `<p class="nota">Nº ${e.ultim_numero}</p>` : ''}</div>`; };
 zona.onclick = () => fx.click(); fx.onchange = () => puja(fx.files);
+zonaF.onclick = () => fxF.click();
+fxF.onchange = async () => {
+  const fd = new FormData(); fd.append('fitxer', fxF.files[0]); resFormat.innerHTML = `<p class="nota">${tx('z_analitza')}</p>`;
+  const r = await fetch('/api/configuracio/format', {method: 'POST', body: fd}), d = await r.json().catch(() => ({}));
+  resFormat.innerHTML = r.ok ? `<div class="card"><b>${esc(tx('format_ok'))}</b><br><span class="nota">${esc((d.reconegut || []).join(' · '))}</span></div>` : `<p class="err">${esc(d.detail || 'Error')}</p>`;
+};
 zona.ondragover = e => { e.preventDefault(); zona.classList.add('sobre'); }; zona.ondragleave = () => zona.classList.remove('sobre');
 zona.ondrop = e => { e.preventDefault(); zona.classList.remove('sobre'); puja(e.dataTransfer.files); };
 // --- omplir amb el que ja hi ha ---

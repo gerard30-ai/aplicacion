@@ -37,3 +37,17 @@ def test_clona_format_i_escriu_dades_noves(tmp_path):
     assert 'EMPRESA' not in t and 'Quantitat' not in t   # el fons fix és imatge (és l'única manera d'esborrar de debò el text de l'exemple)
     for vell in ('ANTIC', 'CONDICIO ANTIGA', '121,00'):
         assert vell not in t, vell
+
+def test_endpoint_format_i_pdf_del_pressupost(tmp_path, monkeypatch):
+    from tests.test_multiempresa import _app
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'A'); crea('b@b.cat', 'B'); a, b = entra('a@a.cat'), entra('b@b.cat')
+    ex = str(tmp_path / 'ex.pdf'); _exemple(ex)
+    assert a.post('/api/configuracio/format', files={'fitxer': ('x.pdf', b'no es pdf')}).status_code == 400
+    r = a.post('/api/configuracio/format', files={'fitxer': ('ex.pdf', open(ex, 'rb').read())}); assert r.status_code == 200 and r.json()['reconegut']
+    cfg = a.get('/api/configuracio').json(); assert cfg['empresa']['format_pdf'].endswith('exemple.pdf')
+    assert 'format_pdf' not in str(b.get('/api/configuracio').json())          # el format d'una empresa no és a l'altra
+    from server.pressupost import pdf as PDF
+    V = {'num': '9', 'client': ['X'], 'capitols': [{'nom': 'C', 'linies': [{'art': 'A1', 'q': 1, 'p': 5.0}]}]}
+    out = str(tmp_path / 'o.pdf'); PDF.genera({'capitols': [{'nom': 'C', 'linies': [{'art': 'A1', 'q': 1, 'p': 5.0}]}], 'client': ['X'], 'num': '9', 'data': '01/01/2026'}, 'client', out, cfg['empresa'])
+    import pdfplumber; assert 'A1' in pdfplumber.open(out).pages[0].extract_text()
