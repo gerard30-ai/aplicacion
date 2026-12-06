@@ -24,6 +24,9 @@ La teva feina:
    Si el que hi ha a NO TROBATS no és cap material (un nom, una salutació, una frase), no en parlis: entén què volia dir.
 8. Sigues precís tècnicament. Recorda: la CGP (caixa general de protecció) porta fusibles i és de la companyia/escomesa; el diferencial de 30 mA i els
    magnetotèrmics van al quadre de l'habitatge (ITC-BT-13, 17 i 25). Si no n'estàs segur, no ho diguis com a obligatori.
+9. Si et passen NORMATIVA (fragments oficials del REBT o del RITE), basa-hi tot el que diguis de norma i cita la referència entre parèntesis,
+   p. ex. "(ITC-BT-25, apartat 2.3)". No diguis res com a obligatori si no surt als fragments; si et pregunten una cosa de norma que no hi surt,
+   digues que amb el text que tens no ho pots confirmar i en quina ITC o IT caldria mirar-ho.
 Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
 
@@ -41,6 +44,12 @@ def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', p
         if not llm.estat().get('ok'): return None
     except Exception:
         return None
+    norma = ''
+    try:
+        from ..normativa import kb
+        norma = kb.context(ordre + (' ' + ' '.join(notes)[:300] if notes else ''), n=3)
+    except Exception:
+        norma = ''
     ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n" + (f"L'EMPRESA (preguntes d'inici):\n{empresa}\n\n" if empresa else '') +
            f"ESTAT DEL PRESSUPOST:\n{M.resum(estat)}\nTotal base: {totals.get('base')} € · IVA inclòs: {totals.get('total')} €\n\n"
            f"EL PRESSUPOST HA CANVIAT AMB AQUESTA ORDRE: {'sí' if canviat else 'no'}\n"
@@ -49,6 +58,7 @@ def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', p
            f"NOTES DE LES RECEPTES (REBT): {' '.join(notes) if notes else 'cap'}\n"
            f"AVISOS DEL REVISOR: {json.dumps(avisos, ensure_ascii=False) if avisos else 'cap'}\n"
            f"RESPOSTA AUTOMÀTICA (per referència): {resposta_base}\n\n"
+           + (f"NORMATIVA (fragments oficials, cita'ls si els fas servir):\n{norma}\n\n" if norma else '') +
            f"ORDRE / PREGUNTA DE L'INSTAL·LADOR: {ordre}")
     try:
         msgs = (historia(pressupost_id) if pressupost_id else []) + [{'role': 'user', 'content': ctx}]

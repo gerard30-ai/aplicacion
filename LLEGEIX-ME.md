@@ -43,3 +43,11 @@ Per copiar exactament el format d'una empresa: carpeta `dades/plantilles/<nom>/g
   preus/hora, comissió de subcontractes, condicions, últim número, exemples de pressupostos i factures que s'analitzen en local),
   partides pròpies de cada empresa (material + hores, es busquen abans que el catàleg), informes per client i per mes,
   i a l'admin: configuració de cada client i afegir proveïdors nous (pujar tarifa + triar columnes → reindexa).
+
+## Normativa (REBT i RITE)
+L'agent consulta el text oficial del BOE abans de parlar de norma i cita l'article o la ITC.
+Per baixar-lo i indexar-lo (una sola vegada, i quan surti una versió consolidada nova):
+
+    python -m server.normativa.kb --baixa
+
+Prova: `python -m server.normativa.kb "secció circuit rentadora"`.
