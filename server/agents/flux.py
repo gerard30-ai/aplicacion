@@ -320,7 +320,7 @@ def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
         nom = {'ca': "INSTAL·LACIÓ ELÈCTRICA", 'es': 'INSTALACIÓN ELÉCTRICA'}.get(lang, "INSTAL·LACIÓ ELÈCTRICA")
         for l in r['linies']:
             if l['p'] is None and not l.get('ref'):
-                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True}); continue
+                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True, **({'excloure': l['excloure']} if l.get('excloure') else {})}); continue
             c = {'font': 'REBT', 'tipus': 'partida' if l.get('hores_ofi_u') else 'article', 'codi': l['ref'], 'ref': l['ref'],
                  'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'instalacion electrica', 'hores': l.get('hores_ofi_u')}
             out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
@@ -338,7 +338,7 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
         sense_preu = []
         for l in r['linies']:
             if l['p'] is None and l.get('cerca'):   # no és a les tarifes (caixa, pinta...): que el cercador la busqui per descripció
-                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True}); continue
+                out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True, **({'excloure': l['excloure']} if l.get('excloure') else {})}); continue
             if l['p'] is None: sense_preu.append(l['ref'])
             c = {'font': 'REBT', 'tipus': 'article', 'codi': l['ref'], 'ref': l['ref'], 'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'cuadro electrico'}
             out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
@@ -377,7 +377,7 @@ def cerca(entrada, ex: Execucio):
         if treu:
             a['cerca'] = ' '.join(w for w in a['cerca'].split() if normalitza(w) not in treu) or a['cerca']
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
-        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]
+        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(30 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ())][:6 - len(propies)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if len(cands) > 1 and entrada.get('via') == 'model':

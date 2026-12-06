@@ -13,7 +13,8 @@ def transcriu_azure(dades: bytes, idioma='ca-ES') -> str:
     base = (os.environ.get('AZURE_SPEECH_ENDPOINT') or f"https://{os.environ['AZURE_SPEECH_REGION']}.api.cognitive.microsoft.com").rstrip('/')
     b = uuid.uuid4().hex
     loc = {'ca': 'ca-ES', 'es': 'es-ES', 'en': 'en-GB'}.get(idioma or 'ca', idioma or 'ca-ES')
-    defin = json.dumps({'locales': [loc], 'profanityFilterMode': 'None'})
+    locs = [loc] + ([l for l in ('es-ES',) if l != loc] if loc == 'ca-ES' else [])   # els instal·ladors barregen català i castellà
+    defin = json.dumps({'locales': locs, 'profanityFilterMode': 'None'})
     cos = (f'--{b}\r\nContent-Disposition: form-data; name="definition"\r\nContent-Type: application/json\r\n\r\n{defin}\r\n'
            f'--{b}\r\nContent-Disposition: form-data; name="audio"; filename="a.webm"\r\nContent-Type: audio/webm\r\n\r\n').encode() + dades + f'\r\n--{b}--\r\n'.encode()
     req = urllib.request.Request(base + '/speechtotext/transcriptions:transcribe?api-version=2024-11-15', data=cos,

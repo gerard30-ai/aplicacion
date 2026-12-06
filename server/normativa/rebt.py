@@ -80,7 +80,7 @@ def munta(q, lang='ca', cercador=None):
         if c and c.get('pvp'):
             linies.append({'ref': c.get('ref') or refs[0], 'art': desc, 'p': round(c['pvp'], 2), 'q': q})
         else:   # no és a les tarifes locals: que el cercador ho busqui per descripció
-            linies.append({'ref': refs[0], 'art': desc, 'p': None, 'q': q, 'cerca': consulta})
+            linies.append({'ref': refs[0], 'art': desc, 'p': None, 'q': q, 'cerca': consulta, **({'excloure': ['base_pvp']} if art is DIF_A else {})})
     # IGA + sobretensions
     posa(IGA[iga_a]); mod = IGA[iga_a][3]
     # diferencials: 1 per cada 5 circuits (ITC-BT-25 2.3). C1-C5 classe AC; la resta (aparells amb electrònica) classe A

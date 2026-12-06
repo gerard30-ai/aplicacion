@@ -26,3 +26,17 @@ def test_hores_reals_contra_pressupostades(tmp_path, monkeypatch):
     a.post('/api/parts', json={'data': '2026-12-07', 'treballador': 'Hugo', 'hores': 4, 'pressupost_id': p['id']})
     h = a.get(f"/api/pressupostos/{p['id']}/hores").json()
     assert h['pressupostades'] == 8 and h['reals'] == 10 and h['diferencia'] == 2 and h['estat'] == 'passat' and h['per_treballador'] == {'Marc': 6, 'Hugo': 4}
+
+def test_diferencial_classe_a_no_agafa_base_pvp():
+    r = rebt.munta({'tipus': 'elevada', 'extres': [], 'muntatge': 'superficie'}, 'ca', None)
+    assert any(l.get('excloure') == ['base_pvp'] for l in r['linies'] if 'CLASSE A' in l['art'] and 'DIFERENCIAL' in l['art'])
+
+def test_azure_speech_barreja_catala_castella(monkeypatch):
+    import json, server.veu as veu
+    monkeypatch.setenv('AZURE_SPEECH_KEY', 'k'); monkeypatch.setenv('AZURE_SPEECH_REGION', 'x'); vist = {}
+    class R:
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+        def read(s): return b'{"combinedPhrases": []}'
+    monkeypatch.setattr('urllib.request.urlopen', lambda req, timeout=0: (vist.update(c=req.data), R())[1])
+    veu.transcriu_azure(b'A', 'ca'); assert b'"ca-ES", "es-ES"' in vist['c']
