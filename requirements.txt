@@ -11,3 +11,4 @@ pillow
 # Veu local (recomanat):
 faster-whisper
 av>=11,<17
+pypdfium2

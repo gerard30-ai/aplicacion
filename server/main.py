@@ -175,6 +175,7 @@ async def api_config_desa(req: Request, u=Depends(cal_propietari)):
     if u['rol'] != 'admin':   # la plantilla PDF pròpia (codi) i el logo (camí) els posa el servidor/admin
         d['empresa']['plantilla_pdf'] = (vell.get('empresa') or {}).get('plantilla_pdf')
         d['empresa']['logo'] = (vell.get('empresa') or {}).get('logo')
+        d['empresa']['format_pdf'] = (vell.get('empresa') or {}).get('format_pdf')
     desa_config(u['id'], d)
     return d
 
@@ -209,6 +210,24 @@ async def api_config_fitxers(tipus: str, fitxers: list[UploadFile] = File(...), 
     if estil.get('nif') and not (cfg.get('empresa') or {}).get('nif'): cfg.setdefault('empresa', {})['nif'] = estil['nif']
     desa_config(u['id'], cfg)
     return {'estil': estil, 'config': cfg}
+
+@app.post('/api/configuracio/format')
+async def api_config_format(fitxer: UploadFile = File(...), u=Depends(cal_propietari)):
+    """Puja un pressupost teu en PDF i l'app en copia el format (logo, lletres, columnes, totals) per als pressupostos nous."""
+    from .pressupost import clona
+    dades = await fitxer.read()
+    if not dades.startswith(b'%PDF') or len(dades) > 15 * 1024 * 1024: raise HTTPException(400, 'Cal un PDF de menys de 15 MB')
+    dirp = carpeta_usuari(u['id'], 'format'); path = os.path.join(dirp, 'exemple.pdf'); open(path, 'wb').write(dades)
+    try: perfil = await asyncio.to_thread(clona.analitza, path)
+    except Exception as e: raise HTTPException(422, f'No he pogut llegir aquest PDF: {str(e)[:100]}')
+    if not perfil.get('ok'): raise HTTPException(422, perfil.get('error') or 'No he reconegut el format. Prova amb un pressupost amb una taula de línies.')
+    json.dump(perfil, open(path + '.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    cfg = config_usuari(u['id']); cfg.setdefault('empresa', {})['format_pdf'] = path; desa_config(u['id'], cfg)
+    return {'ok': True, 'reconegut': perfil['trobat']}
+
+@app.delete('/api/configuracio/format')
+def api_config_format_treu(u=Depends(cal_propietari)):
+    cfg = config_usuari(u['id']); cfg.setdefault('empresa', {}).pop('format_pdf', None); desa_config(u['id'], cfg); return {'ok': True}
 
 @app.post('/api/configuracio/acaba')
 def api_config_acaba(u=Depends(cal_propietari)):

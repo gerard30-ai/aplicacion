@@ -27,6 +27,13 @@ def genera(d, versio, sortida, empresa=None):
     emp = empresa or {}
     V = versio_client(d) if versio == 'client' else versio_intern(d)
     if versio == 'intern': V.pop('preus', None)
+    fmt_pdf = emp.get('format_pdf')   # format clonat d'un PDF d'exemple del client (server/pressupost/clona.py)
+    if fmt_pdf and versio == 'client' and os.path.exists(fmt_pdf) and os.path.exists(fmt_pdf + '.json'):
+        try:
+            from . import clona
+            return clona.genera(json.load(open(fmt_pdf + '.json', encoding='utf-8')), fmt_pdf, V, sortida)
+        except Exception as e:
+            print('Format clonat: error, faig servir la plantilla genèrica:', str(e)[:120])
     mod = _plantilla_propia(emp.get('plantilla_pdf'))
     if mod:
         with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
