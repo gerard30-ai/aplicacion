@@ -69,12 +69,14 @@ def munta(q, lang='ca', cercador=None):
     """Recepta -> {'linies': [(ref, desc, pvp, quantitat)], 'hores': {...}, 'explicacio': str}"""
     tipus = q.get('tipus', 'basica'); extres = [c for c in q.get('extres', []) if c in CIRCUITS]
     circ = BASICA + [c for c in ('C6', 'C7', 'C8', 'C9', 'C10', 'C11') if c in extres]
+    if tipus == 'elevada' and not any(c in extres for c in ('C6', 'C7', 'C8', 'C9', 'C10', 'C11')):
+        circ = circ + ['C6']   # l'elevada porta, a més de C1-C5, algun circuit C6-C12: per defecte un segon d'enllumenat (el text compta els circuits reals)
     ve = 'C13' in extres
     iga_a = 40 if tipus == 'elevada' else 25
     linies = []
     def posa(art, q=1):
         refs, desc, consulta = art[0], art[1], art[2]
-        c = cercador.per_ref(refs) if cercador is not None else None
+        c = cercador.per_ref(refs) if (cercador is not None and art is not DIF_A) else None
         if c and c.get('pvp'):
             linies.append({'ref': c.get('ref') or refs[0], 'art': desc, 'p': round(c['pvp'], 2), 'q': q})
         else:   # no és a les tarifes locals: que el cercador ho busqui per descripció
