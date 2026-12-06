@@ -167,3 +167,8 @@ def test_fallades_del_pc_ronda3():
     assert '4 preses' in fets('menjador de 20 m2')[0]
     assert 'GROC-VERD' in ' '.join(fets('de quin color és el conductor de protecció?'))
     assert ordre_nom('posa-li de nom Reforma cuina Maria')[0]['titol'] == 'Reforma cuina Maria'
+
+def test_regla_diferencials():
+    from server.normativa.fets import fets
+    d = ' '.join(fets('quants diferencials necessita una electrificació elevada?'))
+    assert 'com a mínim 2 diferencials' in d and 'C13' in d and 'nota 8' in d and 'igual o superior' in d
