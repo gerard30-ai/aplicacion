@@ -1,5 +1,5 @@
 """Cercador local del catàleg (BM25 sobre SQLite FTS5 + prioritat de font)."""
-import json, os, sqlite3
+import json, os, re, sqlite3
 from .text import termes_consulta, normalitza, MARQUES
 PREFIX = {v: k for k, v in MARQUES.items()}   # marca -> prefix de Saltoki (chint -> ktc)
 from .index import DB
@@ -29,6 +29,21 @@ class Cercador:
             args = [self._match(grups[:k])] + ([font] if font else []) + ([tipus] if tipus else [])
             res = self.db.execute(sql, args).fetchall()
             if res: break
+        if not res:   # res amb tots els números: busca només per paraules i deixa a dalt els que porten més números de la petició
+            parau = [g for g in grups if not any(t.isdigit() or re.fullmatch(r'\d+p?\d*', t) for t in g)]
+            nums = [t for g in grups for t in g if t.isdigit()]
+            if parau and nums:
+                sql = ("SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid WHERE idx MATCH ?"
+                       + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "")
+                       + (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT 400")
+                cand = []
+                for k in range(len(parau), 0, -1):   # si encara no hi ha res, treu paraules des del final
+                    args = [self._match(parau[:k])] + ([font] if font else []) + ([tipus] if tipus else [])
+                    cand = self.db.execute(sql, args).fetchall()
+                    if cand: break
+                def n_ok(r):
+                    d = set(normalitza(r['descripcio']).split()); return sum(1 for t in nums if t in d)
+                res = [r for r in sorted(cand, key=lambda r: -n_ok(r)) if n_ok(r) >= max(1, len(nums) - 1)][:200]
         out = []
         for r in res:
             d = dict(r)
