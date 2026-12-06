@@ -19,7 +19,7 @@
  <div><label>Bateria (kWh, 0 = cap)</label><input name="bateria_kwh" type="number" value="0"></div><div><label>Pot. panell (Wp)</label><input name="pot_panell_wp" type="number" value="450"></div></div>
  <button class="btn" style="margin-top:14px">Calcula l'estudi</button></form><div id="rF"></div></section>
 
-<section class="sec" id="fac"><p class="mut">Per fer una factura, obre un pressupost i prem «Facturar». Aquí tens les emeses.</p><div id="lF"></div></section>
+<section class="sec" id="fac"><p class="mut">Per fer una factura, obre un pressupost i prem «Facturar». Aquí tens les emeses.</p><div class="card" style="margin:12px 0"><b>Format de la factura</b><p class="mut">Puja un PDF d'una factura teva (o del client) i l'app en copia el format exactament.</p><input type="file" id="fFmt" accept="application/pdf"> <button class="btn" id="bFmt">Copia el format</button> <span id="eFmt"></span></div><div id="lF"></div></section>
 
 <section class="sec" id="arx"><input type="file" id="fA" multiple> <button class="btn" id="bA">Puja</button><div id="lA" style="margin-top:14px"></div></section>
 </main><script src="/static/js/comu.js"></script><script>
@@ -39,5 +39,6 @@ $('#fF').onsubmit=async e=>{e.preventDefault();const d={};new FormData(e.target)
 async function facs(){try{const l=await api('/api/factures');$('#lF').innerHTML=l.length?`<table><tr><th>Número</th><th>Data</th><th>Client</th><th>Total</th><th></th></tr>${l.map(f=>`<tr><td>${esc(f.codi)}</td><td>${f.data}</td><td>${esc((JSON.parse(f.client)||[])[0]||'')}</td><td>${n2(f.total)} €</td><td><a href="/api/factures/${f.id}/pdf" target="_blank">PDF</a> · <a href="#" onclick="rect(${f.id});return false">Rectificar</a></td></tr>`).join('')}</table>`:'<p>Cap factura encara.</p>'}catch(x){$('#lF').textContent=x.message}}
 async function rect(id){const m=prompt('Motiu de la rectificació:');if(m===null)return;await api('/api/factures/'+id+'/rectifica',{method:'POST',body:{motiu:m}});facs()}
 async function arxs(){const l=await api('/api/adjunts');$('#lA').innerHTML=l.length?`<table>${l.map(a=>`<tr><td><a href="/api/adjunts/${a.id}">${esc(a.nom)}</a></td><td>${Math.round(a.mida/1024)} KB</td><td>${a.creat}</td></tr>`).join('')}</table>`:'<p>Cap arxiu.</p>'}
+$('#bFmt').onclick=async()=>{const f=$('#fFmt').files[0];if(!f)return;const fd=new FormData();fd.append('fitxer',f);$('#eFmt').textContent='Llegint...';const r=await fetch('/api/configuracio/format?tipus=factura',{method:'POST',body:fd});const d=await r.json();$('#eFmt').textContent=r.ok?'Fet: '+d.reconegut.join(', '):(d.detail||'Error')};
 $('#bA').onclick=async()=>{const fd=new FormData();[...$('#fA').files].forEach(f=>fd.append('fitxers',f));if(!$('#fA').files.length)return;const r=await fetch('/api/adjunts',{method:'POST',body:fd});if(!r.ok)alert((await r.json()).detail);$('#fA').value='';arxs()};
 </script></body></html>

@@ -51,3 +51,19 @@ def test_endpoint_format_i_pdf_del_pressupost(tmp_path, monkeypatch):
     V = {'num': '9', 'client': ['X'], 'capitols': [{'nom': 'C', 'linies': [{'art': 'A1', 'q': 1, 'p': 5.0}]}]}
     out = str(tmp_path / 'o.pdf'); PDF.genera({'capitols': [{'nom': 'C', 'linies': [{'art': 'A1', 'q': 1, 'p': 5.0}]}], 'client': ['X'], 'num': '9', 'data': '01/01/2026'}, 'client', out, cfg['empresa'])
     import pdfplumber; assert 'A1' in pdfplumber.open(out).pages[0].extract_text()
+
+def test_factura_amb_format_clonat(tmp_path, monkeypatch):
+    from tests.test_multiempresa import _app
+    import json
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'A'); a = entra('a@a.cat')
+    ex = str(tmp_path / 'f.pdf'); _exemple(ex)
+    r = a.post('/api/configuracio/format?tipus=factura', files={'fitxer': ('f.pdf', open(ex, 'rb').read())}); assert r.status_code == 200
+    assert a.get('/api/configuracio').json()['empresa']['format_factura_pdf'].endswith('exemple.pdf')
+    p = a.post('/api/pressupostos', json={'titol': 'Obra'}).json()
+    d = json.loads(db.q("SELECT dades FROM pressupostos WHERE id=?", (p['id'],), un=True)['dades']); d['capitols'] = [{'nom': 'Quadre', 'linies': [{'art': 'x', 'q': 2, 'p': 50.0}]}]
+    db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(d), p['id']))
+    f = a.post(f"/api/pressupostos/{p['id']}/factura").json()
+    out = tmp_path / 'fac.pdf'; out.write_bytes(a.get(f"/api/factures/{f['id']}/pdf").content)
+    import pdfplumber; t = pdfplumber.open(str(out)).pages[0].extract_text()
+    assert f['codi'] in t and 'Quadre' in t

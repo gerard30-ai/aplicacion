@@ -231,6 +231,15 @@ def pdf_factura(fac, emp, sortida):
     el += [Spacer(1, 10 * mm), Paragraph(f"Registre de facturació (preparat per a Verifactu) · empremta SHA-256: {fac['hash'][:32]}…", s(fontSize=6.5, textColor=colors.grey))]
     doc.build(el); return sortida
 
+def _v_factura(f, emp):
+    """Una factura és com un pressupost: mateixa estructura de dades perquè el clonador de format la pinti igual."""
+    lin = json.loads(f['linies']); cli = json.loads(f['client'])
+    d = datetime.date.fromisoformat(f['data'])
+    return {'num': f['codi'], 'any': str(d.year), 'data': d.strftime('%d/%m/%Y'), 'client': (cli + ['', '', '', ''])[:4], 'telefons': '', 'nif': '',
+            'titol': ('Factura rectificativa: ' + (f['motiu'] or '')) if f['serie'] == 'R' else '', 'preus': 'partida',
+            'capitols': [{'nom': l['concepte'], 'linies': [{'art': l['concepte'], 'q': 1, 'p': l['import']}]} for l in lin],
+            'tarifes': {'iva': f['iva_pct'] / 100}, 'condicions': [str(emp.get('pagament') or emp.get('condicions_pagament') or '')] if (emp.get('pagament') or emp.get('condicions_pagament')) else []}
+
 # ---------------------------------------------------------------- rutes
 def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
     with db.con() as c: c.executescript(ESQUEMA)
@@ -297,5 +306,14 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
         if not f: raise HTTPException(404, 'No trobada')
         carp = os.path.join(DADES, 'factures', str(u['id'])); os.makedirs(carp, exist_ok=True)
         out = os.path.join(carp, f"{f['codi']}.pdf")
-        pdf_factura(f, config_usuari(u['id']), out)
+        emp = config_usuari(u['id']).get('empresa') or {}
+        fmt = emp.get('format_factura_pdf')
+        if fmt and os.path.exists(fmt) and os.path.exists(fmt + '.json'):   # format clonat d'una factura d'exemple de l'empresa
+            try:
+                from .pressupost import clona
+                clona.genera(json.load(open(fmt + '.json', encoding='utf-8')), fmt, _v_factura(f, emp), out)
+                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
+            except Exception as e:
+                print('Format de factura clonat: error, faig servir el genèric:', str(e)[:120])
+        pdf_factura(f, emp, out)
         return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
