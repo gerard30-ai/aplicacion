@@ -247,6 +247,7 @@ def regles(ordre):
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
+        if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|el|un|l')?\s*(?:el |un )?(?:pressupost|presupuesto|ppto)", t): continue
         mc = re.match(r"(?i)^(?:fes|fer|fesme|haz)?\s*(?:el|un|l')?\s*(?:ppto|pressupost|presupuesto)\s+(?:del?|d'|per a|per al|per|para)\s+([A-Za-zÀ-ÿ' ]{3,40})$", t)
         if mc and len(mc.group(1).split()) <= 4 and not re.search(r"(?i)\b(reforma|instal|bany|cuina|obra|canvi|quadre|cuadro|aire|llum|electric|caldera|pis|casa|local|de la|de l')", mc.group(1)):
             acc.append({'op': 'client', 'nom': mc.group(1).strip().title()}); continue
