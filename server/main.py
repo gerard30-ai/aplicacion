@@ -312,6 +312,9 @@ async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_oficial)):
             cl[0] = str(d['client'] or '').strip()[:120]; dd['client'] = cl[:4]
         db.q("UPDATE pressupostos SET dades=?, obra=?, client=?, actualitzat=datetime('now') WHERE id=?",
              (json.dumps(dd, ensure_ascii=False), dd.get('obra') or None, (dd.get('client') or [''])[0] or None, pid))
+    if 'financiacio' in d:
+        dd = p['dades']; dd['financiacio'] = bool(d['financiacio'])
+        db.q("UPDATE pressupostos SET dades=?, actualitzat=datetime('now') WHERE id=?", (json.dumps(dd, ensure_ascii=False), pid))
     if d.get('estat') in ('esborrany', 'entregat', 'acceptat', 'rebutjat'):
         db.q("UPDATE pressupostos SET estat=?, actualitzat=datetime('now') WHERE id=?", (d['estat'], pid))
     return _pres(u['id'], pid)

@@ -11,6 +11,7 @@ from ..pressupost import pdf as PDF
 from ..pressupost import partides as PP
 from .. import db
 from ..normativa import rebt
+from ..pressupost import geo as GEO
 from ..config import DADES
 
 _cercador = None
@@ -43,9 +44,9 @@ def cercador(empresa=None):
 # ------------------------------------------------------------------ INTÈRPRET
 ESQUEMA = {"type": "object", "properties": {
     "accions": {"type": "array", "items": {"type": "object", "properties": {
-        "op": {"type": "string", "enum": ["afegir", "treure", "quantitat", "preu", "client", "titol", "ma_obra", "subcontracta", "idioma", "partida", "comissio"]},
+        "op": {"type": "string", "enum": ["afegir", "treure", "quantitat", "preu", "client", "titol", "ma_obra", "subcontracta", "idioma", "partida", "comissio", "financiacio"]},
         "cerca": {"type": "string"}, "quantitat": {"type": "number"}, "partida": {"type": "string"}, "quin": {"type": "string"},
-        "preu": {"type": "number"}, "nom": {"type": "string"}, "adreca": {"type": "string"}, "poblacio": {"type": "string"},
+        "preu": {"type": "number"}, "nom": {"type": "string"}, "adreca": {"type": "string"}, "poblacio": {"type": "string"}, "cp": {"type": "string"},
         "telefon": {"type": "string"}, "titol": {"type": "string"}, "oficial": {"type": "number"}, "ajudant": {"type": "number"},
         "parella": {"type": "number"}, "preu_tancat": {"type": "number"}, "text": {"type": "string"}, "cost": {"type": "number"},
         "idioma": {"type": "string"}, "percentatge": {"type": "number"}}, "required": ["op"]}},
@@ -57,7 +58,7 @@ Operacions:
 - afegir: material o partida nova. "cerca" = descripció curta per al catàleg (marca, mida, color), "quantitat", "partida" opcional.
 - treure: "quin" = índex [p.l] o text de la línia.
 - quantitat: "quin" + "quantitat" nova.   - preu: "quin" + "preu" nou (només si ho diu explícitament).
-- client: nom, adreca, poblacio, telefon.  - titol: títol de l'obra.  - idioma: "ca" o "es".
+- client: nom, adreca, poblacio, cp (codi postal de 5 xifres), telefon.  - titol: títol de l'obra.  - idioma: "ca" o "es".
 - ma_obra: hores "oficial", "ajudant", "parella" o "preu_tancat" en euros.
 - subcontracta: feina d'un altre ofici (pladur, pintor, fuster...), "text" i "cost" en euros.
 - partida: crear una partida buida amb "nom".   - comissio: "percentatge" de comissió per a un company (5 = 5 %).
@@ -101,6 +102,7 @@ PREGUNTA = re.compile(r"\?\s*$|\b(secci[oó]n? m[ií]nima|potencia m[ií]nima|po
 ORDRE_VERB = re.compile(r"\b(afegeix|afegir|posa|posar|fica|ficar|treu|treure|canvia|canviar|a[ñn]ade|pon|quita|cambia|add|remove|fes|haz)\b", re.I)
 
 PREG_CLIENT = re.compile(r"nom del client|nombre del cliente|client'?s name|per a qui (és|es)|para qui[eé]n|qui (és|es) el client|qui[eé]n es el cliente|who is the client|falta el client|falta el nom", re.I)
+PREG_CP = re.compile(r"codi postal|c[oó]digo postal|postal code", re.I)
 PREG_TITOL = re.compile(r"de qu[eè] va|de qu[eé] (va|trata)|quina feina|qu[eé] trabajo|what('s| is) the job|t[ií]tol", re.I)
 MATERIAL_PARAULES = re.compile(r"\d|\b(cable|tub|tubo|endoll|enchufe|interruptor|quadre|cuadro|caixa|caja|llum|luz|led|split|aire|caldera|termo|diferencial|magneto|base|punt|punto|metres?|m2|canal|safata|mecanisme)", re.I)
 
@@ -126,6 +128,7 @@ def ultima_resposta(pid):
 def resposta_a_pregunta(ordre, ultima, estat):
     """Resposta curta a una pregunta que l'assistent acaba de fer (p. ex. el client): no és material per buscar al catàleg."""
     o = ordre.strip().strip('.!¡¿?'); paraules = o.split()
+    if PREG_CP.search(ultima) and re.fullmatch(r"\d{5}", o): return [{'op': 'client', 'cp': o}]
     if not ultima or not o or len(paraules) > 6 or MATERIAL_PARAULES.search(o) or ORDRE_VERB.search(o) or PREGUNTA.search(ordre): return None
     if SALUTACIO.fullmatch(o): return None
     o = re.sub(r"(?i)^(el client és |el cliente es |se llama |es diu |és |es |el |la |en |na )+", '', o).strip()
@@ -173,7 +176,7 @@ def combina(model, regl, demana_partida=False):
         out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
-        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq]
+        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir']   # el que demana l'usuari amb quantitat es manté
     rc = next((a for a in regl if a['op'] == 'client'), None)
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
@@ -214,6 +217,8 @@ def regles(ordre):
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
     m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a casa(?: de| d'| del)?)\s+(?:la |el |en |na )?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
     if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
+    if re.search(r"(?i)\b(finan[cç]|financiaci)", o):
+        return acc + [{'op': 'financiacio', 'activa': not re.search(r"(?i)\b(treu|quita|sense|sin|elimina|esborra)\b", o)}]
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
     mo = {}
     for k, pat in (('oficial', r'oficial'), ('ajudant', r'ajudant|ayudante|aprenent'), ('parella', r'parella|pareja')):
@@ -226,7 +231,14 @@ def regles(ordre):
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
-    if qd: return acc + [qd]          # quadre d'habitatge: el munta la recepta REBT, no el text lliure
+    if qd:                            # quadre d'habitatge: el munta la recepta REBT; però el material amb quantitat que s'hi demana a més també s'afegeix
+        extra = []
+        for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b', o):
+            t = tros.strip(' .!?¡¿')
+            if re.search(r'(?i)\b(quadre|cuadro|electrificaci)', t): continue
+            mm = re.match(r"(?:afegeix|afegir|posa|pon|añade)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
+            if mm and mm.group(3): extra.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1))})
+        return acc + [qd] + extra
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
@@ -477,10 +489,18 @@ def redacta(entrada, ex: Execucio):
             continue
         elif op == 'client':
             cl = d['client']; abans = list(cl)
+            cp = str(a.get('cp') or '').strip()
             for i, k in enumerate(('nom', 'adreca', 'poblacio')):
-                if _valid(a.get(k)): cl[i] = a[k].upper()
+                if _valid(a.get(k)):
+                    v = a[k]
+                    if i > 0:   # un codi postal dins l'adreça o la població va a la seva línia
+                        v, c2 = GEO.treu_cp(v); cp = cp or c2
+                    cl[i] = v.upper()
+            if cp and GEO.linia_cp(cp): cl[3] = GEO.linia_cp(cp)
             if a.get('telefon'): d['telefons'] = a['telefon']
             if cl[0] and cl != abans: fets.append(f"client {cl[0]}")
+        elif op == 'financiacio':
+            d['financiacio'] = bool(a.get('activa', True)); fets.append('oferta de finançament ' + ('afegida' if d['financiacio'] else 'treta'))
         elif op == 'titol' and _valid(a.get('titol')):
             d['titol'] = d['obra'] = a['titol'].strip(); fets.append(f"títol {d['titol']}")
         elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
@@ -512,6 +532,7 @@ def revisa(entrada, ex: Execucio):
             if l.get('sub') is not None and not l.get('_avisat'):
                 avisos.append(f"S'ha afegit un 15 % de comissió a la subcontracta «{l['art']}»"); l['_avisat'] = True
     if not d['client'][0]: avisos.append('Falta el nom del client')
+    elif d['client'][2] and not d['client'][3]: avisos.append("Falta el codi postal del client (p. ex. 08350): digue'm-lo i hi poso també la província")
     try:
         from ..normativa import revisor as REV
         avisos += REV.revisa(d)

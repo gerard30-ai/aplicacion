@@ -135,9 +135,11 @@ function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.h
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
 
+finCk.onchange = async () => { if (!P) { finCk.checked = false; return; } try { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {financiacio: finCk.checked}}); toast(t(finCk.checked ? 'fin_si' : 'fin_no')); } catch (x) { toast(x.message); } };
 // ---------- vista prèvia ----------
 const preuL = (l, tf) => l.sub != null ? Math.round(l.sub * (tf.subcontracta || 1.15) * 100) / 100 : l.p;
 function pinta(d, tot) {
+  finCk.checked = !!d.financiacio;
   const tf = d.tarifes || {}, intern = vista === 'intern', c = d.client || [];
   let files = '';
   d.capitols.forEach((cap, ci) => {
