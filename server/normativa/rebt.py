@@ -84,6 +84,7 @@ def munta(q, lang='ca', cercador=None):
     # diferencials: 1 per cada 5 circuits (ITC-BT-25 2.3). C1-C5 classe AC; la resta (aparells amb electrònica) classe A
     grup_ac = [c for c in circ if c in BASICA]; grup_a = [c for c in circ if c not in BASICA]
     n_ac = math.ceil(len(grup_ac) / 5); n_a = math.ceil(len(grup_a) / 5) if grup_a else 0
+    if tipus == 'elevada' and n_ac + n_a < 2: n_a = 1   # l'elevada té sempre més de 5 circuits: 2 diferencials com a mínim (ITC-BT-25 2.3)
     if n_ac: posa(DIF_AC, n_ac)
     if n_a: posa(DIF_A, n_a)
     mod += 2 * (n_ac + n_a)
