@@ -2,6 +2,7 @@
 from tests.test_multiempresa import _app
 
 def test_adjunts_factures_fv(tmp_path, monkeypatch):
+    monkeypatch.setenv('FUNCIONS_EXTRA', '1')
     main, db, crea, entra = _app(tmp_path, monkeypatch)
     crea('a@a.cat', 'A'); crea('b@b.cat', 'B')
     a, b = entra('a@a.cat'), entra('b@b.cat')

@@ -319,7 +319,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <label class="fin"><input type="checkbox" id="finCk"> <span data-t="financiacio"></span></label>
   <div class="seg"><button class="act" id="vClient" onclick="setVista('client')" data-t="client"></button><button id="vIntern" onclick="setVista('intern')" data-t="intern"></button></div>
   <span style="flex:1"></span>
-  <a class="b ple" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a><a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" type="button" title="Crear factura d'aquest pressupost">Facturar</button>
+  <a class="b ple" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a><a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" hidden type="button" title="Crear factura d'aquest pressupost">Facturar</button>
   <select id="estatP" onchange="canviaEstat()"><option value="esborrany" data-t="esborrany"></option><option value="entregat" data-t="entregat"></option><option value="acceptat" data-t="acceptat"></option><option value="rebutjat" data-t="rebutjat"></option></select>
   <button class="b ico perill" data-i="trash" data-tt="esborrar" onclick="esborraP()"></button>
   <button class="b ico" data-i="x" data-tt="tancar" onclick="togglePanell(false)"></button>

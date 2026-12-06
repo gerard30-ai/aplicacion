@@ -131,6 +131,7 @@ async function nouPressupost(titol) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
 
+fetch('/api/funcions').then(r => r.json()).then(f => { if (f.extra) facBtn.hidden = false; });
 facBtn.onclick = async () => {
   if (!P || !confirm("Crear una factura d'aquest pressupost?")) return;
   try { const f = await api(`/api/pressupostos/${P.id}/factura`, {method: 'POST'}); toast('Factura ' + f.codi + ' creada'); window.open(`/api/factures/${f.id}/pdf`, '_blank'); }

@@ -280,9 +280,19 @@ def _v_factura(f, emp):
             'capitols': [{'nom': l['concepte'], 'linies': [{'art': l['concepte'], 'q': 1, 'p': l['import']}]} for l in lin],
             'tarifes': {'iva': f['iva_pct'] / 100}, 'condicions': [str(emp.get('pagament') or emp.get('condicions_pagament') or '')] if (emp.get('pagament') or emp.get('condicions_pagament')) else []}
 
+def _extra():
+    """Fotovoltaica i factures estan apagades de moment (FUNCIONS_EXTRA=1 al .env les torna a encendre)."""
+    return os.environ.get('FUNCIONS_EXTRA', '') == '1'
+
+def _cal_extra():
+    if not _extra(): raise HTTPException(404, 'Funció no activada')
+
 # ---------------------------------------------------------------- rutes
 def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
     with db.con() as c: c.executescript(ESQUEMA)
+
+    @app.get('/api/funcions')
+    def funcions(): return {'extra': _extra()}
 
     # adjunts
     @app.post('/api/adjunts')
@@ -325,23 +335,28 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
     # fotovoltaica
     @app.post('/api/fotovoltaica/estudi')
     async def api_fv(req: Request, u=Depends(cal_oficial)):
+        _cal_extra()
         return await asyncio.to_thread(estudi_fotovoltaic, u['id'], await req.json())
 
     # factures
     @app.post('/api/pressupostos/{pid}/factura')
     def api_factura(pid: int, u=Depends(cal_propietari)):
+        _cal_extra()
         return crea_factura(u['id'], pid=pid)
 
     @app.get('/api/factures')
     def api_factures(u=Depends(cal_propietari)):
+        _cal_extra()
         return db.q("SELECT id, codi, data, client, base, iva, total, estat, rectifica_id, pressupost_id FROM factures WHERE empresa_id=? ORDER BY id DESC LIMIT 300", (u['id'],))
 
     @app.post('/api/factures/{fid}/rectifica')
     async def api_rectifica(fid: int, req: Request, u=Depends(cal_propietari)):
+        _cal_extra()
         d = await req.json(); return crea_factura(u['id'], rectifica=fid, motiu=str(d.get('motiu') or '')[:300])
 
     @app.get('/api/factures/{fid}/pdf')
     def api_factura_pdf(fid: int, u=Depends(cal_propietari)):
+        _cal_extra()
         f = db.q("SELECT * FROM factures WHERE id=? AND empresa_id=?", (fid, u['id']), un=True)
         if not f: raise HTTPException(404, 'No trobada')
         carp = os.path.join(DADES, 'factures', str(u['id'])); os.makedirs(carp, exist_ok=True)

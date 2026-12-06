@@ -25,6 +25,7 @@
 </main><script src="/static/js/comu.js"></script><script>
 const $=s=>document.querySelector(s);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.sec').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');if(b.dataset.s=='fac')facs();if(b.dataset.s=='arx')arxs()});
+fetch('/api/funcions').then(r=>r.json()).then(f=>{if(!f.extra)document.querySelectorAll('[data-s=fv],[data-s=fac],#fv,#fac').forEach(e=>e.remove())});
 let hist=[];const add=(t,c,f)=>{const d=document.createElement('div');d.className=c;d.textContent=t;if(f&&f.length){const s=document.createElement('div');s.className='fonts';s.textContent='Fonts: '+[...new Set(f)].join(' · ');d.append(s)}$('#xat').append(d);d.scrollIntoView()};
 $('#fN').onsubmit=async e=>{e.preventDefault();const p=$('#pN').value.trim();if(!p)return;$('#pN').value='';add(p,'jo');add('...','ia');const el=$('#xat').lastChild;try{const r=await api('/api/normativa/pregunta',{method:'POST',body:{pregunta:p,historial:hist}});el.remove();add(r.resposta,'ia',r.fonts);hist.push({role:'user',content:p},{role:'assistant',content:r.resposta})}catch(x){el.textContent=x.message}};
 const n2=x=>x==null?'—':Number(x).toLocaleString('ca-ES');

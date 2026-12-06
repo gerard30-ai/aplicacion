@@ -40,6 +40,7 @@ def test_clona_format_i_escriu_dades_noves(tmp_path):
 
 def test_endpoint_format_i_pdf_del_pressupost(tmp_path, monkeypatch):
     from tests.test_multiempresa import _app
+    monkeypatch.setenv('FUNCIONS_EXTRA', '1')
     main, db, crea, entra = _app(tmp_path, monkeypatch)
     crea('a@a.cat', 'A'); crea('b@b.cat', 'B'); a, b = entra('a@a.cat'), entra('b@b.cat')
     ex = str(tmp_path / 'ex.pdf'); _exemple(ex)
@@ -55,6 +56,7 @@ def test_endpoint_format_i_pdf_del_pressupost(tmp_path, monkeypatch):
 def test_factura_amb_format_clonat(tmp_path, monkeypatch):
     from tests.test_multiempresa import _app
     import json
+    monkeypatch.setenv('FUNCIONS_EXTRA', '1')
     main, db, crea, entra = _app(tmp_path, monkeypatch)
     crea('a@a.cat', 'A'); a = entra('a@a.cat')
     ex = str(tmp_path / 'f.pdf'); _exemple(ex)
