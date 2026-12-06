@@ -87,7 +87,10 @@ def indexa(db_path=DB):
     n = 0
     for codi, nn in NORMES.items():
         p = os.path.join(CARPETA, nn['fitxer'])
-        if not os.path.exists(p): print(f"  Falta {p} (python -m server.normativa.kb --baixa)"); continue
+        if not os.path.exists(p):   # qualsevol PDF de la carpeta que comenci pel codi (REBT_..., RITE_...)
+            alt = sorted(f for f in os.listdir(CARPETA) if f.upper().startswith(codi) and f.lower().endswith('.pdf'))
+            if not alt: print(f"  Falta {p} (python -m server.normativa.kb --baixa)"); continue
+            p = os.path.join(CARPETA, alt[-1])
         ts = trossos(text_pdf(p), codi)
         for t in ts:
             cur = c.execute("INSERT INTO trossos(norma, ref, text) VALUES (?,?,?)", (t['norma'], t['ref'], t['text']))
