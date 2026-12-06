@@ -1,7 +1,7 @@
 const AG = ['interpret', 'cercador', 'calculista', 'redactor', 'revisor', 'maquetador'];
 let P = null, vista = 'client', ocupat = false, previes = new Set(), JO = {};
 llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join('');
-mic.innerHTML = ic('mic'); env.innerHTML = ic('up');
+mic.innerHTML = ic('mic'); env.innerHTML = ic('up'); foto.innerHTML = ic('camera');
 posaIcones(); tradueix();
 api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut(); }).catch(() => location.href = '/login');
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
@@ -175,6 +175,28 @@ const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(tx
 txt.oninput = ajusta;
 txt.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
 f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if (v && !ocupat) { txt.value = ''; ajusta(); envia(v); } };
+
+// ---------- fotos: plànols, croquis, quadres i esquemes ----------
+foto.onclick = () => { if (!ocupat) fotoIn.click(); };
+fotoIn.onchange = async () => {
+  const fitxer = fotoIn.files[0]; fotoIn.value = ''; if (!fitxer || ocupat) return;
+  if (!P) await nouPressupost();
+  ocupat = true; env.disabled = true;
+  const jo = msg('', 'jo'); const img = document.createElement('img'); img.className = 'miniatura'; img.src = URL.createObjectURL(fitxer); jo.append(img);
+  pensant = msg(t('mirant_foto') + '...', 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla'); estatBolaSet('pensa', t('mirant_foto') + '...');
+  try {
+    const fd = new FormData(); fd.append('foto', fitxer, fitxer.name || 'foto.jpg');
+    const r = await fetch(`/api/pressupostos/${P.id}/foto?idioma=${IDIOMA}`, {method: 'POST', body: fd});
+    const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
+    if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
+    let text = d.resum || '';
+    if ((d.problemes || []).length) text += '\n\n' + t('foto_problemes') + ':\n' + d.problemes.map(x => '• ' + x).join('\n');
+    if (d.ordre) text += '\n\n' + t('foto_proposta');
+    await respon(text.trim()); estatBolaSet('', t('llest'));
+    if (d.ordre) { txt.value = d.ordre; ocupat = false; ajusta(); txt.focus(); }
+  } catch (x) { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
+  ocupat = false; env.disabled = !txt.value.trim();
+};
 
 // ---------- micròfon ----------
 let rec, trossos = [];

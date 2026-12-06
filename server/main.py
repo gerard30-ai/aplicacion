@@ -296,6 +296,22 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
             if ev.get('tipus') == 'fi': break
     return StreamingResponse(gen(), media_type='text/event-stream')
 
+# ---------- API: llegir una foto (plànol, croquis, quadre o esquema) ----------
+@app.post('/api/pressupostos/{pid}/foto')
+async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u=Depends(cal_usuari)):
+    from .agents import visio
+    p = _pres(u['id'], pid)
+    dades = await foto.read()
+    if len(dades) > 15 * 1024 * 1024: raise HTTPException(413, 'Foto massa gran (màxim 15 MB)')
+    mime = foto.content_type if (foto.content_type or '').startswith('image/') else 'image/jpeg'
+    carp = os.path.join(flux.carpeta(u['id'], p['numero']), 'fotos'); os.makedirs(carp, exist_ok=True)
+    ext = {'image/png': '.png', 'image/webp': '.webp'}.get(mime, '.jpg')
+    with open(os.path.join(carp, f"{len(os.listdir(carp)) + 1:03d}{ext}"), 'wb') as fh: fh.write(dades)
+    try:
+        return await asyncio.to_thread(visio.analitza, dades, mime, idioma if idioma in ('ca', 'es', 'en') else 'ca')
+    except Exception as e:
+        raise HTTPException(502, f"No he pogut llegir la foto: {e}")
+
 # ---------- API: administració ----------
 @app.get('/api/admin/usuaris')
 def adm_usuaris(a=Depends(cal_admin)):

@@ -34,6 +34,7 @@ ANTHROPIC_MODEL = os.environ.get('ANTHROPIC_MODEL', 'claude-sonnet-5-5')
 AZURE_OPENAI_ENDPOINT = os.environ.get('AZURE_OPENAI_ENDPOINT', '')       # https://<recurs>.openai.azure.com o https://<recurs>.services.ai.azure.com
 AZURE_OPENAI_API_KEY = os.environ.get('AZURE_OPENAI_API_KEY', '')
 AZURE_OPENAI_DEPLOYMENT = os.environ.get('AZURE_OPENAI_DEPLOYMENT', 'cervell')
+AZURE_OPENAI_DEPLOYMENT_VISIO = os.environ.get('AZURE_OPENAI_DEPLOYMENT_VISIO', '')   # model que llegeix imatges (buit = el mateix 'cervell')
 AZURE_OPENAI_API_VERSION = os.environ.get('AZURE_OPENAI_API_VERSION', '')  # buit = API v1; si no, p. ex. 2024-10-21
 AZURE_OPENAI_RAONAMENT = os.environ.get('AZURE_OPENAI_RAONAMENT', '')      # models gpt-5: minimal/low/medium (buit = no s'envia)
 # Correu del formulari de contacte (opcional; si no hi és, només es desa a la base de dades)

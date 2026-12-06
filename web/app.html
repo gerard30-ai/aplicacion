@@ -77,7 +77,8 @@ body:not(.sense-lateral) #obreLat{display:none}
 .agents{display:inline-flex;gap:4px}.agents span{width:6px;height:6px;border-radius:50%;background:var(--line);transition:.3s}.agents span.treballant{background:var(--accent);box-shadow:0 0 6px var(--accent);transform:scale(1.3)}.agents span.fet{background:#3fa66a}.agents span.error{background:var(--danger)}
 .rod{width:38px;height:38px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s,background .15s,opacity .15s}
 .rod:active{transform:scale(.9)}
-#mic{background:none;color:var(--fg)}#mic:hover{background:var(--hover)}
+#mic,#foto{background:none;color:var(--fg)}#mic:hover,#foto:hover{background:var(--hover)}
+.m.jo img.miniatura{max-width:220px;max-height:220px;border-radius:12px;display:block}
 #mic.on{background:var(--danger);color:#fff;animation:pols 1.4s infinite}
 @keyframes pols{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 #env{background:var(--fg);color:var(--bg)}#env:disabled{opacity:.25;cursor:default;transform:none}
@@ -159,6 +160,8 @@ body.sense-panell #panell{margin-right:calc(-1 * min(46vw,680px));opacity:0;poin
     <textarea id="txt" rows="1" data-tp="placeholder"></textarea>
     <div class="f-barra">
      <div class="estat"><span class="agents" id="llums"></span><span class="nivell" id="nivell"><i></i><i></i><i></i><i></i><i></i></span><span id="estatBola"></span></div>
+     <input type="file" id="fotoIn" accept="image/*" hidden>
+     <button type="button" class="rod" id="foto" data-tt="foto"></button>
      <button type="button" class="rod" id="mic" data-tt="parlar"></button>
      <button class="rod" id="env" data-tt="enviar" disabled></button>
     </div>
