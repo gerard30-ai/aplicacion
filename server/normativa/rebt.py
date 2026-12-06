@@ -27,19 +27,19 @@ CIRCUITS = {
 BASICA = ['C1', 'C2', 'C3', 'C4', 'C5']
 
 # Material CHINT (ref, descripció per al pressupost, consulta alternativa al catàleg, mòduls DIN)
-MCB = lambda a: ([f'NBH8-1N-{a}C4.5', f'NBH8-1N-{a}C4.'], f'INTERRUPTOR AUTOMÀTIC 1P+N 1 MÒD. {a}A CORBA C 4,5KA', f'magnetotermico 1P+N 1MOD {a}A', 1)
+MCB = lambda a: ([f'NBH8-1N-{a}C4.5', f'NBH8-1N-{a}C4', f'NBH8-1N-{a}C4.'], f'INTERRUPTOR AUTOMÀTIC 1P+N 1 MÒD. {a}A CORBA C 4,5KA', f'magnetotermico 1P+N 1MOD {a}A', 1)
 IGA = {25: (['SOSTN225'], 'IGA + PROTECCIÓ SOBRETENSIONS PERM.+TRANS. 2P 25A', 'IGA sobretensiones 2P 25A', 4),
        32: (['SOSTN232'], 'IGA + PROTECCIÓ SOBRETENSIONS PERM.+TRANS. 2P 32A', 'IGA sobretensiones 2P 32A', 4),
        40: (['SOSTN240'], 'IGA + PROTECCIÓ SOBRETENSIONS PERM.+TRANS. 2P 40A', 'IGA sobretensiones 2P 40A', 4)}
 DIF_AC = (['NL1-2-40-30AC'], 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASSE AC', 'diferencial 2P 40A 30mA clase AC', 2)
 DIF_A = (['NL1-2-40-30A'], 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASSE A', 'diferencial 2P 40A 30mA clase A', 2)
 COMBI_VE = (['NB1L-1N-32C30A/2'], 'INTERRUPTOR COMBINAT 1P+N 32A 30MA CLASSE A (RECÀRREGA VE)', 'combinado 1P+N 32A 30mA clase A', 2)
-CAIXES = [(12, ['PNS 12T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 12 MÒD.', 'caja distribucion superficie 12 modulos', 1),
-          (18, ['PNS 18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 18 MÒD.', 'caja distribucion superficie 18 modulos', 1),
-          (24, ['PNS 24T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 24 MÒD. (2X12)', 'caja distribucion superficie 24 modulos', 2),
-          (36, ['PNS 2x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 36 MÒD. (2X18)', 'caja distribucion superficie 36 modulos', 2),
-          (54, ['PNS 3x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 54 MÒD. (3X18)', 'caja distribucion superficie 54 modulos', 3)]
-PINTA = {12: (['CBB-2-10110-12'], 'PINTA DE CONNEXIÓ 12 MÒD. AMB TAPES', 'peine conexion 12 modulos'), 18: (['CBB-2-10110-18'], 'PINTA DE CONNEXIÓ 18 MÒD. AMB TAPES', 'peine conexion 18 modulos')}
+CAIXES = [(12, ['PNS 12T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 12 MÒD.', 'caja superficie 12 mod', 1),
+          (18, ['PNS 18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 18 MÒD.', 'caja superficie 18 mod', 1),
+          (24, ['PNS 24T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 24 MÒD. (2X12)', 'caja superficie 24 mod', 2),
+          (36, ['PNS 2x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 36 MÒD. (2X18)', 'caja superficie 36 mod', 2),
+          (54, ['PNS 3x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 54 MÒD. (3X18)', 'caja superficie 54 mod', 3)]
+PINTA = {12: (['CBB-2-20110', 'CBB-2-10110-12'], 'PINTA DE CONNEXIÓ 1P+N (PEINE 63A 2P, 1 M)', 'peine tipo pin 63A 2P'), 18: (['CBB-2-20110', 'CBB-2-10110-18'], 'PINTA DE CONNEXIÓ 1P+N (PEINE 63A 2P, 1 M)', 'peine tipo pin 63A 2P')}
 
 # Hores de muntatge del quadre (estimació; Gery les pot canviar dient-ho)
 HORES = {'basica': {'oficial': 4}, 'elevada': {'oficial': 6, 'ajudant': 4}}
@@ -97,7 +97,7 @@ def munta(q, lang='ca', cercador=None):
     necessaris = math.ceil(mod * 1.2)
     caixa = next((x for x in CAIXES if x[0] >= necessaris), CAIXES[-1])
     if q.get('muntatge') == 'empotrar':
-        linies.append({'ref': '', 'art': f'CAIXA DISTRIBUCIÓ EMPOTRAR {caixa[0]} MÒD.', 'p': None, 'q': 1, 'cerca': f'caja empotrar {caixa[0]} modulos'})
+        linies.append({'ref': '', 'art': f'CAIXA DISTRIBUCIÓ EMPOTRAR {caixa[0]} MÒD.', 'p': None, 'q': 1, 'cerca': f'caja empotrar {caixa[0]} mod'})
     else:
         posa(caixa[1:4])
     files = caixa[4]; pinta = PINTA[18 if '18' in caixa[1][0] else 12]

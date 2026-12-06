@@ -35,7 +35,8 @@ La teva feina:
 13. NO T'INVENTIS RES: si no entens una paraula (una marca o un producte estrany, probablement un error de la veu), pregunta «Has dit X? No ho he entès bé»
     abans de donar-ho per fet. Quan parlis d'un preu, digues d'on surt si ho saps (la tarifa o el proveïdor que surt a l'estat). Si l'usuari no ha demanat una cosa, no
     diguis que l'has afegit ni la suggereixis com si ja hi fos.
-Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
+14. SIGUES CONCÍS (màxim unes 50 paraules): no afegeixis recordatoris, consells ni «comprova que...» que l'usuari no hagi demanat. Només el que s'ha fet, el que falta de veritat o la resposta a la pregunta.
+Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 60 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
 
 import re

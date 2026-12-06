@@ -63,7 +63,7 @@ def termes_consulta(q: str):
 MARQUES = {"sch": "schneider", "leg": "legrand", "hag": "hager", "unx": "unex", "sim": "simon", "nie": "niessen",
     "abb": "abb", "sie": "siemens", "jng": "jung", "gro": "grohe", "hg": "hansgrohe", "bti": "bticino",
     "omr": "omron", "eat": "eaton", "men": "mennekes", "fnt": "fonestar", "tve": "televes", "phi": "philips",
-    "lvt": "lovato", "pem": "pemsa", "ps": "polysan", "gh": "geberit", "wil": "wilo", "ldv": "ledvance"}
+    "ktc": "chint", "lvt": "lovato", "pem": "pemsa", "ps": "polysan", "gh": "geberit", "wil": "wilo", "ldv": "ledvance"}
 def marca(desc: str) -> str:
     p = str(desc).split(' ', 1)[0].lower()
     return MARQUES.get(p, '')

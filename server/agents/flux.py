@@ -243,12 +243,25 @@ def tradueix_cerca(q):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\b(endoll|enchufe|base|presa)\b.*\b25\s*(a|amp)', q) and not re.search(r'(?i)industrial|clavija|mobil|móvil', q):
+        q = 'base enchufe 25A 2P+T'                       # l'endoll del forn: base 2P+T, no una clavilla industrial
+    if re.search(r'(?i)\bcgp\b', q) and not re.search(r'\d{3}', q):
+        q = re.sub(r'(?i)\bcahors\b', '', q).strip() + ' 100'   # una CGP d'habitatge és de 100 A (no la de 630 A)
     return q
+
+POLS = re.compile(r'(?<![a-z0-9])([1-4])p(\+n)?(?![a-z0-9])')
+def _pols(txt):
+    m = POLS.search(str(txt).lower())
+    return (m.group(1) + ('n' if m.group(2) else '')) if m else None
 
 def _encaixa(q, c):
     """Una màquina (split, caldera...) només val si la petició la demana: «conducte 40x20» no és un «split de conductes».
     L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
+    qp, cp = _pols(q), _pols(c.get('descripcio', ''))
+    if qp and cp and qp != cp: return False
+    qc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', q); cc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', c.get('descripcio', ''))
+    if qc and cc and qc.group(1).lower() != cc.group(1).lower(): return False   # classe A no és classe AC       # «1P+N» no és «2P»: els pols han de coincidir
     desc = set(normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or '')).split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
     qn = normalitza(q).split()

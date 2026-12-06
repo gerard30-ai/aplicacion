@@ -1,7 +1,7 @@
 """Cercador local del catàleg (BM25 sobre SQLite FTS5 + prioritat de font)."""
 import json, os, sqlite3
 from .text import termes_consulta, normalitza, MARQUES
-PREFIX = {v: k for k, v in MARQUES.items()}
+PREFIX = {v: k for k, v in MARQUES.items()}   # marca -> prefix de Saltoki (chint -> ktc)
 from .index import DB
 
 class Cercador:

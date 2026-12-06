@@ -52,3 +52,11 @@ def test_cable_mm_i_sigles():
     assert not _encaixa('cable LHA H07Z1-K 6mm', {'descripcio': 'KG CABLE CU DESNUDO 6MM TOMA TIERRA'})
     assert _encaixa('cable LHA H07Z1-K 6mm', {'descripcio': 'ML CABLE LHA H07Z1-K(AS) 6MM NEGRO FLEX'})
     assert _encaixa('caixa general de protecció CGP-7 Cahors', {'descripcio': 'CAH CGP-7-160 BUC ESQUEMA 7'})
+
+def test_pols_i_classe_i_endoll25():
+    from server.agents.flux import _encaixa, tradueix_cerca
+    assert not _encaixa('magnetotermic 1P+N 16A', {'descripcio': 'KTC MAGNETOTERMICO 2P 16A C 10KA INDUSTRIAL'})
+    assert _encaixa('magnetotermic 1P+N 16A', {'descripcio': 'KTC MAGNETOTERMICO 1P+N/1MOD. 16A C 4,5KA ESTRECHO'})
+    assert not _encaixa('diferencial 2P 40A 30mA classe A', {'descripcio': 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASE AC 6KA'})
+    assert tradueix_cerca('endoll de 25 ampers pel forn') == 'base enchufe 25A 2P+T'
+    assert tradueix_cerca('CGP-7 Cahors') == 'CGP-7 100'
