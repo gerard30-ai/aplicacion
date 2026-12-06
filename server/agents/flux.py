@@ -256,6 +256,8 @@ def regles(ordre):
 # ------------------------------------------------------------------ CERCADOR
 SIST_TRIA = "Tria l'article del catàleg que correspon millor a la petició. Retorna NOMÉS JSON {\"index\": número} (0 si cap encaixa, començant per 1)."
 
+from ..rag.text import MARQUES as _MQ
+PREFIX_MARCA = {v: k for k, v in _MQ.items()}
 MARQUES_NOMS = {'efapel', 'chint', 'unex', 'hager', 'schneider', 'simon', 'legrand', 'abb', 'niessen', 'jung', 'siemens', 'saltoki',
                 'kosner', 'daikin', 'mitsubishi', 'fujitsu', 'baxi', 'saunier', 'junkers', 'vaillant', 'ariston', 'roca', 'grohe', 'ducasa', 'irsap'}
 GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric', 'electrico', 'pressupost', 'presupuesto', 'ppto', 'feina', 'trabajo', 'instalacio', 'instalacion'}
@@ -380,7 +382,11 @@ def cerca(entrada, ex: Execucio):
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(30 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ())][:6 - len(propies)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
-        if len(cands) > 1 and entrada.get('via') == 'model':
+        if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
+            pref = [i for i, c in enumerate(cands) if marques and any(m in normalitza(c['descripcio']) or (m in PREFIX_MARCA and normalitza(c['descripcio']).startswith(PREFIX_MARCA[m] + ' ')) for m in marques)]
+            pool = pref or range(len(cands))
+            tria = min(pool, key=lambda i: cands[i].get('pvp') or 1e9)
+        elif len(cands) > 1 and entrada.get('via') == 'model':
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
                 r = json.loads(re.search(r'\{.*\}', llm.xat([{'role': 'user', 'content': f"Petició: {a['cerca']}\n{llista}"}],
