@@ -23,12 +23,29 @@ def usuari_actual(req: Request):
     if not tok: return None
     try: uid = signer.loads(tok, max_age=60 * 60 * 24 * 14)
     except BadSignature: return None
-    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat FROM usuaris WHERE id=?", (uid,), un=True)
-    return u if u and u['actiu'] else None
+    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat, empresa_id, rol_empresa FROM usuaris WHERE id=?", (uid,), un=True)
+    if not u or not u['actiu']: return None
+    # multiempresa: 'id' és la CLAU DE L'EMPRESA (id del propietari), de manera que totes les consultes per u['id'] ja queden aïllades per empresa;
+    # 'uid' és la persona real que ha entrat.
+    emp = u['empresa_id'] or u['id']
+    if emp != u['id']:
+        pro = db.q("SELECT empresa, configurat, actiu FROM usuaris WHERE id=?", (emp,), un=True)
+        if not pro or not pro['actiu']: return None
+        u['empresa'], u['configurat'] = pro['empresa'], pro['configurat']
+    u['uid'] = u['id']; u['id'] = emp
+    return u
 
 def cal_usuari(req: Request):
     u = usuari_actual(req)
     if not u: raise HTTPException(401, 'Cal iniciar sessió')
+    return u
+
+def cal_propietari(u=Depends(cal_usuari)):
+    if u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403, 'Només el propietari de l\'empresa pot fer això')
+    return u
+
+def cal_oficial(u=Depends(cal_usuari)):   # propietari o oficial: pressupostos; l'ajudant només fa parts
+    if u.get('rol_empresa', 'propietari') not in ('propietari', 'oficial'): raise HTTPException(403, 'El teu rol no pot fer pressupostos')
     return u
 
 def cal_admin(u=Depends(cal_usuari)):
@@ -114,11 +131,11 @@ def _envia_correu(c):
 
 # ---------- API: cercador (RAG) ----------
 @app.get('/api/cerca')
-def api_cerca(q: str, n: int = 10, font: str | None = None, u=Depends(cal_usuari)):
-    return {'q': q, 'resultats': flux.cercador().cerca(q, n=min(n, 50), font=font)}
+def api_cerca(q: str, n: int = 10, font: str | None = None, u=Depends(cal_oficial)):
+    return {'q': q, 'resultats': flux.cercador(u['id']).cerca(q, n=min(n, 50), font=font)}
 
 @app.get('/api/fonts')
-def api_fonts(u=Depends(cal_usuari)): return flux.cercador().fonts()
+def api_fonts(u=Depends(cal_oficial)): return flux.cercador(u['id']).fonts()
 
 # ---------- API: veu (Whisper local) ----------
 @app.post('/api/veu')
@@ -138,7 +155,7 @@ def config_usuari(uid):
 def api_config(u=Depends(cal_usuari)): return config_usuari(u['id'])
 
 @app.put('/api/configuracio')
-async def api_config_desa(req: Request, u=Depends(cal_usuari)):
+async def api_config_desa(req: Request, u=Depends(cal_propietari)):
     vell = config_usuari(u['id']); nou = await req.json(); d = {**vell, **nou}
     d['empresa'] = {**(vell.get('empresa') or {}), **(nou.get('empresa') or {})}
     if u['rol'] != 'admin':   # la plantilla PDF pròpia (codi) i el logo (camí) els posa el servidor/admin
@@ -157,7 +174,7 @@ def carpeta_usuari(uid, sub):
 EXT_OK = ('.pdf', '.xlsx', '.xls', '.csv', '.txt', '.png', '.jpg', '.jpeg')
 
 @app.post('/api/configuracio/fitxers')
-async def api_config_fitxers(tipus: str, fitxers: list[UploadFile] = File(...), u=Depends(cal_usuari)):
+async def api_config_fitxers(tipus: str, fitxers: list[UploadFile] = File(...), u=Depends(cal_propietari)):
     """tipus = 'logo' | 'exemple'. Els fitxers es queden a dades/usuaris/<id>/ (mai al repositori)."""
     cfg = config_usuari(u['id']); desats = []
     dirp = carpeta_usuari(u['id'], 'logo' if tipus == 'logo' else 'exemples')
@@ -180,11 +197,11 @@ async def api_config_fitxers(tipus: str, fitxers: list[UploadFile] = File(...), 
     return {'estil': estil, 'config': cfg}
 
 @app.post('/api/configuracio/acaba')
-def api_config_acaba(u=Depends(cal_usuari)):
+def api_config_acaba(u=Depends(cal_propietari)):
     db.q("UPDATE usuaris SET configurat=1 WHERE id=?", (u['id'],)); return {'ok': True}
 
 @app.get('/api/informes')
-def api_informes(u=Depends(cal_usuari)):
+def api_informes(u=Depends(cal_propietari)):
     per_client = db.q("""SELECT COALESCE(NULLIF(client,''), 'Sense client') AS client, COUNT(*) AS n, ROUND(SUM(total),2) AS total,
         SUM(estat='acceptat') AS acceptats, ROUND(SUM(CASE WHEN estat='acceptat' THEN total ELSE 0 END),2) AS total_acceptat,
         MAX(actualitzat) AS ultim FROM pressupostos WHERE usuari_id=? GROUP BY 1 ORDER BY total DESC""", (u['id'],))
@@ -202,22 +219,22 @@ def _partida_dades(d):
             float(d.get('hores_oficial') or 0), float(d.get('hores_ajudant') or 0), d.get('notes') or '')
 
 @app.get('/api/partides')
-def api_partides(u=Depends(cal_usuari)): return PP.llista(u['id'], config_usuari(u['id']))
+def api_partides(u=Depends(cal_oficial)): return PP.llista(u['id'], config_usuari(u['id']))
 
 @app.post('/api/partides')
-async def api_partida_nova(req: Request, u=Depends(cal_usuari)):
+async def api_partida_nova(req: Request, u=Depends(cal_propietari)):
     v = _partida_dades(await req.json())
     pid = db.q("INSERT INTO partides(usuari_id, nom, unitat, components, hores_oficial, hores_ajudant, notes) VALUES (?,?,?,?,?,?,?)", (u['id'], *v))
     return {'id': pid}
 
 @app.put('/api/partides/{pid}')
-async def api_partida_desa(pid: int, req: Request, u=Depends(cal_usuari)):
+async def api_partida_desa(pid: int, req: Request, u=Depends(cal_propietari)):
     v = _partida_dades(await req.json())
     db.q("UPDATE partides SET nom=?, unitat=?, components=?, hores_oficial=?, hores_ajudant=?, notes=?, actualitzat=datetime('now') WHERE id=? AND usuari_id=?", (*v, pid, u['id']))
     return {'ok': True}
 
 @app.delete('/api/partides/{pid}')
-def api_partida_esborra(pid: int, u=Depends(cal_usuari)):
+def api_partida_esborra(pid: int, u=Depends(cal_propietari)):
     db.q("DELETE FROM partides WHERE id=? AND usuari_id=?", (pid, u['id'])); return {'ok': True}
 
 # ---------- API: pressupostos ----------
@@ -227,11 +244,11 @@ def _pres(uid, pid):
     p['dades'] = json.loads(p['dades']); p['totals'] = M.totals(p['dades']); return p
 
 @app.get('/api/pressupostos')
-def api_pressupostos(u=Depends(cal_usuari)):
+def api_pressupostos(u=Depends(cal_oficial)):
     return db.q("SELECT id, numero, client, obra, estat, total, creat, actualitzat FROM pressupostos WHERE usuari_id=? ORDER BY CAST(numero AS INTEGER) DESC, id DESC", (u['id'],))
 
 @app.post('/api/pressupostos')
-async def api_pressupost_nou(req: Request, u=Depends(cal_usuari)):
+async def api_pressupost_nou(req: Request, u=Depends(cal_oficial)):
     try: cos = await req.json()
     except Exception: cos = {}
     titol = str((cos or {}).get('titol') or '').strip()[:120]
@@ -244,15 +261,15 @@ async def api_pressupost_nou(req: Request, u=Depends(cal_usuari)):
     return _pres(u['id'], pid)
 
 @app.get('/api/pressupostos/{pid}')
-def api_pressupost(pid: int, u=Depends(cal_usuari)): return _pres(u['id'], pid)
+def api_pressupost(pid: int, u=Depends(cal_oficial)): return _pres(u['id'], pid)
 
 @app.get('/api/pressupostos/{pid}/conversa')
-def api_conversa(pid: int, u=Depends(cal_usuari)):
+def api_conversa(pid: int, u=Depends(cal_oficial)):
     _pres(u['id'], pid)
     return db.q("SELECT ordre, resposta, error, inici FROM execucions WHERE pressupost_id=? AND usuari_id=? ORDER BY id", (pid, u['id']))
 
 @app.patch('/api/pressupostos/{pid}')
-async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
+async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_oficial)):
     p = _pres(u['id'], pid); d = await req.json()
     if 'titol' in d or 'client' in d:   # posar nom a l'instant, sense passar pels agents
         dd = p['dades']
@@ -267,7 +284,7 @@ async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
     return _pres(u['id'], pid)
 
 @app.delete('/api/pressupostos/{pid}')
-def api_pressupost_esborra(pid: int, u=Depends(cal_usuari)):
+def api_pressupost_esborra(pid: int, u=Depends(cal_propietari)):
     import shutil
     p = _pres(u['id'], pid)
     db.q("UPDATE execucions SET pressupost_id=NULL WHERE pressupost_id=?", (pid,))
@@ -277,16 +294,17 @@ def api_pressupost_esborra(pid: int, u=Depends(cal_usuari)):
     return {'ok': True}
 
 @app.get('/api/pressupostos/{pid}/pdf/{versio}')
-def api_pdf(pid: int, versio: str, u=Depends(cal_usuari)):
+def api_pdf(pid: int, versio: str, u=Depends(cal_oficial)):
     p = _pres(u['id'], pid)
     if versio not in ('client', 'intern'): raise HTTPException(404)
+    if versio == 'intern' and u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403, 'El detall intern només el veu el propietari')
     f = os.path.join(flux.carpeta(u['id'], p['numero']), f"{p['numero']}_{versio}.pdf")
     if not os.path.exists(f): raise HTTPException(404, 'Encara no hi ha PDF: afegeix alguna cosa al pressupost')
     nom = f"{p['numero']} - {p['client'] or 'client'}{' - DETALL INTERN' if versio == 'intern' else ''}.pdf"
     return FileResponse(f, media_type='application/pdf', filename=nom, content_disposition_type='inline')
 
 @app.post('/api/pressupostos/{pid}/ordre')
-async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
+async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
     """Executa el flux d'agents i retorna els esdeveniments en directe (text/event-stream) per a la vista prèvia."""
     _pres(u['id'], pid)
     cos = await req.json(); ordre = (cos.get('ordre') or '').strip()
@@ -310,7 +328,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_usuari)):
 
 # ---------- API: llegir una foto (plànol, croquis, quadre o esquema) ----------
 @app.post('/api/pressupostos/{pid}/foto')
-async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u=Depends(cal_usuari)):
+async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u=Depends(cal_oficial)):
     from .agents import visio
     p = _pres(u['id'], pid)
     dades = await foto.read()
@@ -324,11 +342,91 @@ async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u
     except Exception as e:
         raise HTTPException(502, f"No he pogut llegir la foto: {e}")
 
+# ---------- API: equip de l'empresa (propietari, oficials, ajudants) ----------
+ROLS_EQUIP = ('oficial', 'ajudant')
+
+@app.get('/api/equip')
+def api_equip(u=Depends(cal_usuari)):
+    return db.q("SELECT id, email, nom, rol_empresa AS rol, actiu, ultim_acces FROM usuaris WHERE empresa_id=? ORDER BY (id=empresa_id) DESC, id", (u['id'],))
+
+@app.post('/api/equip')
+async def api_equip_nou(req: Request, u=Depends(cal_propietari)):
+    d = await req.json(); email = (d.get('email') or '').strip().lower()
+    if '@' not in email: raise HTTPException(400, 'Correu no vàlid')
+    rol = d.get('rol') if d.get('rol') in ROLS_EQUIP else 'ajudant'
+    if db.q("SELECT 1 FROM usuaris WHERE email=?", (email,), un=True): raise HTTPException(409, 'Aquest correu ja té compte')
+    pw = db.contrasenya_aleatoria()
+    uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa) VALUES (?,?,?,?,'client',1,?,?)",
+               (email, (d.get('nom') or '')[:80], u['empresa'], db.hash_pw(pw), u['id'], rol))
+    return {'id': uid, 'email': email, 'rol': rol, 'contrasenya': pw}
+
+@app.post('/api/equip/{uid}')
+async def api_equip_canvia(uid: int, req: Request, u=Depends(cal_propietari)):
+    m = db.q("SELECT id FROM usuaris WHERE id=? AND empresa_id=?", (uid, u['id']), un=True)
+    if not m or uid == u['id']: raise HTTPException(404)
+    d = await req.json()
+    if 'actiu' in d: db.q("UPDATE usuaris SET actiu=? WHERE id=?", (1 if d['actiu'] else 0, uid))
+    if d.get('rol') in ROLS_EQUIP: db.q("UPDATE usuaris SET rol_empresa=? WHERE id=?", (d['rol'], uid))
+    if d.get('restableix'):
+        pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
+    return {'ok': True}
+
+# ---------- API: tarifes pròpies de l'empresa (privades; es sumen a la base comuna de lectura) ----------
+def _dir_fonts(eid):
+    return os.path.join(config.DADES, 'usuaris', str(eid), 'fonts')
+
+@app.get('/api/tarifes')
+def api_tarifes(u=Depends(cal_oficial)):
+    pc = os.path.join(_dir_fonts(u['id']), 'fonts.json')
+    return json.load(open(pc, encoding='utf-8'))['fonts'] if os.path.exists(pc) else []
+
+@app.post('/api/tarifes/puja')
+async def api_tarifes_puja(fitxer: UploadFile = File(...), u=Depends(cal_propietari)):
+    import pandas as pd
+    nom = os.path.basename(fitxer.filename or 'tarifa').replace('..', '')
+    if not nom.lower().endswith(('.csv', '.xlsx', '.xls')): raise HTTPException(400, 'Cal un CSV o un Excel')
+    dirp = _dir_fonts(u['id']); os.makedirs(dirp, exist_ok=True); path = os.path.join(dirp, nom)
+    open(path, 'wb').write(await fitxer.read())
+    df = pd.read_csv(path, dtype=str, nrows=5, sep=None, engine='python') if nom.lower().endswith('.csv') else pd.read_excel(path, dtype=str, nrows=5)
+    return {'fitxer': nom, 'columnes': list(df.columns), 'mostra': df.fillna('').to_dict('records')}
+
+@app.post('/api/tarifes/afegeix')
+async def api_tarifes_afegeix(req: Request, u=Depends(cal_propietari)):
+    from .rag import index as rindex
+    d = await req.json(); col = {k: v for k, v in (d.get('columnes') or {}).items() if v}
+    if not d.get('fitxer') or not col.get('descripcio') or not col.get('pvp'): raise HTTPException(400, 'Cal el fitxer i les columnes de descripció i preu')
+    dirp = _dir_fonts(u['id']); fitxer = os.path.basename(d['fitxer'])
+    if not os.path.exists(os.path.join(dirp, fitxer)): raise HTTPException(404, 'Primer puja el fitxer')
+    pc = os.path.join(dirp, 'fonts.json')
+    conf = json.load(open(pc, encoding='utf-8')) if os.path.exists(pc) else {'fonts': []}
+    fid = re.sub(r'[^a-z0-9_]', '_', (d.get('id') or fitxer.rsplit('.', 1)[0]).lower())
+    conf['fonts'] = [f for f in conf['fonts'] if f['id'] != fid] + [{'id': fid, 'nom': d.get('nom') or fid, 'fitxer': fitxer, 'marca': d.get('marca', ''),
+        'prioritat': int(d.get('prioritat') or 3), 'columnes': col,
+        **({'separador': _separador(os.path.join(dirp, fitxer))} if fitxer.lower().endswith('.csv') else {})}]
+    json.dump(conf, open(pc, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    n = await asyncio.to_thread(rindex.construeix, os.path.join(dirp, 'cataleg.db'), dirp)
+    flux.reinicia_cercador(u['id'])
+    return {'ok': True, 'id': fid, 'articles': n}
+
+@app.delete('/api/tarifes/{fid}')
+async def api_tarifes_esborra(fid: str, u=Depends(cal_propietari)):
+    from .rag import index as rindex
+    dirp = _dir_fonts(u['id']); pc = os.path.join(dirp, 'fonts.json')
+    if not os.path.exists(pc): raise HTTPException(404)
+    conf = json.load(open(pc, encoding='utf-8'))
+    if not any(f['id'] == fid for f in conf['fonts']): raise HTTPException(404)
+    conf['fonts'] = [f for f in conf['fonts'] if f['id'] != fid]
+    json.dump(conf, open(pc, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    dbp = os.path.join(dirp, 'cataleg.db')
+    if conf['fonts']: await asyncio.to_thread(rindex.construeix, dbp, dirp)
+    elif os.path.exists(dbp): os.remove(dbp)
+    flux.reinicia_cercador(u['id']); return {'ok': True}
+
 # ---------- API: administració ----------
 @app.get('/api/admin/usuaris')
 def adm_usuaris(a=Depends(cal_admin)):
     return db.q("""SELECT u.id, email, nom, empresa, rol, actiu, configurat, creat, ultim_acces,
-                  (SELECT COUNT(*) FROM pressupostos p WHERE p.usuari_id=u.id) AS pressupostos,
+                  (SELECT COUNT(*) FROM pressupostos p WHERE p.usuari_id=COALESCE(u.empresa_id, u.id)) AS pressupostos, u.empresa_id, u.rol_empresa,
                   (SELECT COUNT(*) FROM execucions e WHERE e.usuari_id=u.id) AS execucions
                   FROM usuaris u ORDER BY creat DESC""")
 
@@ -340,6 +438,7 @@ async def adm_crea_usuari(req: Request, a=Depends(cal_admin)):
     pw = db.contrasenya_aleatoria()
     uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol) VALUES (?,?,?,?,?)",
                (email, d.get('nom', ''), d.get('empresa', ''), db.hash_pw(pw), 'admin' if d.get('rol') == 'admin' else 'client'))
+    db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari' WHERE id=?", (uid, uid))   # cada client nou és una empresa pròpia
     return {'id': uid, 'email': email, 'contrasenya': pw}
 
 @app.post('/api/admin/usuaris/{uid}/restableix')
@@ -350,7 +449,7 @@ def adm_restableix(uid: int, a=Depends(cal_admin)):
 @app.post('/api/admin/usuaris/{uid}/actiu')
 async def adm_actiu(uid: int, req: Request, a=Depends(cal_admin)):
     d = await req.json()
-    if uid == a['id']: raise HTTPException(400, 'No et pots desactivar a tu mateix')
+    if uid == a['uid']: raise HTTPException(400, 'No et pots desactivar a tu mateix')
     db.q("UPDATE usuaris SET actiu=? WHERE id=?", (1 if d.get('actiu') else 0, uid)); return {'ok': True}
 
 @app.get('/api/admin/usuaris/{uid}/configuracio')

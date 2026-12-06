@@ -4,7 +4,8 @@ llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join(''
 mic.innerHTML = ic('mic'); env.innerHTML = ic('up'); foto.innerHTML = ic('camera');
 posaIcones(); tradueix();
 let EMP = {}; api('/api/configuracio').then(c => EMP = c.empresa || {}).catch(() => {});
-api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut(); }).catch(() => location.href = '/login');
+api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut();
+  if (u.rol_empresa === 'ajudant') { document.querySelectorAll('[data-p]').forEach(b => { if (b.dataset.p !== 'parts') b.style.display = 'none'; }); pagina('parts'); } }).catch(() => location.href = '/login');
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
 document.body.classList.add('sense-panell');
 estatBola.textContent = t('llest');

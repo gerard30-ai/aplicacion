@@ -32,6 +32,11 @@ def con():
 def inicia():
     with con() as c:
         c.executescript(ESQUEMA)
+        # multiempresa: empresa_id = id del propietari (clau de les dades de l'empresa); rol_empresa = propietari|oficial|ajudant
+        ucols = [r[1] for r in c.execute('PRAGMA table_info(usuaris)')]
+        if 'empresa_id' not in ucols: c.execute('ALTER TABLE usuaris ADD COLUMN empresa_id INTEGER')
+        if 'rol_empresa' not in ucols: c.execute("ALTER TABLE usuaris ADD COLUMN rol_empresa TEXT NOT NULL DEFAULT 'propietari'")
+        c.execute("UPDATE usuaris SET empresa_id=id WHERE empresa_id IS NULL")
         cols = [r[1] for r in c.execute('PRAGMA table_info(execucions)')]
         if 'resposta' not in cols: c.execute('ALTER TABLE execucions ADD COLUMN resposta TEXT')
 

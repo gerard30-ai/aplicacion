@@ -15,8 +15,8 @@ def num(v):
     except ValueError:
         return None
 
-def llegeix(f):
-    p = os.path.join(FONTS, f['fitxer'])
+def llegeix(f, fonts=None):
+    p = os.path.join(fonts or FONTS, f['fitxer'])
     if p.lower().endswith('.pdf'):   # tarifa de fabricant en PDF: es converteix a taula (importa_pdf)
         from .importa_pdf import a_csv, COLUMNES
         f.setdefault('columnes', COLUMNES)
@@ -25,8 +25,9 @@ def llegeix(f):
         return pd.read_csv(p, dtype=str, keep_default_na=False, sep=f.get('separador', ','))
     return pd.read_excel(p, sheet_name=f.get('full', 0), dtype=str).fillna('')
 
-def construeix(db_path=DB):
-    pc = os.path.join(FONTS, 'fonts.json')
+def construeix(db_path=DB, fonts=None):
+    fonts = fonts or FONTS
+    pc = os.path.join(fonts, 'fonts.json')
     if not os.path.exists(pc):
         raise SystemExit(f"Falta {pc}. Copia dades/fonts/fonts.exemple.json i posa-hi els teus fitxers de preus.")
     conf = json.load(open(pc, encoding='utf-8'))
@@ -40,7 +41,7 @@ def construeix(db_path=DB):
     CREATE VIRTUAL TABLE idx USING fts5(text, categoria, content='', tokenize='unicode61', prefix='2 3 4');
     """)
     for f in conf['fonts']:
-        t0 = time.time(); df = llegeix(f); col = f['columnes']; n = 0
+        t0 = time.time(); df = llegeix(f, fonts); col = f['columnes']; n = 0
         g = lambda r, k: str(r.get(col[k], '')).strip() if k in col else ''
         files = []
         for r in df.to_dict('records'):
@@ -66,6 +67,7 @@ def construeix(db_path=DB):
     c.commit(); c.close()
     os.replace(tmp, db_path)
     print(f"Índex creat: {db_path} ({len(rows)} articles)")
+    return len(rows)
 
 if __name__ == '__main__':
     construeix()

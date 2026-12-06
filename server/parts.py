@@ -17,6 +17,7 @@ def inicia():
             client TEXT, obra TEXT, pressupost_id INTEGER, hores REAL DEFAULT 0, materials TEXT DEFAULT '', descripcio TEXT DEFAULT '',
             creat TEXT DEFAULT (datetime('now')), actualitzat TEXT DEFAULT (datetime('now')));
             CREATE INDEX IF NOT EXISTS parts_usuari ON parts(usuari_id, data);""")
+        if 'autor_id' not in [r[1] for r in c.execute('PRAGMA table_info(parts)')]: c.execute('ALTER TABLE parts ADD COLUMN autor_id INTEGER')
 
 def _neteja(d):
     def txt(k, n=300): return str(d.get(k) or '').strip()[:n]
@@ -31,8 +32,10 @@ def _neteja(d):
 def _carpeta(uid, pid):
     p = os.path.join(config.DADES, 'usuaris', str(uid), 'parts', str(int(pid))); os.makedirs(p, exist_ok=True); return p
 
-def _part(uid, pid):
-    p = db.q("SELECT * FROM parts WHERE id=? AND usuari_id=?", (pid, uid), un=True)
+def _aut(u): return None if u.get('rol_empresa', 'propietari') == 'propietari' else u.get('uid')   # oficials i ajudants només veuen els seus parts
+
+def _part(uid, pid, autor=None):
+    p = db.q("SELECT * FROM parts WHERE id=? AND usuari_id=?" + (" AND autor_id=?" if autor else ""), (pid, uid) + ((autor,) if autor else ()), un=True)
     if not p: raise HTTPException(404, 'Part no trobat')
     return p
 
@@ -40,8 +43,9 @@ def _fotos(uid, pid):
     c = os.path.join(config.DADES, 'usuaris', str(uid), 'parts', str(int(pid)))
     return sorted(os.listdir(c)) if os.path.isdir(c) else []
 
-def _filtre(uid, treballador='', obra='', des='', fins=''):
+def _filtre(uid, treballador='', obra='', des='', fins='', autor=None):
     w, a = ["usuari_id=?"], [uid]
+    if autor: w.append("autor_id=?"); a.append(autor)
     if treballador: w.append("treballador=? COLLATE NOCASE"); a.append(treballador)
     if obra: w.append("(obra LIKE ? OR client LIKE ?)"); a += [f'%{obra}%', f'%{obra}%']
     if des: w.append("data>=?"); a.append(des)
@@ -53,7 +57,7 @@ def instala(app, cal_usuari):
 
     @app.get('/api/parts')
     def llista(treballador: str = '', obra: str = '', des: str = '', fins: str = '', u=Depends(cal_usuari)):
-        ps = _filtre(u['id'], treballador, obra, des, fins)
+        ps = _filtre(u['id'], treballador, obra, des, fins, _aut(u))
         for p in ps: p['fotos'] = len(_fotos(u['id'], p['id']))
         per = {}
         for p in ps:
@@ -66,24 +70,24 @@ def instala(app, cal_usuari):
     @app.post('/api/parts')
     async def nou(req: Request, u=Depends(cal_usuari)):
         v = _neteja(await req.json())
-        pid = db.q("INSERT INTO parts(usuari_id, data, treballador, client, obra, pressupost_id, hores, materials, descripcio) VALUES (?,?,?,?,?,?,?,?,?)", (u['id'], *v))
-        return _part(u['id'], pid)
+        pid = db.q("INSERT INTO parts(autor_id, usuari_id, data, treballador, client, obra, pressupost_id, hores, materials, descripcio) VALUES (?,?,?,?,?,?,?,?,?,?)", (u.get('uid', u['id']), u['id'], *v))
+        return _part(u['id'], pid, _aut(u))
 
     @app.put('/api/parts/{pid}')
     async def canvia(pid: int, req: Request, u=Depends(cal_usuari)):
-        _part(u['id'], pid); v = _neteja(await req.json())
+        _part(u['id'], pid, _aut(u)); v = _neteja(await req.json())
         db.q("UPDATE parts SET data=?, treballador=?, client=?, obra=?, pressupost_id=?, hores=?, materials=?, descripcio=?, actualitzat=datetime('now') WHERE id=?", (*v, pid))
-        return _part(u['id'], pid)
+        return _part(u['id'], pid, _aut(u))
 
     @app.delete('/api/parts/{pid}')
     def esborra(pid: int, u=Depends(cal_usuari)):
-        _part(u['id'], pid); db.q("DELETE FROM parts WHERE id=?", (pid,))
+        _part(u['id'], pid, _aut(u)); db.q("DELETE FROM parts WHERE id=?", (pid,))
         shutil.rmtree(os.path.join(config.DADES, 'usuaris', str(u['id']), 'parts', str(pid)), ignore_errors=True)
         return {'ok': True}
 
     @app.post('/api/parts/{pid}/fotos')
     async def puja_fotos(pid: int, fotos: list[UploadFile] = File(...), u=Depends(cal_usuari)):
-        _part(u['id'], pid); c = _carpeta(u['id'], pid)
+        _part(u['id'], pid, _aut(u)); c = _carpeta(u['id'], pid)
         for f in fotos[:8]:
             d = await f.read()
             if len(d) > 15 * 1024 * 1024: raise HTTPException(413, 'Foto massa gran (màxim 15 MB)')
@@ -94,11 +98,11 @@ def instala(app, cal_usuari):
 
     @app.get('/api/parts/{pid}/fotos')
     def veu_fotos(pid: int, u=Depends(cal_usuari)):
-        _part(u['id'], pid); return {'fotos': _fotos(u['id'], pid)}
+        _part(u['id'], pid, _aut(u)); return {'fotos': _fotos(u['id'], pid)}
 
     @app.get('/api/parts/{pid}/fotos/{nom}')
     def foto(pid: int, nom: str, u=Depends(cal_usuari)):
-        _part(u['id'], pid)
+        _part(u['id'], pid, _aut(u))
         if nom not in _fotos(u['id'], pid): raise HTTPException(404)
         return FileResponse(os.path.join(config.DADES, 'usuaris', str(u['id']), 'parts', str(pid), nom))
 
@@ -112,7 +116,7 @@ def instala(app, cal_usuari):
     def exporta(treballador: str = '', obra: str = '', des: str = '', fins: str = '', u=Depends(cal_usuari)):
         from openpyxl import Workbook
         from openpyxl.styles import Font
-        ps = _filtre(u['id'], treballador, obra, des, fins)
+        ps = _filtre(u['id'], treballador, obra, des, fins, _aut(u))
         wb = Workbook(); ws = wb.active; ws.title = 'Parts de feina'
         ws.append(['Data', 'Treballador', 'Client', 'Obra', 'Hores', 'Materials', 'Descripció'])
         for c in ws[1]: c.font = Font(bold=True)
@@ -134,7 +138,7 @@ def instala(app, cal_usuari):
         from reportlab.lib import colors
         from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
         from reportlab.lib.styles import getSampleStyleSheet
-        ps = _filtre(u['id'], treballador, obra, des, fins); st = getSampleStyleSheet()
+        ps = _filtre(u['id'], treballador, obra, des, fins, _aut(u)); st = getSampleStyleSheet()
         b = io.BytesIO(); doc = SimpleDocTemplate(b, pagesize=landscape(A4), leftMargin=28, rightMargin=28, topMargin=28, bottomMargin=28)
         cel = st['BodyText']; cel.fontSize = 8; cel.leading = 10
         dades = [['Data', 'Treballador', 'Client / obra', 'Hores', 'Materials', 'Descripció']]

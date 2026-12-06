@@ -14,14 +14,31 @@ from ..normativa import rebt
 from ..config import DADES
 
 _cercador = None
-def reinicia_cercador():
+_privats = {}
+def reinicia_cercador(empresa=None):
     global _cercador
-    _cercador = None
+    if empresa is None: _cercador = None; _privats.clear()
+    else: _privats.pop(empresa, None)
 
-def cercador():
+class CercadorEmpresa:
+    """Tarifes pròpies de l'empresa (privades) + base comuna de lectura. Les pròpies passen primer."""
+    def __init__(self, comu, privat): self.comu, self.privat = comu, privat
+    def cerca(self, q, n=10, **kw):
+        a = self.privat.cerca(q, n=n, **kw)
+        for d in a: d['puntuacio'] += 3
+        return sorted(a + self.comu.cerca(q, n=n, **kw), key=lambda d: -d['puntuacio'])[:n]
+    def per_ref(self, refs): return self.privat.per_ref(refs) or self.comu.per_ref(refs)
+    def fonts(self): return self.privat.fonts() + self.comu.fonts()
+    def recarrega(self): self.privat.recarrega(); self.comu.recarrega()
+
+def cercador(empresa=None):
     global _cercador
     if _cercador is None: _cercador = Cercador()
-    return _cercador
+    if empresa is None: return _cercador
+    if empresa not in _privats:
+        dbp = os.path.join(DADES, 'usuaris', str(empresa), 'fonts', 'cataleg.db')
+        _privats[empresa] = CercadorEmpresa(_cercador, Cercador(dbp)) if os.path.exists(dbp) else _cercador
+    return _privats[empresa]
 
 # ------------------------------------------------------------------ INTÈRPRET
 ESQUEMA = {"type": "object", "properties": {
@@ -285,7 +302,7 @@ def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
     out = []
     for a in accions:
         if a.get('op') != 'installacio': out.append(a); continue
-        r = rebt.installacio(a, idioma_ui, cercador())
+        r = rebt.installacio(a, idioma_ui, cercador(ex.usuari_id))
         nom = {'ca': "INSTAL·LACIÓ ELÈCTRICA", 'es': 'INSTALACIÓN ELÉCTRICA'}.get(lang, "INSTAL·LACIÓ ELÈCTRICA")
         for l in r['linies']:
             if l['p'] is None and not l.get('ref'):
@@ -302,7 +319,7 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
     out = []
     for a in accions:
         if a.get('op') != 'quadre': out.append(a); continue
-        r = rebt.munta(a, idioma_ui, cercador())
+        r = rebt.munta(a, idioma_ui, cercador(ex.usuari_id))
         nom = {'ca': 'QUADRE ELÈCTRIC', 'es': 'CUADRO ELÉCTRICO'}.get(lang, 'QUADRE ELÈCTRIC')
         sense_preu = []
         for l in r['linies']:
@@ -346,7 +363,7 @@ def cerca(entrada, ex: Execucio):
         if treu:
             a['cerca'] = ' '.join(w for w in a['cerca'].split() if normalitza(w) not in treu) or a['cerca']
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
-        cands = propies + [c for c in cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]
+        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if len(cands) > 1 and entrada.get('via') == 'model':
