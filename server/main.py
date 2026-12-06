@@ -10,7 +10,7 @@ from .agents import runner, flux, llm
 from .pressupost import model as M
 from .pressupost import estil as estil_mod
 from .pressupost import partides as PP
-from . import us
+from . import us, billing
 
 WEB = os.path.join(config.ARREL, 'web')
 app = FastAPI(title='Pressupostos per veu')
@@ -64,6 +64,8 @@ def favicon():
 
 @app.get('/')
 def inici(): return pagina('index.html')
+@app.get('/alta')
+def alta_pg(): return pagina('alta.html')
 @app.get('/contacte')
 def contacte(): return pagina('contacte.html')
 @app.get('/login')
@@ -334,7 +336,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
     idioma = cos.get('idioma') if cos.get('idioma') in ('ca', 'es', 'en') else 'ca'
     if not ordre: raise HTTPException(400, 'Ordre buida')
     cfg = config_usuari(u['id']); qq = queue.Queue()
-    us.comprova(u['id'], cfg); us.suma(u['id'], 'ordre')
+    billing.comprova_activa(u['id']); us.comprova(u['id'], cfg); us.suma(u['id'], 'ordre')
     def corre():
         try:
             r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg, idioma=idioma)
@@ -355,7 +357,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
 async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u=Depends(cal_oficial)):
     from .agents import visio
     p = _pres(u['id'], pid)
-    us.comprova(u['id'], config_usuari(u['id'])); us.suma(u['id'], 'foto')
+    billing.comprova_activa(u['id']); us.comprova(u['id'], config_usuari(u['id'])); us.suma(u['id'], 'foto')
     dades = await foto.read()
     if len(dades) > 15 * 1024 * 1024: raise HTTPException(413, 'Foto massa gran (màxim 15 MB)')
     mime = foto.content_type if (foto.content_type or '').startswith('image/') else 'image/jpeg'
@@ -417,6 +419,9 @@ async def api_equip_nou(req: Request, u=Depends(cal_propietari)):
     d = await req.json(); email = (d.get('email') or '').strip().lower()
     if '@' not in email: raise HTTPException(400, 'Correu no vàlid')
     rol = d.get('rol') if d.get('rol') in ROLS_EQUIP else 'ajudant'
+    e = billing.estat(u['id'])
+    if db.q("SELECT COUNT(*) AS n FROM usuaris WHERE empresa_id=? AND actiu=1", (u['id'],), un=True)['n'] >= billing.PLANS.get(e['pla'], billing.PLANS['pro'])['usuaris']:
+        raise HTTPException(402, f"El teu pla ({e['pla']}) no admet més usuaris. Canvia de pla a Ajustos > Subscripció.")
     if db.q("SELECT 1 FROM usuaris WHERE email=?", (email,), un=True): raise HTTPException(409, 'Aquest correu ja té compte')
     pw = db.contrasenya_aleatoria()
     uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa) VALUES (?,?,?,?,'client',1,?,?)",
@@ -642,3 +647,9 @@ async def adm_directe(req: Request, a=Depends(cal_admin)):
 # ---------- parts de feina (server/parts.py) ----------
 from . import parts as _parts
 _parts.instala(app, cal_usuari)
+
+# ---------- subscripcions, alta i pressupostos signats (server/billing.py) ----------
+def _pdf_client(eid, pid):
+    p = db.q("SELECT numero FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
+    return os.path.join(flux.carpeta(eid, p['numero']), f"{p['numero']}_client.pdf") if p else None
+billing.instala(app, cal_usuari, cal_propietari, cal_oficial, signer, _pdf_client)

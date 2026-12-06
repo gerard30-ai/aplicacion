@@ -14,12 +14,14 @@ def limit(cfg=None):
     return int((cfg or {}).get('limit_ia_mes') or os.environ.get('LIMIT_IA_MES') or 1500)
 
 def usat(empresa, m=None):
+    inicia()
     r = db.q("SELECT COALESCE(SUM(crides),0) AS n FROM us_ia WHERE empresa_id=? AND mes=?", (empresa, m or mes()), un=True)
     return int(r['n'])
 
 def comprova(empresa, cfg=None):
     inicia()
-    if usat(empresa) >= limit(cfg):
+    from . import billing
+    if usat(empresa) >= billing.limit_crides(empresa, cfg):
         raise HTTPException(429, "Has arribat al límit mensual d'ús de la IA del teu pla. Es reinicia l'1 del mes que ve; si el necessites abans, escriu-nos.")
 
 def suma(empresa, tipus='ordre', n=1):
