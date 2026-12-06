@@ -48,6 +48,15 @@ IT = re.compile(r'^(IT \d(?:\.\d+){0,5})\.?\s+[A-ZÁÉÍÓÚÑ]')
 AP = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){1,4})\.?\s+[A-ZÁÉÍÓÚÑ][^.]{2,100}$|^(\d{1,2})\.?\s+[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,/()\-]{3,100}$')
 SOROLL = re.compile(r'^(BOLET[ÍI]N OFICIAL DEL ESTADO|LEGISLACI[ÓO]N CONSOLIDADA|P[áa]gina \d+|=== p[àa]gina)', re.I)
 
+def text_pdf(path):
+    try:
+        import pdfplumber
+        with pdfplumber.open(path) as pdf:
+            return '\n'.join((p.extract_text() or '') for p in pdf.pages)
+    except ImportError:
+        from pypdf import PdfReader
+        return '\n'.join((p.extract_text() or '') for p in PdfReader(path).pages)
+
 def trossos(text, norma, mida=1400):
     """Parteix el text per ITC / IT / article / apartat i en trossos de ~mida caràcters. Cada tros porta la seva referència."""
     linies = [l.strip() for l in text.splitlines()]
