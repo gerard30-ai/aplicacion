@@ -38,8 +38,31 @@ document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.da
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
 function posaTitol() { if (paginaAct !== 'xat') return;
   if (!P) { titol.textContent = MARCA; return; }
-  const sub = [P.client, P.obra].filter(Boolean).map(x => esc(String(x))).join(' · ');
-  titol.innerHTML = `<span>${esc(t('pressupost'))} ${esc(P.numero)}</span>${sub ? `<small>${sub}</small>` : ''}<span class="pill ${esc(P.estat || 'esborrany')}">${esc(t(P.estat || 'esborrany'))}</span>`; }
+  const obra = P.obra || (P.dades || {}).titol || '', cli = P.client || ((P.dades || {}).client || [])[0] || '';
+  titol.innerHTML = `<span>${esc(t('pressupost'))} ${esc(P.numero)}</span>
+    <button class="nom-btn ${obra || cli ? '' : 'buit'}" title="${esc(t('posa_nom'))}" onclick="editaNom()">${obra || cli ? `<small>${esc([cli, obra].filter(Boolean).join(' · '))}</small>` : `<small>${esc(t('posa_nom'))}</small>`}${ic('edit')}</button>
+    <span class="pill ${esc(P.estat || 'esborrany')}">${esc(t(P.estat || 'esborrany'))}</span>`; }
+// Posar nom en un clic: dos camps al mateix lloc del títol, Intro desa (a l'instant, sense agents), Esc torna
+function editaNom() {
+  if (!P) return;
+  const obra = P.obra || (P.dades || {}).titol || '', cli = P.client || ((P.dades || {}).client || [])[0] || '';
+  titol.innerHTML = `<form class="nom-form" onsubmit="event.preventDefault();desaNom()">
+    <input id="nomObra" placeholder="${esc(t('nom_obra'))}" value="${esc(obra)}" autocomplete="off">
+    <input id="nomClient" placeholder="${esc(t('nom_client'))}" value="${esc(cli)}" autocomplete="off">
+    <button class="b ple" type="submit">${esc(t('desa'))}</button></form>`;
+  const f = titol.querySelector('form'), o = document.getElementById('nomObra');
+  f.onkeydown = e => { if (e.key === 'Escape') posaTitol(); };
+  f.addEventListener('focusout', () => setTimeout(() => { if (!f.contains(document.activeElement) && document.body.contains(f)) desaNom(); }, 120));
+  o.focus(); o.select();
+}
+async function desaNom() {
+  const o = document.getElementById('nomObra'), c = document.getElementById('nomClient');
+  if (!o || !P) return;
+  const titolNou = o.value.trim(), clientNou = c.value.trim();
+  P.obra = titolNou; P.client = clientNou; posaTitol();   // es veu al moment; el desament va darrere
+  const r = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {titol: titolNou, client: clientNou}});
+  P.dades = r.dades; pinta(P.dades, P.totals); carregaLlista();
+}
 async function informes() {
   const d = await api('/api/informes'), tt = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
   const ok = (tt.acceptat || {}).n || 0, dec = ok + ((tt.rebutjat || {}).n || 0);

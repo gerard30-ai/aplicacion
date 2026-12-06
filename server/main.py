@@ -253,7 +253,15 @@ def api_conversa(pid: int, u=Depends(cal_usuari)):
 
 @app.patch('/api/pressupostos/{pid}')
 async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_usuari)):
-    _pres(u['id'], pid); d = await req.json()
+    p = _pres(u['id'], pid); d = await req.json()
+    if 'titol' in d or 'client' in d:   # posar nom a l'instant, sense passar pels agents
+        dd = p['dades']
+        if 'titol' in d: dd['titol'] = dd['obra'] = str(d['titol'] or '').strip()[:120]
+        if 'client' in d:
+            cl = list(dd.get('client') or ['', '', '', '']) + ['', '', '', '']
+            cl[0] = str(d['client'] or '').strip()[:120]; dd['client'] = cl[:4]
+        db.q("UPDATE pressupostos SET dades=?, obra=?, client=?, actualitzat=datetime('now') WHERE id=?",
+             (json.dumps(dd, ensure_ascii=False), dd.get('obra') or None, (dd.get('client') or [''])[0] or None, pid))
     if d.get('estat') in ('esborrany', 'entregat', 'acceptat', 'rebutjat'):
         db.q("UPDATE pressupostos SET estat=?, actualitzat=datetime('now') WHERE id=?", (d['estat'], pid))
     return _pres(u['id'], pid)

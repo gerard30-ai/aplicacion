@@ -212,7 +212,16 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
 .full td{font-variant-numeric:tabular-nums}
 .doc-tot{margin:18px 0 0 auto;width:min(300px,100%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .doc-tot div{display:flex;justify-content:space-between;padding:8px 14px;font-size:14.5px;font-variant-numeric:tabular-nums}
-@media(max-width:640px){.capcal .titol small,.capcal .titol .pill{display:none}.kpis{grid-template-columns:1fr 1fr}.kpi.gran{grid-column:span 2}}
+
+.nom-btn{display:inline-flex;align-items:center;gap:6px;border:1px dashed transparent;background:none;color:inherit;font:inherit;padding:3px 8px;border-radius:8px;cursor:pointer;min-width:0}
+.nom-btn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nom-btn svg{width:15px;height:15px;opacity:.55;flex:none}
+.nom-btn:hover{background:var(--hover)}.nom-btn:hover svg{opacity:1}
+.nom-btn.buit{border-color:var(--accent);color:var(--accent)}.nom-btn.buit small{color:inherit;font-weight:600}
+.nom-form{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
+.nom-form input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:inherit}
+.nom-form input#nomClient{flex:.7}
+@media(max-width:640px){.capcal .titol>small,.capcal .titol .pill{display:none}.nom-form{flex-wrap:wrap}.nom-form input{flex:1 1 45%}.kpis{grid-template-columns:1fr 1fr}.kpi.gran{grid-column:span 2}}
 .doc-tot div.t{background:var(--fg);color:var(--bg);font-weight:700;font-size:17px;padding:12px 14px}
 </style></head><body>
 <aside id="lateral">
