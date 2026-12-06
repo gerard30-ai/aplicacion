@@ -326,6 +326,11 @@ def _encaixa(q, c):
         return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)
     return True
 
+def _mides_ok(q, c):
+    """Peça de recepta: els números de la petició (40A, 30mA, 2P...) han de ser a l'article."""
+    desc = set(normalitza(c.get('descripcio', '')).split())
+    return all(t in desc for t in normalitza(q).split() if t.isdigit())
+
 def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
     out = []
     for a in accions:
@@ -391,7 +396,7 @@ def cerca(entrada, ex: Execucio):
         if treu:
             a['cerca'] = ' '.join(w for w in a['cerca'].split() if normalitza(w) not in treu) or a['cerca']
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
-        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(30 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ())][:6 - len(propies)]
+        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(150 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(60 if a.get('excloure') else 6) - len(propies)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat

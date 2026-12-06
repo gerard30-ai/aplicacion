@@ -57,13 +57,25 @@ def _estil(w, chars):
     return {'font': base14(w.get('fontname')), 'size': round(w['size'], 1), 'color': _color(w, chars)}
 
 def analitza(path):
-    """Retorna el perfil del format (JSON) i un informe amb el que s'ha reconegut."""
+    """Retorna el perfil del format. Si l'exemple té diverses pàgines, tria la que té el peu de totals (si no, la 1a)."""
+    import pdfplumber
+    with pdfplumber.open(path) as pdf: n = len(pdf.pages)
+    millor = None
+    for i in range(min(n, 4)):
+        try: pf = _analitza_pag(path, i)
+        except Exception: continue
+        punts = (2 if pf.get('totals') else 0) + (1 if pf.get('condicions') else 0) + (0 if pf.get('error') else 1)
+        if millor is None or punts > millor[0]: millor = (punts, pf)
+        if pf.get('totals') and not pf.get('error'): break
+    return millor[1] if millor else _analitza_pag(path, 0)
+
+def _analitza_pag(path, idx=0):
     import pdfplumber
     with pdfplumber.open(path) as pdf:
-        pg = pdf.pages[0]; W, H = float(pg.width), float(pg.height)
+        pg = pdf.pages[idx]; W, H = float(pg.width), float(pg.height)
         words = pg.extract_words(extra_attrs=['fontname', 'size'], keep_blank_chars=False, use_text_flow=False); chars = pg.chars
         n_pag = len(pdf.pages)
-    perfil = {'pagina': [W, H], 'n_pagines_exemple': n_pag, 'trobat': []}
+    perfil = {'pagina': [W, H], 'n_pagines_exemple': n_pag, 'pag_idx': idx, 'trobat': []}
     low = lambda t: t.lower().strip(':')
     # --- capçalera de la taula ---
     cap = {}
@@ -215,7 +227,7 @@ def _fons_net(perfil, exemple_pdf):
     import pypdfium2 as pdfium
     from PIL import ImageDraw
     from reportlab.lib.utils import ImageReader
-    pdf = pdfium.PdfDocument(exemple_pdf); img = pdf[0].render(scale=ESCALA).to_pil().convert('RGB'); pdf.close()
+    pdf = pdfium.PdfDocument(exemple_pdf); img = pdf[int(perfil.get('pag_idx', 0))].render(scale=ESCALA).to_pil().convert('RGB'); pdf.close()
     caixes = [c['caixa'] for k, c in (perfil.get('camps') or {}).items()] + list(perfil.get('mask_cos', [])) + [t['caixa'] for t in perfil.get('totals', {}).values()] \
         + [q['caixa'] for q in perfil.get('peu', [])] + ([perfil['condicions']['caixa']] if 'condicions' in perfil else [])
     d = ImageDraw.Draw(img); px = img.load(); Wp, Hp = img.size
