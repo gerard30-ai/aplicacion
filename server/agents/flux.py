@@ -407,10 +407,9 @@ def cerca(entrada, ex: Execucio):
             barat = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)
             pool = pref or range(len(cands))
             tria = min(pool, key=lambda i: cands[i].get('pvp') or 1e9)
-            if (cands[tria].get('pvp') or 0) > 1.5 * (cands[barat].get('pvp') or 1e9):   # la marca preferida val molt més que un equivalent: tria el barat i ho diu
-                notes_var.append({'es': f"Para «{a['cerca']}» tu marca cuesta {cands[tria]['pvp']:.2f} € y hay {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He puesto el más barato."}
-                                 .get(lang_ui, f"Per a «{a['cerca']}» la teva marca costa {cands[tria]['pvp']:.2f} € i hi ha {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He posat el més barat."))
-                tria = barat
+            if (cands[tria].get('pvp') or 0) > 1.5 * (cands[barat].get('pvp') or 1e9):   # la marca preferida de l'instal·lador MANA; si hi ha un equivalent molt més barat només ho avisa
+                notes_var.append({'es': f"Para «{a['cerca']}» tu marca preferida cuesta {cands[tria]['pvp']:.2f} € y hay {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He puesto la tuya; dime si prefieres la barata."}
+                                 .get(lang_ui, f"Per a «{a['cerca']}» la teva marca preferida costa {cands[tria]['pvp']:.2f} € i hi ha {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He posat la teva; digue'm si prefereixes la barata."))
         elif len(cands) > 1 and entrada.get('via') == 'model':
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
