@@ -1,5 +1,8 @@
 """Servidor de l'app de pressupostos per veu.  Arrencar:  uvicorn server.main:app --host 0.0.0.0 --port 8000"""
 import asyncio, json, os, queue, re, shutil, smtplib, threading
+try:
+    import truststore; truststore.inject_into_ssl()   # Windows: fa servir els certificats del sistema (PVGIS, BOE...)
+except Exception: pass
 from email.message import EmailMessage
 from fastapi import FastAPI, Request, HTTPException, Depends, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse

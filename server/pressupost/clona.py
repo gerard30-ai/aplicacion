@@ -122,6 +122,7 @@ def _analitza_pag(path, idx=0):
     perfil['trobat'].append('totals: ' + ', '.join(tot) if tot else 'cap total reconegut')
     top_tots = min([t['ytop'] for t in tot.values()] + [H * .85])
     body_bottom = min(top_tots, cond['top'] if cond else H) - 4
+    if not tot and not cond: body_bottom = H - 62   # exemple de diverses pàgines: aquesta pàgina és tot cos fins al peu
     cos = [w for w in cos_tot if w['top'] < body_bottom and w['bottom'] <= body_bottom + 1]
     ls_body = _linies(cos)
     if not ls_body: perfil['error'] = "No hi veig cap línia d'exemple dins la taula."; return perfil

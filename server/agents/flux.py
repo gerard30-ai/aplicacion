@@ -399,7 +399,7 @@ def cerca(entrada, ex: Execucio):
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
-        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(150 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(60 if a.get('excloure') else 6) - len(propies)]
+        cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat

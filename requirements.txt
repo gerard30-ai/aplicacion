@@ -12,3 +12,4 @@ pillow
 faster-whisper
 av>=11,<17
 pypdfium2
+truststore

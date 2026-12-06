@@ -94,6 +94,37 @@ CAT_PECES = {'panell': ('panel solar fotovoltaico 450', 'ud'), 'inversor': ('inv
              'cable_solar': ('cable solar 6', 'm'), 'proteccio_cc': ('interruptor seccionador cc solar', 'ud'), 'sobretensions_cc': ('sobretensiones cc fotovoltaica', 'ud'),
              'proteccio_ca': ('magnetotermico 2P 25A', 'ud'), 'bateria': ('bateria litio solar', 'ud')}
 
+def _kw(txt):
+    m = re.search(r'(\d+(?:[.,]\d+)?)\s*kw\b', txt.lower())
+    return float(m.group(1).replace(',', '.')) if m else None
+
+def _amps(txt):
+    m = re.search(r'(\d+)\s*a\b', txt.lower()); return int(m.group(1)) if m else None
+
+def _peca_ok(k, desc, kwp, inv_kw, pvp):
+    """Una peça només val si és del tipus i de la mida que toca; si no, queda sense preu (millor que un preu absurd)."""
+    d = desc.lower()
+    if k == 'panell':
+        w = re.search(r'(\d{3})\s*w', d)
+        return bool(re.search(r'panel|m[oó]dulo', d)) and bool(re.search(r'solar|fotovolt|monocrist|\bpv\b', d)) and not re.search(r'estructura|soporte|shed|portico|p[oó]rtico|fijaci|cable|conector|cargador|lampara|farola|aislante', d) and bool(w) and 300 <= int(w.group(1)) <= 750 and pvp < 600
+    if k == 'inversor':
+        p = _kw(d)
+        return 'inversor' in d and not re.search(r'bater|cargador|vehic', d) and p is not None and inv_kw / 1.3 <= p <= inv_kw * 1.6
+    if k == 'estructura':
+        return bool(re.search(r'estructura|soporte|carril|perfil', d)) and bool(re.search(r'solar|fotovolt|panel', d)) and pvp < 250
+    if k == 'cable_solar':
+        return 'solar' in d and 'cable' in d and not re.search(r'panel|inversor', d) and pvp < 20
+    if k == 'proteccio_cc':
+        a = _amps(d)
+        return bool(re.search(r'seccionador|interruptor', d)) and bool(re.search(r'\bcc\b|\bdc\b|fotovolt|solar', d)) and a is not None and 16 <= a <= 63 and pvp < 150
+    if k == 'sobretensions_cc':
+        return 'sobretens' in d and bool(re.search(r'\bcc\b|\bdc\b|fotovolt|solar', d)) and pvp < 300
+    if k == 'proteccio_ca':
+        return bool(re.search(r'magnetot', d)) and _amps(d) is not None and 16 <= _amps(d) <= 40 and pvp < 80
+    if k == 'bateria':
+        return bool(re.search(r'bater[ií]a', d)) and bool(re.search(r'litio|lifepo|solar', d))
+    return True
+
 def estudi_fotovoltaic(empresa, d):
     from .agents import flux
     consum = float(d.get('consum_anual_kwh') or 0)
@@ -126,15 +157,17 @@ def estudi_fotovoltaic(empresa, d):
     for k, (cons, u) in CAT_PECES.items():
         q = quant[k]
         if not q: continue
-        r = [x for x in cerc.cerca(cons, n=3) if x.get('pvp')] if cerc else []
+        try: tots = [x for x in cerc.cerca(cons, n=60) if x.get('pvp')] if cerc else []
+        except Exception: tots = []
+        r = [x for x in tots if _peca_ok(k, x['descripcio'], kwp, inv_kw, x['pvp'])]
         if r:
-            x = r[0]; imp = round(x['pvp'] * q, 2); cost += imp
+            x = min(r, key=lambda y: y['pvp']); imp = round(x['pvp'] * q, 2); cost += imp
             peces.append({'peça': k, 'article': x['descripcio'], 'quantitat': q, 'pvp': x['pvp'], 'import': imp, 'font': x.get('font')})
         else:
             sense_preu.append(k); peces.append({'peça': k, 'article': None, 'quantitat': q, 'pvp': None, 'import': None})
     ma_obra = float(d.get('hores_ma_obra') or (8 * max(1, kwp / 3)))
     cost_total = round(cost, 2)
-    retorn = round(cost_total / estalvi, 1) if cost_total and estalvi > 0 else None
+    retorn = round(cost_total / estalvi, 1) if cost_total and estalvi > 0 and not sense_preu else None   # amb peces sense preu el retorn no es calcula
     return {
         'dades': {'lloc': lloc, 'lat': lat, 'lon': lon, 'inclinacio': incl, 'azimut': az, 'consum_anual_kwh': round(consum), 'font_produccio': font},
         'dimensionat': {'panells': n, 'pot_panell_wp': wp, 'kwp': kwp, 'inversor_kw': inv_kw, 'fases': 'trifàsic' if tri else 'monofàsic',
@@ -315,5 +348,22 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
                 return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
             except Exception as e:
                 print('Format de factura clonat: error, faig servir el genèric:', str(e)[:120])
+        try:
+            from .pressupost import pdf as PDF
+            mod = PDF._plantilla_propia(emp.get('plantilla_pdf'))
+            if mod:   # plantilla pròpia de l'empresa (la mateixa dels pressupostos)
+                import tempfile
+                with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as tf:
+                    json.dump(_v_factura(f, emp), tf, ensure_ascii=False); jn = tf.name
+                try: mod.main(jn, out)
+                finally: os.remove(jn)
+                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
+            fp = emp.get('format_pdf')   # sense format de factura: el del pressupost clonat
+            if fp and os.path.exists(fp) and os.path.exists(fp + '.json'):
+                from .pressupost import clona
+                clona.genera(json.load(open(fp + '.json', encoding='utf-8')), fp, _v_factura(f, emp), out)
+                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
+        except Exception as e:
+            print('Factura amb la plantilla/format del pressupost: error, faig servir el genèric:', str(e)[:120])
         pdf_factura(f, emp, out)
         return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")

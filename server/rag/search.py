@@ -25,7 +25,7 @@ class Cercador:
         for k in range(len(grups), max(0, len(grups) - 3), -1):
             sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid
                      WHERE idx MATCH ?""" + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + \
-                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT 200"
+                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT " + str(max(200, n * 2))
             args = [self._match(grups[:k])] + ([font] if font else []) + ([tipus] if tipus else [])
             res = self.db.execute(sql, args).fetchall()
             if res: break
