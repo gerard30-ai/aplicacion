@@ -13,7 +13,7 @@ SINONIMS = {
     "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
     "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
     "caixa": "caja", "caixes": "caja", "registre": "registro empalme derivacion", "derivacio": "derivacion",
-    "quadre": "cuadro", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
+    "quadre": "cuadro", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia nbh nb1", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
     "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
     "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
     "plat": "plato", "banyera": "bañera", "vater": "inodoro", "inodor": "inodoro", "wc": "inodoro", "cisterna": "cisterna",

@@ -220,7 +220,9 @@ def regles(ordre):
     o = re.sub(r"\b(\w+)-(li|hi|ho|los|les|la|lo|ne|me|te|nos|vos)\b", r"\1", o)   # treu-li -> treu, posa-hi -> posa
     o = re.sub(r"(?i)^\s*(?:necessit(?:o|em|a)|em fan falta|ens fan falta|em cal|ens cal|vull|volem|hi ha d'haver|posa'm|posa'ns|fica'm|ponme|necesito)\s+", 'afegeix ', o)
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
-    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a casa(?: de| d'| del)?)\s+(?:la |el |en |na )?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
+    mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
+    if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
+    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
     if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
     if re.search(r"(?i)\b(finan[cç]|financiaci)", o):
         return acc + [{'op': 'financiacio', 'activa': not re.search(r"(?i)\b(treu|quita|sense|sin|elimina|esborra)\b", o)}]
@@ -247,6 +249,13 @@ def regles(ordre):
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
+        ma = re.match(r"(?i)^((?:carrer|c/|calle|avinguda|avenida|avda\.?|av\.|pla[cç]a|plaza|passeig|paseo|carretera|ctra\.?|cam[ií]|ronda|urbanitzaci[oó])\s+[^,]+?)(?:\s+(?:de|a|d')\s*([A-ZÀ-Ú][\wÀ-ú' ]+))?$", t)
+        ma = re.match(r"(?i)^((?:carrer|c/|calle|avinguda|avenida|avda\.?|av\.|pla[cç]a|plaza|passeig|paseo|carretera|ctra\.?|cam[ií]|ronda|urbanitzaci[oó])\s+[^,]+?)(?:\s+(?:de|a|d')\s*([A-ZÀ-Ú][\wÀ-ú' ]+))?$", t)
+        if acc and acc[-1].get('op') == 'client' and acc[-1].get('adreca') and not acc[-1].get('poblacio') and re.fullmatch(r"[A-ZÀ-Ú][\wÀ-ú']+(?: [A-ZÀ-Ú][\wÀ-ú']+)*", t):
+            acc[-1]['poblacio'] = t; continue   # «carrer Major 12, Vilassar»: la població va amb l'adreça
+        if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|fes-lo|fes-la)", t): continue
+        if ma:   # una adreça no és material
+            acc.append({'op': 'client', 'adreca': ma.group(1).strip(), **({'poblacio': ma.group(2).strip()} if ma.group(2) else {})}); continue
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|el|un|l')?\s*(?:el |un )?(?:pressupost|presupuesto|ppto)", t): continue
         mc = re.match(r"(?i)^(?:fes|fer|fesme|haz)?\s*(?:el|un|l')?\s*(?:ppto|pressupost|presupuesto)\s+(?:del?|d'|per a|per al|per|para)\s+([A-Za-zÀ-ÿ' ]{3,40})$", t)
         if mc and len(mc.group(1).split()) <= 4 and not re.search(r"(?i)\b(reforma|instal|bany|cuina|obra|canvi|quadre|cuadro|aire|llum|electric|caldera|pis|casa|local|de la|de l')", mc.group(1)):
@@ -433,6 +442,9 @@ def cerca(entrada, ex: Execucio):
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
         a['triat'] = tria
+        if tria is not None and re.search(r'(?i)carregador|cargador|wallbox', a.get('cerca', '')) and re.search(r'(?i)cotxe|coche|vehic|\bve\b', a.get('cerca', '') + ' ' + entrada.get('ordre', '')) and not re.search(r'(?i)kw|\d', a.get('cerca', '')):
+            notes_var.append({'es': f"He puesto {cands[tria]['descripcio']} sin que me hayas dicho la potencia. ¿7,4 kW monofásico o 11 kW trifásico? Dime y lo cambio."}
+                             .get(lang_ui, f"He posat {cands[tria]['descripcio']} sense que m'hagis dit la potència. 7,4 kW monofàsic o 11 kW trifàsic? Digue-m'ho i el canvio."))
         sig = {normalitza(x) for x in re.findall(r'\b[A-Z]{2,4}\b', a.get('cerca', ''))} - MARQUES_NOMS
         if tria is not None and sig and len(cands) >= 3:
             ps = [c['pvp'] for c in cands if c.get('pvp')]
@@ -500,6 +512,15 @@ def redacta(entrada, ex: Execucio):
             partida(a.get('partida') or ('SUBCONTRACTES' if lang == 'ca' else 'SUBCONTRATAS'))['linies'].append(a['linia'])
             fets.append(f"+ subcontracta {a['linia']['art']} ({a['linia']['sub']:.2f} € + 15 %)")
         elif op in ('treure', 'quantitat', 'preu'):
+            if op == 'treure' and normalitza(a.get('quin', '')) in ('un', 'una', 'ne', 'ho', 'aquest', 'aquesta', 'aixo', 'l ultim', 'lultim', 'ultim', 'ultima') \
+                    and [c for c in d['capitols'] if c['linies']]:   # «treu-ne un» = una unitat de l'última línia afegida
+                cap = [c for c in d['capitols'] if c['linies']][-1]; ll = cap['linies'][-1]
+                if (ll.get('q') or 1) > 1:
+                    ll['q'] = (ll['q'] or 1) - 1; fets.append(f"{ll['art']}: quantitat {ll['q']:g}")
+                else:
+                    cap['linies'].pop(); fets.append(f"− {ll['art']}")
+                    if not cap['linies']: d['capitols'].remove(cap)
+                continue
             pos = M.troba_linia(d, a.get('quin', ''))
             if not pos:
                 ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); no_linia.append(a.get('quin', '')); continue
