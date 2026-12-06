@@ -675,3 +675,7 @@ def _pdf_client(eid, pid):
     p = db.q("SELECT numero FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
     return os.path.join(flux.carpeta(eid, p['numero']), f"{p['numero']}_client.pdf") if p else None
 billing.instala(app, cal_usuari, cal_propietari, cal_oficial, signer, _pdf_client)
+from . import extres
+extres.instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari)
+@app.get('/eines')
+def eines_pg(): return pagina('eines.html')

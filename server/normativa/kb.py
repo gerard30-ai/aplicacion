@@ -18,6 +18,14 @@ NORMES = {
              'url': 'https://www.boe.es/buscar/pdf/2002/BOE-A-2002-18099-consolidado.pdf', 'fitxer': 'REBT_BOE-A-2002-18099.pdf'},
     'RITE': {'nom': "Reglament d'instal·lacions tèrmiques en els edificis (RD 1027/2007) i IT",
              'url': 'https://www.boe.es/buscar/pdf/2007/BOE-A-2007-15820-consolidado.pdf', 'fitxer': 'RITE_BOE-A-2007-15820.pdf'},
+    'RD244': {'nom': "Reial decret 244/2019: autoconsum d'energia elèctrica",
+              'url': 'https://www.boe.es/buscar/pdf/2019/BOE-A-2019-5089-consolidado.pdf', 'fitxer': 'RD244_BOE-A-2019-5089.pdf'},
+    'RD1183': {'nom': "Reial decret 1183/2020: accés i connexió a les xarxes",
+               'url': 'https://www.boe.es/buscar/pdf/2020/BOE-A-2020-17278-consolidado.pdf', 'fitxer': 'RD1183_BOE-A-2020-17278.pdf'},
+    'RDL15': {'nom': "Reial decret llei 15/2018: mesures urgents per a la transició energètica",
+              'url': 'https://www.boe.es/buscar/pdf/2018/BOE-A-2018-13593-consolidado.pdf', 'fitxer': 'RDL15_BOE-A-2018-13593.pdf'},
+    'CTE-HE': {'nom': "Codi Tècnic de l'Edificació, DB-HE (HE5: contribució fotovoltaica mínima)",
+               'url': 'https://www.codigotecnico.org/pdf/Documentos/HE/DBHE.pdf', 'fitxer': 'CTE-HE_DBHE.pdf'},
 }
 
 # Paraules de l'instal·lador (català) -> com les diu la norma (castellà)
@@ -35,6 +43,7 @@ SINONIMS = {
     'garatge': 'garaje aparcamiento', 'local': 'local', 'butlleti': 'certificado instalacion', 'certificat': 'certificado', 'revisio': 'inspeccion revision',
     'aire': 'climatizacion', 'clima': 'climatizacion', 'climatitzacio': 'climatizacion', 'caldera': 'caldera generador calor', 'calefaccio': 'calefaccion',
     'aerotermia': 'bomba calor', 'conducte': 'conducto', 'conductes': 'conductos', 'aillament': 'aislamiento termico', 'canonada': 'tuberia tuberias red', 'canonades': 'tuberias tuberia red', 'xarxa': 'red', 'coquilla': 'aislamiento tuberia',
+    'fotovoltaica': 'fotovoltaica fotovoltaico solar', 'fotovoltaic': 'fotovoltaico solar', 'placa': 'panel modulo', 'plaques': 'paneles modulos', 'solars': 'solar', 'autoconsum': 'autoconsumo', 'excedents': 'excedentes compensacion', 'compensacio': 'compensacion excedentes', 'inversor': 'inversor convertidor', 'bateria': 'almacenamiento bateria', 'distribuidora': 'distribuidor empresa distribuidora', 'comercialitzadora': 'comercializadora', 'legalitzacio': 'tramitacion legalizacion',
     'ventilacio': 'ventilacion', 'manteniment': 'mantenimiento', 'acs': 'agua caliente sanitaria', 'radiador': 'emisor radiador', 'terra radiant': 'suelo radiante',
     'xemeneia': 'chimenea evacuacion', 'fums': 'productos combustion', 'rendiment': 'rendimiento eficiencia', 'kw': 'kw potencia', 'projecte': 'proyecto', 'memoria': 'memoria tecnica',
 }
@@ -154,7 +163,11 @@ def baixa():
         p = os.path.join(CARPETA, nn['fitxer'])
         print(f"Baixant {codi} del BOE...")
         req = urllib.request.Request(nn['url'], headers={'User-Agent': 'Mozilla/5.0 (pressupost-per-veu)'})
-        with urllib.request.urlopen(req, timeout=180) as r, open(p, 'wb') as f: f.write(r.read())
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r: dades = r.read()
+            with open(p, 'wb') as f: f.write(dades)
+        except Exception as e:
+            print(f"  No he pogut baixar {codi}: {str(e)[:100]} (baixa'l a mà a {CARPETA})")
     indexa()
 
 def _termes(q):
@@ -180,6 +193,7 @@ TEMES = [
     (r'temperatura operativa|humitat relativa|confort termic', 'RITE, IT 1.1.4.1'), (r'legionel|aigua calenta sanitaria|\bacs\b', 'RITE, IT 1.1.4.3'),
     (r'projecte', 'RITE, Artículo 16'), (r'memoria tecnica', 'RITE, Artículo 15'),
     (r'manteniment|inspeccio', 'RITE, IT 3'),
+    (r'generador|autoconsum|fotovoltaic|plaques solars|inversor', 'ITC-BT-40'),
 ]
 def temes(q):
     s = sense_accents(str(q).lower())

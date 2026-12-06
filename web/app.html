@@ -281,6 +281,8 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
     <div class="f-barra">
      <div class="estat"><span class="agents" id="llums"></span><span class="nivell" id="nivell"><i></i><i></i><i></i><i></i><i></i></span><span id="estatBola"></span></div>
      <input type="file" id="fotoIn" accept="image/*" hidden>
+     <input type="file" id="clipIn" multiple hidden>
+     <button type="button" class="rod" id="clip" title="Adjuntar arxius (PDF, Excel, imatges...)"></button>
      <button type="button" class="rod" id="foto" data-tt="foto"></button>
      <button type="button" class="rod" id="mic" data-tt="parlar"></button>
      <button class="rod" id="env" data-tt="enviar" disabled></button>
@@ -317,7 +319,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <label class="fin"><input type="checkbox" id="finCk"> <span data-t="financiacio"></span></label>
   <div class="seg"><button class="act" id="vClient" onclick="setVista('client')" data-t="client"></button><button id="vIntern" onclick="setVista('intern')" data-t="intern"></button></div>
   <span style="flex:1"></span>
-  <a class="b ple" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a><a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a>
+  <a class="b ple" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a><a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" type="button" title="Crear factura d'aquest pressupost">Facturar</button>
   <select id="estatP" onchange="canviaEstat()"><option value="esborrany" data-t="esborrany"></option><option value="entregat" data-t="entregat"></option><option value="acceptat" data-t="acceptat"></option><option value="rebutjat" data-t="rebutjat"></option></select>
   <button class="b ico perill" data-i="trash" data-tt="esborrar" onclick="esborraP()"></button>
   <button class="b ico" data-i="x" data-tt="tancar" onclick="togglePanell(false)"></button>
@@ -337,6 +339,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
  <div class="sec"><h5 data-t="veu"></h5>
   <div class="fila" style="margin:8px 0 14px"><div><div data-t="llegir_respostes"></div><div class="desc" style="margin:0" data-t="llegir_desc"></div></div><label class="interruptor"><input type="checkbox" id="parla"><span></span></label></div>
   <div data-t="microfon"></div><p class="desc" data-t="mic_desc" style="margin-bottom:8px"></p><select id="micSel"><option value="" data-t="mic_defecte"></option></select></div>
+ <div class="sec"><div class="fila"><div><h5>Eines</h5><p class="desc" style="margin:0">Aprèn normativa, estudis fotovoltaics, factures i arxius.</p></div><a class="b vora" href="/eines"><span data-t="obrir"></span></a></div></div>
  <div class="sec"><div class="fila"><div><h5 data-t="empresa"></h5><p class="desc" style="margin:0" data-t="empresa_desc"></p></div><a class="b vora" href="/configuracio" data-i="building"><span data-t="obrir"></span></a></div></div>
  <div class="sec"><button class="b perill" data-i="out" onclick="surt()"><span data-t="sortir"></span></button></div>
 </div></div>

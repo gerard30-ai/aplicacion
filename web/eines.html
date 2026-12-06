@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eines</title>
+<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<link rel="stylesheet" href="/static/css/estil.css">
+<style>.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{padding:10px 16px;border-radius:999px;border:1px solid var(--vora,#ccc);background:transparent;color:inherit;cursor:pointer;font-size:15px}.tabs button.on{background:var(--prim,#6366f1);color:#fff;border-color:transparent}
+.sec{display:none}.sec.on{display:block}.xat{max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:12px;margin:14px 0}.xat div{padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.12);white-space:pre-wrap}.xat .jo{align-self:flex-end;background:rgba(99,102,241,.2)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid rgba(127,127,127,.25);text-align:left;font-size:14px}.fonts{font-size:12px;opacity:.7}</style></head><body>
+<main class="wrap" style="padding-top:28px;max-width:900px"><a href="/app">← Tornar</a><h1>Eines</h1>
+<div class="tabs"><button data-s="norma" class="on">Aprèn normativa</button><button data-s="fv">Estudi fotovoltaic</button><button data-s="fac">Factures</button><button data-s="arx">Arxius</button></div>
+
+<section class="sec on" id="norma"><p class="mut">Pregunta sobre el REBT, el RITE o la fotovoltaica. Et respondré citant l'article o la ITC.</p>
+ <div class="xat" id="xat"></div>
+ <form id="fN" style="display:flex;gap:8px"><input id="pN" style="flex:1" placeholder="Ex.: Quants circuits té una electrificació elevada?" required><button class="btn">Pregunta</button></form></section>
+
+<section class="sec" id="fv"><form id="fF" class="card"><div class="g2">
+ <div><label>Consum anual (kWh)</label><input name="consum_anual_kwh" type="number"></div><div><label>o factura mensual (€)</label><input name="factura_mensual_eur" type="number"></div>
+ <div><label>Població</label><input name="poblacio" placeholder="Arenys de Mar"></div><div><label>Inclinació (°)</label><input name="inclinacio" type="number" value="30"></div>
+ <div><label>Orientació (0 = sud, -90 est, 90 oest)</label><input name="azimut" type="number" value="0"></div><div><label>Superfície disponible (m²)</label><input name="superficie_m2" type="number"></div>
+ <div><label>Preu del kWh (€)</label><input name="preu_kwh" type="number" step="0.01" value="0.16"></div><div><label>Preu excedents (€/kWh)</label><input name="preu_excedents" type="number" step="0.01" value="0.07"></div>
+ <div><label>Bateria (kWh, 0 = cap)</label><input name="bateria_kwh" type="number" value="0"></div><div><label>Pot. panell (Wp)</label><input name="pot_panell_wp" type="number" value="450"></div></div>
+ <button class="btn" style="margin-top:14px">Calcula l'estudi</button></form><div id="rF"></div></section>
+
+<section class="sec" id="fac"><p class="mut">Per fer una factura, obre un pressupost i prem «Facturar». Aquí tens les emeses.</p><div id="lF"></div></section>
+
+<section class="sec" id="arx"><input type="file" id="fA" multiple> <button class="btn" id="bA">Puja</button><div id="lA" style="margin-top:14px"></div></section>
+</main><script src="/static/js/comu.js"></script><script>
+const $=s=>document.querySelector(s);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.sec').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');if(b.dataset.s=='fac')facs();if(b.dataset.s=='arx')arxs()});
+let hist=[];const add=(t,c,f)=>{const d=document.createElement('div');d.className=c;d.textContent=t;if(f&&f.length){const s=document.createElement('div');s.className='fonts';s.textContent='Fonts: '+[...new Set(f)].join(' · ');d.append(s)}$('#xat').append(d);d.scrollIntoView()};
+$('#fN').onsubmit=async e=>{e.preventDefault();const p=$('#pN').value.trim();if(!p)return;$('#pN').value='';add(p,'jo');add('...','ia');const el=$('#xat').lastChild;try{const r=await api('/api/normativa/pregunta',{method:'POST',body:{pregunta:p,historial:hist}});el.remove();add(r.resposta,'ia',r.fonts);hist.push({role:'user',content:p},{role:'assistant',content:r.resposta})}catch(x){el.textContent=x.message}};
+const n2=x=>x==null?'—':Number(x).toLocaleString('ca-ES');
+$('#fF').onsubmit=async e=>{e.preventDefault();const d={};new FormData(e.target).forEach((v,k)=>{if(v!=='')d[k]=isNaN(v)||k=='poblacio'?v:Number(v)});$('#rF').innerHTML='<p>Calculant...</p>';
+ try{const r=await api('/api/fotovoltaica/estudi',{method:'POST',body:d});const D=r.dimensionat,E=r.economia;
+ $('#rF').innerHTML=`<div class="card"><h3>${D.kwp} kWp · ${D.panells} panells de ${D.pot_panell_wp} Wp · inversor ${D.inversor_kw} kW ${D.fases}</h3>
+ <p>Producció: <b>${n2(D.produccio_anual_kwh)} kWh/any</b> (${D.cobertura_consum_pct}% del consum) · font: ${esc(r.dades.font_produccio)} · ${esc(r.dades.lloc)}</p>
+ <p>Estalvi: <b>${n2(E.estalvi_anual_eur)} €/any</b> · Material del catàleg: <b>${n2(E.cost_material_catàleg_eur)} €</b> · Retorn (només material): <b>${E.retorn_anys_nomes_material??'—'} anys</b></p><p class="mut">${esc(E.avís)}</p>
+ <table><tr><th>Peça</th><th>Article</th><th>Q</th><th>Import</th></tr>${r.peces.map(p=>`<tr><td>${esc(p['peça'])}</td><td>${esc(p.article||'— sense preu al catàleg')}</td><td>${p.quantitat}</td><td>${n2(p.import)}</td></tr>`).join('')}</table>
+ <h4>Proteccions</h4><ul>${r.proteccions.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul><h4>Legalització</h4><ul>${r.legalitzacio.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>
+ <p class="fonts">${r.referencies.map(esc).join(' · ')}</p><p class="mut">${esc(r.nota)}</p></div>`}catch(x){$('#rF').innerHTML='<p>'+esc(x.message)+'</p>'}};
+async function facs(){try{const l=await api('/api/factures');$('#lF').innerHTML=l.length?`<table><tr><th>Número</th><th>Data</th><th>Client</th><th>Total</th><th></th></tr>${l.map(f=>`<tr><td>${esc(f.codi)}</td><td>${f.data}</td><td>${esc((JSON.parse(f.client)||[])[0]||'')}</td><td>${n2(f.total)} €</td><td><a href="/api/factures/${f.id}/pdf" target="_blank">PDF</a> · <a href="#" onclick="rect(${f.id});return false">Rectificar</a></td></tr>`).join('')}</table>`:'<p>Cap factura encara.</p>'}catch(x){$('#lF').textContent=x.message}}
+async function rect(id){const m=prompt('Motiu de la rectificació:');if(m===null)return;await api('/api/factures/'+id+'/rectifica',{method:'POST',body:{motiu:m}});facs()}
+async function arxs(){const l=await api('/api/adjunts');$('#lA').innerHTML=l.length?`<table>${l.map(a=>`<tr><td><a href="/api/adjunts/${a.id}">${esc(a.nom)}</a></td><td>${Math.round(a.mida/1024)} KB</td><td>${a.creat}</td></tr>`).join('')}</table>`:'<p>Cap arxiu.</p>'}
+$('#bA').onclick=async()=>{const fd=new FormData();[...$('#fA').files].forEach(f=>fd.append('fitxers',f));if(!$('#fA').files.length)return;const r=await fetch('/api/adjunts',{method:'POST',body:fd});if(!r.ok)alert((await r.json()).detail);$('#fA').value='';arxs()};
+</script></body></html>

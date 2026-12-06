@@ -1,0 +1,301 @@
+"""Funcions afegides: arxius adjunts, preguntes de normativa, estudis de fotovoltaica i factures.
+Tot es guarda a dades/ de l'empresa (mai al repositori)."""
+import os, re, json, hashlib, asyncio, datetime, urllib.request, urllib.parse
+from fastapi import HTTPException, Depends, Request, UploadFile, File
+from fastapi.responses import FileResponse
+from . import db
+from .config import DADES
+
+EXT_OK = {'pdf', 'xls', 'xlsx', 'csv', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'txt', 'bc3', 'dwg', 'dxf', 'zip'}
+MAX_ADJUNT = 25 * 1024 * 1024
+
+ESQUEMA = """
+CREATE TABLE IF NOT EXISTS adjunts(id INTEGER PRIMARY KEY, empresa_id INTEGER, pressupost_id INTEGER, nom TEXT, mida INTEGER, ruta TEXT,
+  autor_id INTEGER, creat TEXT DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS factures(id INTEGER PRIMARY KEY, empresa_id INTEGER, serie TEXT, any INTEGER, numero INTEGER, codi TEXT, pressupost_id INTEGER,
+  rectifica_id INTEGER, data TEXT, client TEXT, linies TEXT, base REAL, iva_pct REAL, iva REAL, total REAL, estat TEXT DEFAULT 'emesa',
+  hash TEXT, hash_ant TEXT, motiu TEXT, creat TEXT DEFAULT (datetime('now')));
+"""
+
+# ---------------------------------------------------------------- adjunts
+def _nom_segur(nom):
+    nom = os.path.basename(str(nom or 'arxiu')).replace('\x00', '')
+    nom = re.sub(r'[^\w.\- ()]', '_', nom)[:120] or 'arxiu'
+    return nom
+
+def desa_adjunt(eid, uid, pid, nom, dades):
+    nom = _nom_segur(nom); ext = nom.rsplit('.', 1)[-1].lower() if '.' in nom else ''
+    if ext not in EXT_OK: raise HTTPException(400, f"Tipus d'arxiu no permès (.{ext}). Permesos: {', '.join(sorted(EXT_OK))}")
+    if len(dades) > MAX_ADJUNT: raise HTTPException(413, 'Arxiu massa gran (màxim 25 MB)')
+    carp = os.path.join(DADES, 'adjunts', str(eid)); os.makedirs(carp, exist_ok=True)
+    h = hashlib.sha1(dades).hexdigest()[:10]
+    ruta = os.path.join(carp, f"{h}_{nom}")
+    with open(ruta, 'wb') as f: f.write(dades)
+    cur = db.q("INSERT INTO adjunts(empresa_id, pressupost_id, nom, mida, ruta, autor_id) VALUES (?,?,?,?,?,?)", (eid, pid, nom, len(dades), ruta, uid))
+    return db.q("SELECT id, pressupost_id, nom, mida, creat FROM adjunts WHERE ruta=? AND empresa_id=? ORDER BY id DESC", (ruta, eid), un=True)
+
+# ---------------------------------------------------------------- normativa
+SIST_NORMA = """Ets un enginyer instal·lador expert i respons preguntes de normativa (REBT, RITE, fotovoltaica i autoconsum).
+Regles: respon NOMÉS amb el que diuen els FRAGMENTS OFICIALS que et passen i les DADES FIXES. Cita sempre la referència entre claudàtors (p. ex. [REBT, ITC-BT-25, 2.1]).
+Si els fragments no ho diuen, digues clarament «no ho puc confirmar amb la normativa que tinc» i explica què caldria mirar. No t'inventis articles, números ni valors.
+Respon en l'idioma de l'usuari, curt, clar i amb exemples pràctics d'instal·lador."""
+
+def pregunta_normativa(pregunta, idioma='ca', historial=None):
+    from .agents import llm
+    from .normativa import kb, fets as F
+    fixes = []
+    try: fixes = F.fets(pregunta)
+    except Exception: pass
+    trossos = kb.cerca(pregunta, n=5) if kb.disponible() else []
+    fonts = [t['ref'] for t in trossos]
+    ctx = ''
+    if fixes: ctx += 'DADES FIXES DE LA NORMA (manen sobre tot):\n- ' + '\n- '.join(fixes) + '\n\n'
+    ctx += 'FRAGMENTS OFICIALS:\n' + ('\n\n'.join(f"[{t['ref']}]\n{t['text'][:1100]}" for t in trossos) if trossos else '(cap fragment indexat: digues que no ho pots confirmar)')
+    msgs = list(historial or [])[-6:] + [{'role': 'user', 'content': f"{ctx}\n\nIDIOMA: {idioma}\nPREGUNTA: {pregunta}"}]
+    try: txt = (llm.xat(msgs, sistema=SIST_NORMA, temperatura=0.2) or '').strip()
+    except Exception as e: txt = ''
+    if not txt:
+        txt = ("No tinc el model d'IA disponible ara. Això és el que diu la normativa indexada:\n\n" +
+               '\n\n'.join(f"[{t['ref']}] {t['text'][:500]}" for t in trossos)) if trossos else "No ho puc confirmar amb la normativa que tinc."
+    return {'resposta': txt, 'fonts': fonts}
+
+# ---------------------------------------------------------------- fotovoltaica
+POBLACIONS = {  # lat, lon de capitals i zones habituals (si no hi ha coordenades)
+    'barcelona': (41.39, 2.17), 'girona': (41.98, 2.82), 'lleida': (41.62, 0.62), 'tarragona': (41.12, 1.24), 'mataro': (41.54, 2.44),
+    'granollers': (41.61, 2.29), 'arenys de mar': (41.58, 2.55), 'sabadell': (41.54, 2.11), 'terrassa': (41.56, 2.01), 'reus': (41.15, 1.11),
+    'manresa': (41.73, 1.83), 'vic': (41.93, 2.25), 'figueres': (42.27, 2.96), 'madrid': (40.42, -3.70), 'valencia': (39.47, -0.38),
+    'sevilla': (37.39, -5.98), 'zaragoza': (41.65, -0.89), 'bilbao': (43.26, -2.93), 'malaga': (36.72, -4.42), 'lisboa': (38.72, -9.14),
+}
+
+def _geo(poblacio, lat, lon):
+    if lat is not None and lon is not None: return float(lat), float(lon), 'coordenades'
+    k = re.sub(r'[^a-z ]', '', str(poblacio or '').lower().replace('à', 'a').replace('é', 'e').replace('è', 'e').replace('í', 'i').replace('ó', 'o').replace('ò', 'o').replace('ú', 'u').replace('ç', 'c').replace('·', '')).strip()
+    if k in POBLACIONS: return (*POBLACIONS[k], k)
+    return 41.5, 2.2, 'Catalunya (per defecte)'
+
+def _pvgis(lat, lon, inclinacio, azimut):
+    """kWh/any per cada kWp (PVGIS de la UE, API pública). None si no hi ha connexió."""
+    q = urllib.parse.urlencode({'lat': lat, 'lon': lon, 'peakpower': 1, 'loss': 14, 'angle': inclinacio, 'aspect': azimut, 'outputformat': 'json'})
+    try:
+        with urllib.request.urlopen(f"https://re.jrc.ec.europa.eu/api/v5_2/PVcalc?{q}", timeout=12) as r:
+            j = json.loads(r.read().decode())
+        tot = j['outputs']['totals']['fixed']
+        return float(tot['E_y']), [round(float(m['E_m']), 1) for m in j['outputs']['monthly']['fixed']]
+    except Exception:
+        return None
+
+def _rendiment_estimat(lat, inclinacio, azimut):
+    base = 1500 - (lat - 37) * 28   # kWh/kWp/any aproximat per a l'Espanya peninsular
+    f_incl = 1 - ((inclinacio - (lat - 10)) / 60) ** 2 * 0.25
+    f_az = 1 - (abs(azimut) / 90) ** 2 * 0.15
+    return max(700, base * f_incl * f_az)
+
+CAT_PECES = {'panell': ('panel solar fotovoltaico 450', 'ud'), 'inversor': ('inversor solar red', 'ud'), 'estructura': ('estructura solar fijacion panel', 'ud'),
+             'cable_solar': ('cable solar 6', 'm'), 'proteccio_cc': ('interruptor seccionador cc solar', 'ud'), 'sobretensions_cc': ('sobretensiones cc fotovoltaica', 'ud'),
+             'proteccio_ca': ('magnetotermico 2P 25A', 'ud'), 'bateria': ('bateria litio solar', 'ud')}
+
+def estudi_fotovoltaic(empresa, d):
+    from .agents import flux
+    consum = float(d.get('consum_anual_kwh') or 0)
+    preu_kwh = float(d.get('preu_kwh') or 0.16); preu_exc = float(d.get('preu_excedents') or 0.07)
+    if not consum and d.get('factura_mensual_eur'): consum = float(d['factura_mensual_eur']) / preu_kwh * 12
+    if consum <= 0: raise HTTPException(400, 'Cal el consum anual (kWh) o la factura mensual (€)')
+    lat, lon, lloc = _geo(d.get('poblacio'), d.get('lat'), d.get('lon'))
+    incl = float(d.get('inclinacio') if d.get('inclinacio') not in (None, '') else 30); az = float(d.get('azimut') or 0)   # 0 = sud, -90 est, 90 oest
+    pv = _pvgis(lat, lon, incl, az)
+    font = 'PVGIS (Comissió Europea)' if pv else 'estimació pròpia (no he pogut connectar amb PVGIS)'
+    rend = pv[0] if pv else _rendiment_estimat(lat, incl, az)
+    mensual = pv[1] if pv else None
+    wp = float(d.get('pot_panell_wp') or 450)
+    cobertura = float(d.get('cobertura') or 0.9)
+    kwp_ideal = consum * cobertura / rend
+    if d.get('kwp'): kwp_ideal = float(d['kwp'])
+    if d.get('superficie_m2'): kwp_ideal = min(kwp_ideal, float(d['superficie_m2']) / 2.2 * wp / 1000)   # ~2,2 m² per panell
+    n = max(1, round(kwp_ideal * 1000 / wp)); kwp = round(n * wp / 1000, 2)
+    prod = kwp * rend
+    bateria = float(d.get('bateria_kwh') or 0)
+    auto = float(d.get('autoconsum_pct') or (0.7 if bateria else 0.4))
+    auto = min(max(auto, 0.1), 0.95)
+    estalvi = prod * auto * preu_kwh + prod * (1 - auto) * preu_exc
+    inv_kw = round(max(kwp * 0.85, 1) * 2) / 2   # inversor un 15 % per sota dels kWp (habitual)
+    tri = bool(d.get('trifasic') or kwp > 5)
+    peces, cost, sense_preu = [], 0.0, []
+    quant = {'panell': n, 'inversor': 1, 'estructura': n, 'cable_solar': max(20, n * 6), 'proteccio_cc': 1, 'sobretensions_cc': 1, 'proteccio_ca': 1, 'bateria': 1 if bateria else 0}
+    try: cerc = flux.cercador(empresa)
+    except Exception: cerc = None   # sense catàleg indexat: tot queda «sense preu»
+    for k, (cons, u) in CAT_PECES.items():
+        q = quant[k]
+        if not q: continue
+        r = [x for x in cerc.cerca(cons, n=3) if x.get('pvp')] if cerc else []
+        if r:
+            x = r[0]; imp = round(x['pvp'] * q, 2); cost += imp
+            peces.append({'peça': k, 'article': x['descripcio'], 'quantitat': q, 'pvp': x['pvp'], 'import': imp, 'font': x.get('font')})
+        else:
+            sense_preu.append(k); peces.append({'peça': k, 'article': None, 'quantitat': q, 'pvp': None, 'import': None})
+    ma_obra = float(d.get('hores_ma_obra') or (8 * max(1, kwp / 3)))
+    cost_total = round(cost, 2)
+    retorn = round(cost_total / estalvi, 1) if cost_total and estalvi > 0 else None
+    return {
+        'dades': {'lloc': lloc, 'lat': lat, 'lon': lon, 'inclinacio': incl, 'azimut': az, 'consum_anual_kwh': round(consum), 'font_produccio': font},
+        'dimensionat': {'panells': n, 'pot_panell_wp': wp, 'kwp': kwp, 'inversor_kw': inv_kw, 'fases': 'trifàsic' if tri else 'monofàsic',
+                        'rendiment_kwh_per_kwp': round(rend), 'produccio_anual_kwh': round(prod), 'producció_mensual_kwh': mensual,
+                        'cobertura_consum_pct': round(prod / consum * 100), 'autoconsum_pct': round(auto * 100), 'superficie_aprox_m2': round(n * 2.2, 1)},
+        'economia': {'estalvi_anual_eur': round(estalvi), 'preu_kwh': preu_kwh, 'preu_excedents': preu_exc, 'cost_material_catàleg_eur': cost_total or None,
+                     'retorn_anys_nomes_material': retorn, 'hores_ma_obra_estimades': round(ma_obra, 1),
+                     'avís': ('Falten preus al catàleg per a: ' + ', '.join(sense_preu) + '. El retorn és només orientatiu.') if sense_preu else 'Preus del teu catàleg; sense mà d\'obra ni IVA.'},
+        'peces': peces,
+        'proteccions': [
+            "CC: seccionador/interruptor de contínua per cadena o entrada d'inversor, fusibles de cadena si hi ha més de 2 cadenes en paral·lel, protecció contra sobretensions tipus 2 a CC, cable solar de doble aïllament (H1Z2Z2-K).",
+            "CA: magnetotèrmic dedicat a la sortida de l'inversor, diferencial 30 mA (tipus A, o B si l'inversor no té separació galvànica ni detecció de CC), protecció contra sobretensions i connexió a la xarxa interior amb proteccions d'interconnexió de l'inversor.",
+            "Posada a terra de les estructures i de les masses (ITC-BT-18 / ITC-BT-40), cartell de generador a la caixa general i al quadre.",
+        ],
+        'legalitzacio': [
+            "Instal·lacions de generació fins a 10 kW: memòria tècnica de disseny (MTD); a partir de 10 kW cal projecte signat (ITC-BT-04). Certificat d'instal·lació elèctrica per un instal·lador autoritzat.",
+            "Autoconsum: tramitar el contracte d'accés/connexió amb la distribuïdora i, si hi ha excedents, el contracte de compensació (RD 244/2019; RD 1183/2020 d'accés i connexió).",
+            "Compensació simplificada d'excedents: fins a 100 kW, sense servei auxiliar de generació prop de la xarxa i amb una sola comercialitzadora (RD 244/2019).",
+            "Comprova sempre l'ajuda i la bonificació de la teva zona (IBI, ICIO, ajuts autonòmics) i que la comunitat de veïns ho autoritzi si cal.",
+        ],
+        'referencies': ['RD 244/2019 (autoconsum)', 'RD 1183/2020 (accés i connexió)', 'REBT ITC-BT-40 (generadors)', 'REBT ITC-BT-04 (documentació)', 'CTE DB-HE5 (contribució fotovoltaica mínima)'],
+        'nota': "Estudi orientatiu. Abans de signar res, verifica les referències amb la normativa vigent (pregunta-ho a «Aprèn normativa»).",
+    }
+
+# ---------------------------------------------------------------- factures
+def _r2(x): return round(float(x or 0) + 1e-9, 2)
+
+def _hash_registre(f, ant):
+    base = '|'.join(str(f[k]) for k in ('codi', 'data', 'base', 'iva', 'total')) + '|' + (ant or '')
+    return hashlib.sha256(base.encode()).hexdigest()
+
+def crea_factura(eid, pid=None, rectifica=None, motiu='', client=None, linies=None, iva_pct=None):
+    from .pressupost import model as M
+    iniciat = rectifica or pid
+    if rectifica:
+        o = db.q("SELECT * FROM factures WHERE id=? AND empresa_id=?", (rectifica, eid), un=True)
+        if not o: raise HTTPException(404, 'Factura no trobada')
+        client = json.loads(o['client']); linies = [{**l, 'import': -l['import']} for l in json.loads(o['linies'])]
+        iva_pct = o['iva_pct']; pid = o['pressupost_id']; serie = 'R'
+    else:
+        serie = 'F'
+        if pid:
+            p = db.q("SELECT dades FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
+            if not p: raise HTTPException(404, 'Pressupost no trobat')
+            d = json.loads(p['dades']); t = M.totals(d)
+            client = d.get('client') or ['']; iva_pct = t['iva_pct']
+            C = M.versio_client(d)
+            linies = [{'concepte': c['nom'], 'import': _r2(x['total'])} for c, x in zip(C['capitols'], t['capitols'])]
+            if t.get('ma_obra'): linies.append({'concepte': 'Mà d\'obra', 'import': _r2(t['ma_obra'])})
+            if t.get('comissio'): linies = [{**l, 'import': l['import']} for l in linies]
+        elif not linies:
+            raise HTTPException(400, 'Cal un pressupost o línies')
+    base = _r2(sum(l['import'] for l in linies)); iva_pct = float(iva_pct if iva_pct is not None else 21)
+    iva = _r2(base * iva_pct / 100); total = _r2(base + iva)
+    avui = datetime.date.today(); any_ = avui.year
+    ult = db.q("SELECT MAX(numero) n FROM factures WHERE empresa_id=? AND serie=? AND any=?", (eid, serie, any_), un=True)
+    num = (ult['n'] or 0) + 1; codi = f"{serie}-{str(any_)[2:]}-{num:03d}"
+    ant = db.q("SELECT hash FROM factures WHERE empresa_id=? ORDER BY id DESC LIMIT 1", (eid,), un=True)
+    f = {'codi': codi, 'data': avui.isoformat(), 'base': base, 'iva': iva, 'total': total}
+    h = _hash_registre(f, ant['hash'] if ant else '')
+    db.q("INSERT INTO factures(empresa_id, serie, any, numero, codi, pressupost_id, rectifica_id, data, client, linies, base, iva_pct, iva, total, hash, hash_ant, motiu) "
+         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (eid, serie, any_, num, codi, pid, rectifica, f['data'], json.dumps(client, ensure_ascii=False), json.dumps(linies, ensure_ascii=False), base, iva_pct, iva, total,
+          h, ant['hash'] if ant else '', motiu))
+    return db.q("SELECT * FROM factures WHERE empresa_id=? AND codi=?", (eid, codi), un=True)
+
+def pdf_factura(fac, emp, sortida):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, Image
+    from reportlab.lib.styles import ParagraphStyle
+    from xml.sax.saxutils import escape as X
+    s = lambda **k: ParagraphStyle('x', **{'fontName': 'Helvetica', 'fontSize': 9, 'leading': 12, **k})
+    doc = SimpleDocTemplate(sortida, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm, title=f"Factura {fac['codi']}")
+    cli = json.loads(fac['client']); lin = json.loads(fac['linies']); rect = fac['serie'] == 'R'
+    capl = [Paragraph(f"<b>{X(emp.get('nom', ''))}</b><br/>{X(emp.get('adreca', ''))}<br/>NIF {X(emp.get('nif', ''))}<br/>{X(emp.get('telefon', ''))} {X(emp.get('email', ''))}", s())]
+    if emp.get('logo') and os.path.exists(emp['logo']): capl.insert(0, Image(emp['logo'], width=42 * mm, height=21 * mm, kind='proportional'))
+    capd = Paragraph(f"<font size=15><b>{'FACTURA RECTIFICATIVA' if rect else 'FACTURA'} {X(fac['codi'])}</b></font><br/>{fac['data']}<br/><br/>"
+                     f"<b>{X(cli[0] if cli else '')}</b><br/>{'<br/>'.join(X(x) for x in cli[1:] if x)}", s(alignment=2))
+    t = Table([[capl, capd]], colWidths=[90 * mm, 84 * mm]); t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+    el = [t, Spacer(1, 8 * mm)]
+    if rect: el += [Paragraph(f"Rectifica la factura anterior. Motiu: {X(fac['motiu'] or '')}", s()), Spacer(1, 3 * mm)]
+    f2 = lambda x: f"{x:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    dades = [['Concepte', 'Import']] + [[Paragraph(X(l['concepte']), s()), f2(l['import']) + ' €'] for l in lin]
+    tl = Table(dades, colWidths=[134 * mm, 40 * mm], repeatRows=1)
+    tl.setStyle(TableStyle([('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'), ('LINEBELOW', (0, 0), (-1, 0), .8, colors.black), ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+                            ('LINEBELOW', (0, 1), (-1, -1), .25, colors.lightgrey), ('FONTSIZE', (0, 0), (-1, -1), 9), ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+    tt = Table([['Base imposable', f2(fac['base']) + ' €'], [f"IVA {fac['iva_pct']:g} %", f2(fac['iva']) + ' €'], ['TOTAL', f2(fac['total']) + ' €']], colWidths=[134 * mm, 40 * mm])
+    tt.setStyle(TableStyle([('ALIGN', (1, 0), (1, -1), 'RIGHT'), ('FONTNAME', (0, 2), (-1, 2), 'Helvetica-Bold'), ('LINEABOVE', (0, 2), (-1, 2), .8, colors.black), ('FONTSIZE', (0, 0), (-1, -1), 10)]))
+    pagament = emp.get('pagament') or emp.get('condicions_pagament') or ''
+    el += [tl, Spacer(1, 4 * mm), tt, Spacer(1, 8 * mm)]
+    if pagament: el += [Paragraph(f"<b>Pagament:</b> {X(str(pagament))}", s())]
+    el += [Spacer(1, 10 * mm), Paragraph(f"Registre de facturació (preparat per a Verifactu) · empremta SHA-256: {fac['hash'][:32]}…", s(fontSize=6.5, textColor=colors.grey))]
+    doc.build(el); return sortida
+
+# ---------------------------------------------------------------- rutes
+def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
+    with db.con() as c: c.executescript(ESQUEMA)
+
+    # adjunts
+    @app.post('/api/adjunts')
+    async def adjunta(fitxers: list[UploadFile] = File(...), pressupost_id: int = 0, u=Depends(cal_oficial)):
+        if pressupost_id and not db.q("SELECT id FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, u['id']), un=True): raise HTTPException(404, 'Pressupost no trobat')
+        out = []
+        for f in fitxers[:10]: out.append(desa_adjunt(u['id'], u['uid'], pressupost_id or None, f.filename, await f.read()))
+        return {'adjunts': out}
+
+    @app.get('/api/adjunts')
+    def llista_adjunts(pressupost_id: int = 0, u=Depends(cal_oficial)):
+        sql = "SELECT id, pressupost_id, nom, mida, creat FROM adjunts WHERE empresa_id=?" + (" AND pressupost_id=?" if pressupost_id else "") + " ORDER BY id DESC LIMIT 300"
+        return db.q(sql, (u['id'],) + ((pressupost_id,) if pressupost_id else ()))
+
+    @app.get('/api/adjunts/{aid}')
+    def baixa_adjunt(aid: int, u=Depends(cal_oficial)):
+        a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)
+        if not a or not os.path.exists(a['ruta']): raise HTTPException(404, 'No trobat')
+        return FileResponse(a['ruta'], filename=a['nom'])
+
+    @app.delete('/api/adjunts/{aid}')
+    def esborra_adjunt(aid: int, confirma: str = '', u=Depends(cal_propietari)):
+        if confirma != 'si': raise HTTPException(400, 'Cal confirmar')
+        a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)
+        if not a: raise HTTPException(404, 'No trobat')
+        try: os.remove(a['ruta'])
+        except OSError: pass
+        db.q("DELETE FROM adjunts WHERE id=?", (aid,)); return {'ok': True}
+
+    # normativa
+    @app.post('/api/normativa/pregunta')
+    async def api_norma(req: Request, u=Depends(cal_oficial)):
+        d = await req.json(); p = str(d.get('pregunta') or '').strip()
+        if not p: raise HTTPException(400, 'Escriu una pregunta')
+        from . import billing, us
+        billing.comprova_activa(u['id']); us.comprova(u['id'], config_usuari(u['id']))
+        r = await asyncio.to_thread(pregunta_normativa, p[:1500], d.get('idioma') or 'ca', d.get('historial'))
+        us.suma(u['id'], 'normativa'); return r
+
+    # fotovoltaica
+    @app.post('/api/fotovoltaica/estudi')
+    async def api_fv(req: Request, u=Depends(cal_oficial)):
+        return await asyncio.to_thread(estudi_fotovoltaic, u['id'], await req.json())
+
+    # factures
+    @app.post('/api/pressupostos/{pid}/factura')
+    def api_factura(pid: int, u=Depends(cal_propietari)):
+        return crea_factura(u['id'], pid=pid)
+
+    @app.get('/api/factures')
+    def api_factures(u=Depends(cal_propietari)):
+        return db.q("SELECT id, codi, data, client, base, iva, total, estat, rectifica_id, pressupost_id FROM factures WHERE empresa_id=? ORDER BY id DESC LIMIT 300", (u['id'],))
+
+    @app.post('/api/factures/{fid}/rectifica')
+    async def api_rectifica(fid: int, req: Request, u=Depends(cal_propietari)):
+        d = await req.json(); return crea_factura(u['id'], rectifica=fid, motiu=str(d.get('motiu') or '')[:300])
+
+    @app.get('/api/factures/{fid}/pdf')
+    def api_factura_pdf(fid: int, u=Depends(cal_propietari)):
+        f = db.q("SELECT * FROM factures WHERE id=? AND empresa_id=?", (fid, u['id']), un=True)
+        if not f: raise HTTPException(404, 'No trobada')
+        carp = os.path.join(DADES, 'factures', str(u['id'])); os.makedirs(carp, exist_ok=True)
+        out = os.path.join(carp, f"{f['codi']}.pdf")
+        pdf_factura(f, config_usuari(u['id']), out)
+        return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")

@@ -1,7 +1,7 @@
 const AG = ['interpret', 'cercador', 'calculista', 'redactor', 'revisor', 'maquetador'];
 let P = null, vista = 'client', ocupat = false, previes = new Set(), JO = {};
 llums.innerHTML = AG.map(a => `<span id="ll-${a}" title="${a}"></span>`).join('');
-mic.innerHTML = ic('mic'); env.innerHTML = ic('up'); foto.innerHTML = ic('camera');
+clip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>'; mic.innerHTML = ic('mic'); env.innerHTML = ic('up'); foto.innerHTML = ic('camera');
 posaIcones(); tradueix();
 let EMP = {}; api('/api/configuracio').then(c => EMP = c.empresa || {}).catch(() => {});
 api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut();
@@ -131,6 +131,11 @@ async function nouPressupost(titol) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
 
+facBtn.onclick = async () => {
+  if (!P || !confirm("Crear una factura d'aquest pressupost?")) return;
+  try { const f = await api(`/api/pressupostos/${P.id}/factura`, {method: 'POST'}); toast('Factura ' + f.codi + ' creada'); window.open(`/api/factures/${f.id}/pdf`, '_blank'); }
+  catch (e) { toast(e.message); }
+};
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
@@ -225,6 +230,14 @@ function pintaPrevi() {
   previ.querySelectorAll('button').forEach(b => b.onclick = () => { URL.revokeObjectURL(adjunts[+b.dataset.k].url); adjunts.splice(+b.dataset.k, 1); pintaPrevi(); ajusta(); });
   ajusta();
 }
+clip.onclick = () => { if (!ocupat) clipIn.click(); };
+clipIn.onchange = async () => {
+  if (!clipIn.files.length) return;
+  const fd = new FormData(); [...clipIn.files].forEach(f => fd.append('fitxers', f));
+  try { const r = await fetch(`/api/adjunts?pressupost_id=${P ? P.id : 0}`, {method: 'POST', body: fd}); const d = await r.json();
+        if (!r.ok) throw new Error(d.detail); toast('Arxius adjuntats: ' + d.adjunts.map(a => a.nom).join(', ')); } catch (e) { toast(e.message); }
+  clipIn.value = '';
+};
 foto.onclick = () => { if (!ocupat) fotoIn.click(); };
 fotoIn.multiple = true;
 fotoIn.onchange = () => { [...fotoIn.files].slice(0, 4 - adjunts.length).forEach(fx => adjunts.push({fitxer: fx, url: URL.createObjectURL(fx)})); fotoIn.value = ''; pintaPrevi(); txt.focus(); };

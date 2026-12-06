@@ -1,0 +1,27 @@
+"""Adjunts, factures (numeració, rectificativa, cadena d'empremtes), estudi fotovoltaic i aïllament entre empreses."""
+from tests.test_multiempresa import _app
+
+def test_adjunts_factures_fv(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'A'); crea('b@b.cat', 'B')
+    a, b = entra('a@a.cat'), entra('b@b.cat')
+    r = a.post('/api/adjunts', files=[('fitxers', ('plano.pdf', b'%PDF-1.4 x'))])
+    assert r.status_code == 200; aid = r.json()['adjunts'][0]['id']
+    assert a.post('/api/adjunts', files=[('fitxers', ('mal.exe', b'MZ'))]).status_code == 400
+    assert a.get(f'/api/adjunts/{aid}').content.startswith(b'%PDF')
+    assert b.get(f'/api/adjunts/{aid}').status_code == 404 and b.get('/api/adjunts').json() == []
+    p = a.post('/api/pressupostos', json={'titol': 'Obra'}).json()
+    row = db.q("SELECT dades FROM pressupostos WHERE id=?", (p['id'],), un=True)
+    import json; d = json.loads(row['dades']); d['capitols'] = [{'nom': 'Quadre', 'linies': [{'art': 'x', 'q': 2, 'p': 50.0}]}]
+    db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(d), p['id']))
+    f1 = a.post(f"/api/pressupostos/{p['id']}/factura").json(); f2 = a.post(f"/api/pressupostos/{p['id']}/factura").json()
+    assert f1['codi'].endswith('-001') and f2['codi'].endswith('-002') and f2['hash_ant'] == f1['hash'] and f1['base'] == 100.0
+    rc = a.post(f"/api/factures/{f1['id']}/rectifica", json={'motiu': 'error'}).json()
+    assert rc['codi'].startswith('R-') and rc['total'] == -f1['total']
+    assert a.get(f"/api/factures/{f1['id']}/pdf").content.startswith(b'%PDF')
+    assert b.get(f"/api/factures/{f1['id']}/pdf").status_code == 404 and b.get('/api/factures').json() == []
+    from server import extres
+    monkeypatch.setattr(extres, '_pvgis', lambda *x: None)
+    r = a.post('/api/fotovoltaica/estudi', json={'consum_anual_kwh': 4000, 'poblacio': 'Arenys de Mar'})
+    assert r.status_code == 200 and 2 <= r.json()['dimensionat']['kwp'] <= 4
+    assert a.post('/api/fotovoltaica/estudi', json={}).status_code == 400
