@@ -10,7 +10,7 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
  "resum": "2-4 frases curtes per a l'instal·lador, en l'idioma indicat",
  "m2": número o null (superfície total si hi és escrita o es pot deduir),
  "estances": [{"tipus": "dormitori|bany|lavabo|cuina|menjador|sala|passadis|rebedor|galeria|balco|terrassa|despensa|despatx|garatge|altre", "nom": "text tal com surt", "m2": número o null, "quantitat": número (quantes n'hi ha: si posa 'HABITACIONS' en plural, compta les portes o els tabics)}],
- "quadre": {"elements": [{"tipus": "IGA|ICP|diferencial|magnetotermic|fusible|sobretensions|altre", "marca": "text o null", "pols": número o null, "amperes": número o null, "sensibilitat_ma": número o null, "text": "el que hi llegeixes"}],
+ "quadre": {"elements": [{"tipus": "IGA|ICP|diferencial|magnetotermic|fusible|sobretensions|altre", "marca": "text o null", "pols": número o null, "amperes": número o null, "sensibilitat_ma": número o null, "quantitat": número (quants aparells iguals n'hi ha), "text": "el que hi llegeixes"}],
             "estat": "text curt sobre l'estat (antic, cables, caixa...)",
             "circuits": [{"nom": "C1", "us": "enllumenat", "amperes": número o null}]},
  "distancies": [{"estanca": "nom tal com surt", "tipus": "mateixos tipus que a estances", "metres": número}],   (números escrits al costat d'una estança amb m, mts o "unT": són metres de cable fins a l'estança, NO m²)
@@ -18,7 +18,8 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
  "feines": ["feines que s'hi demanen o s'hi veuen (p. ex. 'conducte 40x20 exterior', 'parquet 16 m2')"],
  "ordre": "una ordre curta en català per fer el pressupost, com la diria l'instal·lador"
 }
-Regles per als quadres: copia a "text" TOT el que hi ha escrit a cada aparell. Un diferencial porta "ID", "IΔn", "mA" o un botó de test "T":
+Regles per als quadres: compta els aparells UN PER UN, fila per fila, d'esquerra a dreta; no n'agrupis de diferents i posa a "quantitat" quants n'hi ha d'iguals.
+Copia a "text" TOT el que hi ha escrit a cada aparell. Un diferencial porta "ID", "IΔn", "mA" o un botó de test "T":
 la sensibilitat "IΔn 0,300 A" o "0,3 A" són 300 mA, i "0,030 A" o "0,03 A" són 30 mA (mira-ho bé, és el més important).
 L'IGA és l'automàtic general de l'entrada (sovint 2 o 4 pols, de més amperes, al costat de la protecció de sobretensions "POV", "NU6", "SOSTC", "V"); posa'l com a "IGA", no com a magnetotèrmic.
 Les proteccions de sobretensions van com a "sobretensions". Indica els "pols" de cada aparell (4 pols = trifàsic).
@@ -79,7 +80,10 @@ def _corregeix(e):
 
 def problemes_quadre(q):
     """Revisió fixa del quadre segons el REBT (ITC-BT-25 i ITC-BT-17)."""
-    el = [_corregeix(dict(e)) for e in ((q or {}).get('elements') or [])]
+    el = []
+    for e in ((q or {}).get('elements') or []):   # un element per aparell (el model pot agrupar-los amb "quantitat")
+        n = _int(e.get('quantitat')) or 1
+        el += [_corregeix(dict(e, quantitat=1)) for _ in range(max(1, min(n, 60)))]
     if q is not None: q['elements'] = el
     tipus = [str(e.get('tipus') or '').lower() for e in el]
     out = []

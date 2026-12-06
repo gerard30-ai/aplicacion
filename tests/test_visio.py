@@ -50,3 +50,10 @@ def test_quadre_bo_no_proposa_canviar(monkeypatch):
     _simula(monkeypatch, {'tipus': 'quadre', 'quadre': {'elements': el}})
     r = visio.analitza(b'x')
     assert r['ordre'] == '' and 'No cal canviar-lo' in r['problemes'][0] and 'trifàsic' in r['problemes'][1]
+
+def test_aparells_agrupats_amb_quantitat(monkeypatch):
+    _simula(monkeypatch, {'tipus': 'quadre', 'quadre': {'elements': [
+        {'tipus': 'IGA', 'text': 'NB1-63 C32', 'pols': 4}, {'tipus': 'sobretensions', 'text': 'NU6-III', 'quantitat': 2},
+        {'tipus': 'diferencial', 'text': 'NL1-63 40A 0,03A', 'quantitat': 5}, {'tipus': 'magnetotermic', 'text': 'C16', 'quantitat': 15}]}})
+    r = visio.analitza(b'x')
+    assert r['ordre'] == '' and len(r['dades']['quadre']['elements']) == 23
