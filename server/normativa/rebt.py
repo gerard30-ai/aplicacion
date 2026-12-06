@@ -53,13 +53,13 @@ EXTRES = [  # (patró, circuit)
     (r'il[·.]?luminaci[oó] addicional|m[eé]s de 30 punts|m[aá]s de 30 puntos', 'C6'),
     (r'endolls addicionals|tomas adicionales|m[eé]s de 160|m[aá]s de 160', 'C7'),
 ]
-PATRO = re.compile(r"(?i)\b(quadre|cuadro|electrificaci[oó])\b")
+PATRO = re.compile(r"(?i)\b(qu?adre|cuadro|electrifica\w*)\b")
 
 def detecta(ordre):
     """Torna {'tipus', 'extres', 'muntatge'} si l'ordre demana un quadre d'habitatge; si no, None."""
     o = ordre.lower()
     if not PATRO.search(o): return None
-    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrificaci|pis|vivenda|habitatge|casa|piso|vivienda|protecci", o): return None
+    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci", o): return None
     extres = [c for p, c in EXTRES if re.search(p, o)]
     elevada = bool(re.search(r'elevad|elevat', o)) or any(c in extres for c in ('C8', 'C9', 'C10', 'C11', 'C6', 'C7'))
     return {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres,

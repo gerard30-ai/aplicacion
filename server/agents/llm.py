@@ -57,7 +57,7 @@ def _azure(sistema, missatges, json_mode, temperatura, desplegament=None):
             raise ErrorLLM(f"No s'ha pogut parlar amb Azure OpenAI: {e}")
     raise ErrorLLM("Azure OpenAI no ha acceptat la petició")
 
-def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2):
+def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2, desplegament=None):
     """missatges = [{'role': 'user'|'assistant', 'content': str}] -> text de resposta"""
     p = proveidor or config.LLM_PROVEIDOR
     if p == 'anthropic':
@@ -68,7 +68,7 @@ def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2)
                   {'x-api-key': config.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01'})
         return ''.join(b.get('text', '') for b in r.get('content', []))
     if p == 'azure_openai':
-        return _azure(sistema, missatges, json_mode, temperatura)
+        return _azure(sistema, missatges, json_mode, temperatura, desplegament)
     msgs = ([{'role': 'system', 'content': sistema}] if sistema else []) + missatges
     cos = {'model': config.OLLAMA_MODEL, 'messages': msgs, 'stream': False, 'options': {'temperature': temperatura}}
     if json_mode: cos['format'] = json_mode if isinstance(json_mode, dict) else 'json'   # esquema JSON (Ollama >= 0.5)

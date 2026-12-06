@@ -4,6 +4,7 @@ El model d'IA (local o API) només s'usa per entendre l'ordre i triar entre cand
 import json, os, re, copy
 from .runner import Execucio
 from . import llm
+from .. import config as _cfg
 from ..rag.search import Cercador
 from ..rag.text import normalitza, termes_consulta
 from ..pressupost import model as M
@@ -158,7 +159,7 @@ def interpret(entrada, ex: Execucio):
         except Exception: hist = []
         txt = llm.xat(hist + [{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n" + (f"FALTA: {', '.join(sense)}\n" if sense else '')
                         + (f"\nÚLTIMA PREGUNTA DE L'ASSISTENT: {ultima}\n" if ultima else '') + f"\nORDRE: {ordre}"}],
-                      sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
+                      sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
@@ -246,6 +247,9 @@ def regles(ordre):
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
+        mc = re.match(r"(?i)^(?:fes|fer|fesme|haz)?\s*(?:el|un|l')?\s*(?:ppto|pressupost|presupuesto)\s+(?:del?|d'|per a|per al|per|para)\s+([A-Za-zÀ-ÿ' ]{3,40})$", t)
+        if mc and len(mc.group(1).split()) <= 4 and not re.search(r"(?i)\b(reforma|instal|bany|cuina|obra|canvi|quadre|cuadro|aire|llum|electric|caldera|pis|casa|local|de la|de l')", mc.group(1)):
+            acc.append({'op': 'client', 'nom': mc.group(1).strip().title()}); continue
         if re.match(r"(?i)(?:pressupost|presupuesto|ppto)\s+(?!.*\d)", t) and not MATERIAL_PARAULES.search(t):
             acc.append({'op': 'titol', 'titol': re.sub(r"(?i)^(?:pressupost|presupuesto|ppto)\s+(?:de |d')?", '', t).strip()}); continue
         if re.match(r"(treu|traieu|elimina|esborra|borra|quita|sobra)\b", t, re.I):

@@ -95,3 +95,10 @@ def test_preguntes_no_toquen_el_pressupost():
     for q in ["quina secció de cable cal per a un forn?", "Com es fa un quadre trifàsic", "per què poses dos diferencials?"]:
         assert PREGUNTA.search(q) and not ORDRE_VERB.search(q)
     assert ORDRE_VERB.search("pots afegir 2 endolls?")
+
+def test_faltes_i_client_natural():
+    from server.agents import flux
+    r = flux.regles("fes el ppto de un cuadre de electrificaio elevada amb circuit daire acondicionat")
+    assert r[0]['op'] == 'quadre' and 'C9' in r[0]['extres']
+    assert flux.regles("el ppto del carles prats") == [{'op': 'client', 'nom': 'Carles Prats'}]
+    assert flux.regles("pressupost de reforma de bany")[0]['op'] == 'titol'
