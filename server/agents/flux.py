@@ -139,12 +139,31 @@ def resposta_a_pregunta(ordre, ultima, estat):
         return [{'op': 'titol', 'titol': o}]
     return None
 
+def _alternativa_barata(estat, ex):
+    """Cerca de debò els equivalents més barats de l'última línia afegida (mateixos números: pols, amperes, mA; sense superimmunitzat)."""
+    caps = [c for c in estat.get('capitols', []) if c.get('linies')]
+    if not caps: return ''
+    l = caps[-1]['linies'][-1]; preu = l.get('p')
+    if not preu: return ''
+    q = re.sub(r'^[A-Z]{2,4}\s+', '', l['art'])   # sense el prefix de marca
+    try: cs = cercador(ex.usuari_id).cerca(q, n=60)
+    except Exception: return ''
+    ok = [c for c in cs if c.get('pvp') and c['pvp'] < preu * 0.95 and _mides_ok(q, c) and not re.search(r'(?i)superinm|spinm|\d+asi\b', c['descripcio']) and c['descripcio'] != l['art']]
+    if not ok: return f"He mirat les tarifes i no trobo cap equivalent més barat de «{l['art']}» ({preu:.2f} €)."
+    b = min(ok, key=lambda c: c['pvp'])
+    return f"Sí: «{b['descripcio']}» costa {b['pvp']:.2f} € i el que hi ha ({l['art']}) costa {preu:.2f} €. Si el vols, digue-m'ho i el canvio."
+
 def interpret(entrada, ex: Execucio):
     ordre, estat = entrada['ordre'], entrada['estat']
     nom = ordre_nom(ordre)
     if nom:
         ex.log('interpret', f"Nom del pressupost: {nom[0]}")
         return {**entrada, 'accions': nom, 'resposta': '', 'via': 'regles'}
+    if re.search(r"(?i)\b(m[eé]s barat|m[eé]s econ[oò]mic|m[aá]s barato|m[aá]s econ[oó]mico|cheaper|alternativa)\b", ordre) and ordre.strip().endswith('?'):
+        nota = _alternativa_barata(estat, ex)
+        if nota:
+            ex.log('interpret', 'Busco equivalents més barats a les tarifes')
+            return {**entrada, 'accions': [{'op': 'nota', 'text': nota}], 'resposta': '', 'via': 'regles'}
     ultima = ultima_resposta(entrada.get('pressupost_id'))
     resp = resposta_a_pregunta(ordre, ultima, estat)
     if resp:
