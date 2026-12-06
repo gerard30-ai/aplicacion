@@ -5,6 +5,7 @@ itsdangerous
 pandas
 openpyxl
 pypdf
+pdfplumber
 reportlab
 pillow
 # Veu local (recomanat):

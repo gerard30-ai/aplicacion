@@ -34,3 +34,12 @@ def test_manguera_i_conductes():
     assert tradueix_cerca('manguera de reg') == 'manguera de reg'
     assert not _encaixa('conducte 40x20', {'descripcio': 'DAIKIN CONDUCTO UNIDAD INTERIOR INVERTER 5KW', 'categoria': 'aire'})
     assert _encaixa('split daikin inverter', {'descripcio': 'DAIKIN SPLIT INVERTER 3,5KW', 'categoria': 'aire'})
+
+def test_linies_de_tarifa_pdf():
+    from server.rag.importa_pdf import LINIA, num
+    m = LINIA.match('45072 SBR CONMUTADOR LUMINOSOS - 2 MÓD BLANCO 10 7.67')
+    assert m['ref'] == '45072 SBR' and m['desc'] == 'CONMUTADOR LUMINOSOS - 2 MÓD BLANCO' and num(m['preu']) == 7.67
+    m = LINIA.match('60012 1AB CUADRO DE DISTRIB DE EMPOTRAR 12 MÓD (1X12) 1 39.33')
+    assert m['ref'] == '60012 1AB' and num(m['preu']) == 39.33
+    m = LINIA.match('MBN116E Interruptor automático 1P+N 16A 6kA curva C 1.234,50')
+    assert m['ref'] == 'MBN116E' and num(m['preu']) == 1234.5
