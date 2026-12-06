@@ -371,6 +371,14 @@ async def api_equip_canvia(uid: int, req: Request, u=Depends(cal_propietari)):
         pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
     return {'ok': True}
 
+@app.delete('/api/equip/{uid}')
+def api_equip_esborra(uid: int, confirma: str = '', u=Depends(cal_propietari)):
+    """Esborra un membre de l'equip (cal ?confirma=si). Els seus parts es conserven (queden a l'empresa)."""
+    m = db.q("SELECT id FROM usuaris WHERE id=? AND empresa_id=?", (uid, u['id']), un=True)
+    if not m or uid == u['id']: raise HTTPException(404)
+    if confirma != 'si': raise HTTPException(400, 'Cal confirmar l\'esborrat (confirma=si)')
+    db.q("DELETE FROM usuaris WHERE id=?", (uid,)); return {'ok': True}
+
 # ---------- API: tarifes pròpies de l'empresa (privades; es sumen a la base comuna de lectura) ----------
 def _dir_fonts(eid):
     return os.path.join(config.DADES, 'usuaris', str(eid), 'fonts')

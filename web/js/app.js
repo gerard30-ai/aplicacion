@@ -245,12 +245,13 @@ async function enviaAmbFotos(ordre) {
       if ((d.problemes || []).length) text += '\n\n' + t('foto_problemes') + ':\n' + d.problemes.map(x => '• ' + x).join('\n');
       if (d.ordre) proposta += (proposta ? ' ' : '') + d.ordre;
     }
-    if (proposta && !ordre) text += '\n\n' + t('foto_proposta');
+    if (proposta) text += '\n\n' + t('foto_proposta');
     await respon(text.trim()); estatBolaSet('', t('llest'));
   } catch (x) { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
   ocupat = false; env.disabled = !txt.value.trim();
-  if (ordre) envia(ordre, true);                                   // el que ha escrit s'executa després de llegir la foto
-  else if (proposta) { txt.value = proposta; ajusta(); txt.focus(); } // només foto: et deixo la proposta a la caixa perquè la repassis
+  // CONFIRMACIÓ: mai s'aplica res sol després de llegir una foto; el que has escrit + el que he entès queden a la caixa perquè ho repassis i premis Enviar
+  const unio = [ordre, proposta].filter(Boolean).join('. ');
+  if (unio) { txt.value = unio; ajusta(); txt.focus(); }
 }
 
 // ---------- micròfon ----------

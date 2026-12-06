@@ -83,6 +83,10 @@ def test_equip_i_rols(tmp_path, monkeypatch):
     # un membre desactivat ja no entra
     a.post(f"/api/equip/{h['id']}", json={'actiu': False})
     assert hugo.get('/api/jo').status_code == 401
+    assert b.delete(f"/api/equip/{n['id']}?confirma=si").status_code == 404
+    assert a.delete(f"/api/equip/{n['id']}").status_code == 400
+    assert a.delete(f"/api/equip/{n['id']}?confirma=si").json() == {'ok': True}
+    assert len(a.get('/api/equip').json()) == 2
     # un propietari no pot tocar membres d'una altra empresa
     assert b.post(f"/api/equip/{n['id']}", json={'actiu': False}).status_code == 404
 

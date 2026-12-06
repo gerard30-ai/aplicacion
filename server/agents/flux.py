@@ -105,7 +105,7 @@ PREG_TITOL = re.compile(r"de qu[eè] va|de qu[eé] (va|trata)|quina feina|qu[eé
 MATERIAL_PARAULES = re.compile(r"\d|\b(cable|tub|tubo|endoll|enchufe|interruptor|quadre|cuadro|caixa|caja|llum|luz|led|split|aire|caldera|termo|diferencial|magneto|base|punt|punto|metres?|m2|canal|safata|mecanisme)", re.I)
 
 # «posa-li de nom X», «canvia el títol a X», «el client és Y»: s'aplica a l'instant, sense model
-NOM_ORDRE = re.compile(r"^\s*(?:posa(?:-li|-la|-lo|'l)? (?:de |com a |el )?(?:nom|t[ií]tol)|canvia(?:-li)? (?:el )?(?:nom|t[ií]tol)(?: (?:a|per))?|"
+NOM_ORDRE = re.compile(r"^\s*(?:t[ií]tol\s*:|l'obra [eé]s (?:la |el |l')?|posa(?:-li|-la|-lo|'l)? (?:de |com a |el )?(?:nom|t[ií]tol)|canvia(?:-li)? (?:el )?(?:nom|t[ií]tol)(?: (?:a|per))?|"
                        r"anomena(?:'l|-la|-lo)?|el (?:nom|t[ií]tol) (?:[eé]s|ser[aà])|ponle (?:de )?(?:nombre|t[ií]tulo)|cambia (?:el )?(?:nombre|t[ií]tulo)(?: (?:a|por))?|"
                        r"ll[aá]malo|rename(?: it)?(?: to)?|call it)\s*:?\s*[«\"']?(.+?)[»\"']?\s*\.?$", re.I)
 NOM_CLIENT = re.compile(r"^\s*(?:el client [eé]s|la clienta [eé]s|el cliente es|la cliente es|the client is|client)\s*:?\s*(.+?)\.?$", re.I)
@@ -207,27 +207,41 @@ def _n(x): return float(x.replace(',', '.'))
 def regles(ordre):
     """Interpretació sense model: cobreix les ordres més habituals."""
     acc = []
+    if ordre.strip().endswith('?') or (PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre)): return []   # una pregunta no toca el pressupost
     o = ordre.strip().rstrip('.')
     o = re.sub(r"\b(\w+)-(li|hi|ho|los|les|la|lo|ne|me|te|nos|vos)\b", r"\1", o)   # treu-li -> treu, posa-hi -> posa
+    o = re.sub(r"(?i)^\s*(?:necessit(?:o|em|a)|em fan falta|ens fan falta|em cal|ens cal|vull|volem|hi ha d'haver|posa'm|posa'ns|fica'm|ponme|necesito)\s+", 'afegeix ', o)
+    if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
     m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a casa(?: de| d'| del)?)\s+(?:la |el |en |na )?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
     if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
     mo = {}
     for k, pat in (('oficial', r'oficial'), ('ajudant', r'ajudant|ayudante|aprenent'), ('parella', r'parella|pareja')):
-        mm = re.search(NUM + r"\s*(?:h(?:ores|oras)?\s*)?(?:d'|de |del )?(?:" + pat + ')', o, re.I)
+        mm = re.search(NUM + r"\s*(?:h(?:ores?|oras?)?\s*)?(?:d'|de |del )?(?:" + pat + ')', o, re.I)
         if mm: mo[k] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
-    if mo: acc.append({'op': 'ma_obra', **mo})
+    if mo:
+        acc.append({'op': 'ma_obra', **mo}); o = re.sub(r"(?i)\b(?:la |el )?m[aà] d'obra\s*(?::|s[oó]n|[eé]s)?|\b(?:tancats?|tancat)\b|\bpreu tancat\b", ' ', o)
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
     if qd: return acc + [qd]          # quadre d'habitatge: el munta la recepta REBT, no el text lliure
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
-        if len(t) < 3 or SALUTACIO.fullmatch(t): continue
+        if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
+        if re.match(r"(?i)(?:pressupost|presupuesto|ppto)\s+(?!.*\d)", t) and not MATERIAL_PARAULES.search(t):
+            acc.append({'op': 'titol', 'titol': re.sub(r"(?i)^(?:pressupost|presupuesto|ppto)\s+(?:de |d')?", '', t).strip()}); continue
         if re.match(r"(treu|traieu|elimina|esborra|borra|quita|sobra)\b", t, re.I):
             acc.append({'op': 'treure', 'quin': re.sub(r"^\w+\s+(?:el |la |els |les |l')?", '', t)}); continue
+        mm = re.match(r"(?:canvia|cambia|posa|pon|el preu|els preus)?\s*(?:el |la |els |les |l')?(?:preu|precio)\s+(?:del |dels |de la |de les |de l')?(.+?)\s+(?:a|és|es|=|en)\s+" + NUM + r"\s*(?:€|euros?)", t, re.I) \
+             or re.match(r"(?:posa|pon|canvia)\s+(?:el |la |els |les )?(.+?)\s+a\s+" + NUM + r"\s*(?:€|euros?)", t, re.I)
+        if mm: acc.append({'op': 'preu', 'quin': mm.group(1), 'preu': _n(mm.group(2))}); continue
+        mm = re.match(r"(?:posa|pon|canvia)\s+" + NUM + r"\s*(?:m|metres?|unitats?|ud)?\s+(?:de |d')?(.+?)\s+en lloc de\s+\d", t, re.I)
+        if mm: acc.append({'op': 'quantitat', 'quin': mm.group(2), 'quantitat': _n(mm.group(1))}); continue
+        mm = re.match(r"(?:deixa|posa|canvia)\s+(?:el |la |els |les )?(.+?)\s+(?:en|a)\s+" + NUM + r"$", t, re.I) \
+             or re.match(r"(?:la )?quantitat\s+(?:de |del |dels |de la )?(.+?)\s+(?:és|es|=)\s+" + NUM + r"$", t, re.I)
+        if mm: acc.append({'op': 'quantitat', 'quin': mm.group(1), 'quantitat': _n(mm.group(2))}); continue
         mm = re.match(r"(?:canvia|cambia|posa|pon)\s+(?:la quantitat (?:de |del )?)?(.+?)\s+a\s+" + NUM + r"\s*(?:m|metres|unitats|ud)?$", t, re.I)
         if mm: acc.append({'op': 'quantitat', 'quin': mm.group(1), 'quantitat': _n(mm.group(2))}); continue
         mm = re.match(r"(?:subcontracta|pladur|pintor|fuster|paleta|guixaire)\b(.*?)" + NUM + r"\s*(?:€|euros?)", t, re.I)
