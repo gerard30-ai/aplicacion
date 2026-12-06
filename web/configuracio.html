@@ -1,50 +1,89 @@
-<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuració · Pressupost per veu</title>
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressupost per veu</title>
+<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
-body{min-height:100vh}.cont{max-width:760px;margin:0 auto;padding:40px 24px 80px}
-.progres{display:flex;gap:6px;margin:22px 0 30px}.progres span{flex:1;height:4px;border-radius:4px;background:var(--line);transition:.4s}.progres span.fet{background:var(--fg)}
-.pas{display:none}.pas.act{display:block;animation:ap .5s forwards}
-.xips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.xips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;transition:.15s}
-.xips button.on{background:var(--fg);color:#fff;border-color:var(--fg)}.peu{display:flex;justify-content:space-between;margin-top:30px}
-.zona{border:2px dashed var(--line);border-radius:var(--r);padding:34px;text-align:center;cursor:pointer;transition:.2s;background:#fff}.zona:hover,.zona.sobre{border-color:var(--acc);background:#eff6ff}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+:root{--bg:#faf9f6;--fg:#262624;--mut:#6f6e69;--line:#d6d3ca;--line2:#bfbcb2;--hover:#e9e7e0;--input:#fff;--paper:#fff;--accent:#2f6fe4}
+html[data-tema=fosc]{--bg:#1f1f1d;--fg:#ecebe6;--mut:#a09e97;--line:#3c3b37;--line2:#55534d;--hover:#2b2a27;--input:#2a2927;--paper:#262624;--accent:#6f9dfa}
+body{min-height:100vh;background:var(--bg);color:var(--fg);font-size:17px;display:flex;flex-direction:column;transition:background .3s,color .3s}
+.dalt{display:flex;align-items:center;justify-content:space-between;padding:14px 22px}
+.barra{height:5px;background:var(--line);border-radius:9px;overflow:hidden;width:min(560px,60vw)}.barra i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.salta{background:none;border:0;color:var(--mut);font:inherit;font-size:15px;cursor:pointer;padding:8px 10px;border-radius:10px}.salta:hover{background:var(--hover);color:var(--fg)}
+main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:4vh 20px 130px}
+.pas{width:min(640px,100%);display:none}.pas.act{display:block;animation:entra .45s cubic-bezier(.2,.8,.2,1) both}.pas.enrere{animation-name:entra2}
+@keyframes entra{from{opacity:0;transform:translateX(28px)}}@keyframes entra2{from{opacity:0;transform:translateX(-28px)}}
+.num{color:var(--mut);font-size:14px;margin-bottom:6px}
+h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:400;font-size:34px;letter-spacing:-.01em;margin:0 0 8px}
+.desc{color:var(--mut);margin:0 0 22px;font-size:16px}
+label{font-size:14.5px;margin:16px 0 6px;color:var(--mut)}
+input,textarea,select{font-size:17px;padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--fg)}
+.xips{display:flex;flex-wrap:wrap;gap:10px}
+.xips button{border:1.5px solid var(--line);background:var(--paper);color:var(--fg);border-radius:999px;padding:11px 18px;font:inherit;font-size:16px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .12s}
+.xips button:hover{border-color:var(--line2)}.xips button:active{transform:scale(.96)}
+.xips button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.grans{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.grans button{border:1.5px solid var(--line);background:var(--paper);color:var(--fg);border-radius:16px;padding:18px;font:inherit;font-size:18px;cursor:pointer;text-align:left;transition:.15s}
+.grans button small{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+.grans button:hover{border-color:var(--line2)}.grans button.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.g2{grid-template-columns:1fr}h1{font-size:28px}}
+.desc-fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px solid var(--line)}.desc-fila b{flex:1;font-weight:500}
+.desc-fila input{width:110px;text-align:right}.desc-fila span{color:var(--mut)}
+.peu{display:flex;justify-content:space-between;align-items:center;margin-top:34px;gap:10px}
+.bt{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:none;color:var(--fg);border-radius:999px;padding:13px 24px;font:inherit;font-size:17px;cursor:pointer;transition:.15s}
+.bt:hover{background:var(--hover)}.bt.ple{background:var(--fg);color:var(--bg);border-color:var(--fg)}.bt.ple:hover{opacity:.9}.bt:disabled{opacity:.5}
+.zona{border:2px dashed var(--line);border-radius:16px;padding:30px;text-align:center;cursor:pointer;transition:.2s;background:var(--paper)}.zona:hover,.zona.sobre{border-color:var(--accent)}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px;font-size:15px}
+.nota{font-size:14px;color:var(--mut);margin-top:10px}
 </style></head><body>
-<nav class="top"><div class="wrap"><a class="marca" href="/app"><i></i><span data-marca></span></a><div class="enll"><a href="#" onclick="surt()" class="pet">Sortir</a></div></div></nav>
-<div class="cont">
- <div style="display:flex;align-items:center;gap:18px"><div class="bola pensa" style="--mida:64px;margin:0"><div class="aura"></div><div class="nucli"></div></div>
-  <div><h1 style="font-size:30px;margin:0">Configurem el teu espai</h1><p class="mut" style="margin:4px 0 0">Unes quantes preguntes perquè els agents treballin com tu. Ho pots canviar quan vulguis.</p></div></div>
- <div class="progres" id="progres"></div>
+<div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><div class="barra"><i id="barra"></i></div><button class="salta" id="sortir"></button></div>
+<main id="passos">
 
- <section class="pas" data-t="La teva empresa"><h2>La teva empresa</h2><p class="mut">Surt a la capçalera dels pressupostos.</p>
-  <div class="g2"><div><label>Nom o raó social</label><input id="e_nom"></div><div><label>NIF</label><input id="e_nif"></div>
-  <div><label>Adreça i població</label><input id="e_adreca"></div><div><label>Telèfon</label><input id="e_telefon"></div>
-  <div><label>Correu</label><input id="e_email" type="email"></div><div><label>Logo</label><input id="e_logo" type="file" accept="image/*" style="padding:8px"></div></div></section>
+ <section class="pas" data-k="idioma"><div class="num"></div><h1 data-t="q_idioma"></h1><p class="desc" data-t="d_idioma"></p>
+  <div class="grans" id="idiomes"><button data-v="ca">Català</button><button data-v="es">Castellano</button><button data-v="en">English</button></div></section>
 
- <section class="pas" data-t="Proveïdors"><h2>Proveïdors principals</h2><p class="mut">On compres el material. Els agents buscaran primer als seus catàlegs.</p>
-  <div class="xips" data-camp="proveidors"></div><input id="altres_prov" placeholder="Altres (separats per comes)" style="margin-top:12px">
-  <h3 style="margin-top:26px">Marques preferides</h3><p class="mut pet">Si no dius cap marca a l'ordre, faran servir aquestes.</p><div class="xips" data-camp="marques"></div>
-  <input id="altres_marq" placeholder="Altres marques (separades per comes)" style="margin-top:12px"></section>
+ <section class="pas" data-k="empresa"><div class="num"></div><h1 data-t="q_empresa"></h1><p class="desc" data-t="d_empresa"></p>
+  <label data-t="l_nom"></label><input id="e_nom" autocomplete="organization">
+  <div class="g2"><div><label data-t="l_nif"></label><input id="e_nif"></div><div><label data-t="l_tel"></label><input id="e_telefon" type="tel"></div></div>
+  <label data-t="l_adreca"></label><input id="e_adreca">
+  <div class="g2"><div><label data-t="l_email"></label><input id="e_email" type="email"></div><div><label data-t="l_logo"></label><input id="e_logo" type="file" accept="image/*" style="padding:10px"></div></div></section>
 
- <section class="pas" data-t="Tipus d'obra"><h2>Quin tipus de feines fas?</h2><p class="mut">Ajuda els agents a entendre les ordres i a proposar les partides adequades.</p>
-  <div class="xips" data-camp="tipus_obra"></div><input id="altres_obra" placeholder="Altres (separats per comes)" style="margin-top:12px"></section>
+ <section class="pas" data-k="oficis"><div class="num"></div><h1 data-t="q_oficis"></h1><p class="desc" data-t="d_multi"></p>
+  <div class="xips" data-camp="oficis"></div><input id="x_oficis" data-tp="ph_altres" style="margin-top:14px"></section>
 
- <section class="pas" data-t="Preus i condicions"><h2>Preus i condicions</h2>
-  <div class="g2"><div><label>Preu hora oficial (€)</label><input id="c_oficial" type="number" step="0.01" value="40"></div><div><label>Preu hora ajudant (€)</label><input id="c_ajudant" type="number" step="0.01" value="30"></div>
-  <div><label>Comissió sobre subcontractes (%)</label><input id="c_sub" type="number" step="1" value="15"></div><div><label>Idioma per defecte</label><select id="c_idioma"><option value="ca">Català</option><option value="es">Castellà</option></select></div>
-  <div><label>Número de l'últim pressupost que has fet</label><input id="c_num" type="number" value="0"></div></div>
-  <label>Condicions (una per línia)</label><textarea id="c_cond" rows="5">VALIDESA DE LA OFERTA 60 DIES
+ <section class="pas" data-k="proveidors"><div class="num"></div><h1 data-t="q_prov"></h1><p class="desc" data-t="d_prov"></p>
+  <div class="xips" data-camp="proveidors"></div><input id="x_proveidors" data-tp="ph_altres" style="margin-top:14px">
+  <div id="descomptes" style="margin-top:18px"></div><p class="nota" data-t="n_desc"></p></section>
 
-35% A LA FIRMA DEL PRESSUPOST.
-35% A L'INICI DELS TREBALLS.
-30% AL FINALITZAR ELS TREBALLS.</textarea>
-  <label>Altres indicacions per als agents (opcional)</label><textarea id="c_notes" rows="3" placeholder="Mai apliquis descomptes. Els quadres sempre de superfície. Tub rígid a les escomeses..."></textarea></section>
+ <section class="pas" data-k="marques"><div class="num"></div><h1 data-t="q_marques"></h1><p class="desc" data-t="d_marques"></p>
+  <div class="xips" data-camp="marques"></div><input id="x_marques" data-tp="ph_altres" style="margin-top:14px"></section>
 
- <section class="pas" data-t="Exemples"><h2>Els teus pressupostos i factures</h2><p class="mut">Puja'n alguns d'exemple (PDF o Excel). Els analitzo per copiar les partides, les condicions i el format. Es queden al teu servidor.</p>
-  <div class="zona" id="zona"><b>Arrossega aquí els fitxers</b><br><span class="mut pet">o clica per triar-los</span><input type="file" id="fx" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" hidden></div>
-  <div id="resEstil" style="margin-top:16px"></div></section>
+ <section class="pas" data-k="hores"><div class="num"></div><h1 data-t="q_hores"></h1><p class="desc" data-t="d_hores"></p>
+  <div class="g2"><div><label data-t="l_oficial"></label><input id="c_oficial" type="number" step="0.5" min="0" inputmode="decimal"></div>
+  <div><label data-t="l_ajudant"></label><input id="c_ajudant" type="number" step="0.5" min="0" inputmode="decimal"></div></div></section>
 
- <section class="pas" data-t="Llest"><div style="text-align:center;padding:30px 0"><div class="bola escolta" style="--mida:140px"><div class="aura"></div><div class="nucli"></div></div>
-  <h2 style="margin-top:20px">Tot a punt</h2><p class="mut">Ja pots fer el primer pressupost parlant.</p><button class="btn" onclick="acaba()">Començar</button></div></section>
+ <section class="pas" data-k="material"><div class="num"></div><h1 data-t="q_material"></h1><p class="desc" data-t="d_material"></p>
+  <div class="grans" id="modeMat"><button data-v="pvp"><span data-t="m_pvp"></span><small data-t="m_pvp_d"></small></button><button data-v="mes"><span data-t="m_mes"></span><small data-t="m_mes_d"></small></button><button data-v="menys"><span data-t="m_menys"></span><small data-t="m_menys_d"></small></button></div>
+  <div id="pctMat" style="display:none"><label data-t="l_pct"></label><input id="c_pct" type="number" step="1" min="0" max="90" inputmode="decimal"></div>
+  <label data-t="l_sub"></label><input id="c_sub" type="number" step="1" min="0" inputmode="decimal"></section>
 
- <div class="peu"><button class="btn sec" id="enrere">Enrere</button><button class="btn" id="seguent">Següent</button></div>
-</div>
+ <section class="pas" data-k="condicions"><div class="num"></div><h1 data-t="q_cond"></h1><p class="desc" data-t="d_cond"></p>
+  <label data-t="l_iva"></label><div class="xips" id="iva"><button data-v="21">21 %</button><button data-v="10">10 %</button><button data-v="0">0 %</button></div>
+  <label data-t="l_validesa"></label><div class="xips" id="validesa"><button data-v="15">15</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="90">90</button></div>
+  <label data-t="l_pagament"></label><div class="xips" id="pagament"><button data-v="35-35-30">35 · 35 · 30 %</button><button data-v="50-50">50 · 50 %</button><button data-v="30-70">30 · 70 %</button><button data-v="final" data-t="p_final"></button></div>
+  <label data-t="l_textcond"></label><textarea id="c_cond" rows="5"></textarea></section>
+
+ <section class="pas" data-k="zona"><div class="num"></div><h1 data-t="q_zona"></h1><p class="desc" data-t="d_zona"></p>
+  <label data-t="l_poblacio"></label><input id="z_pob">
+  <div class="g2"><div><label data-t="l_radi"></label><input id="z_radi" type="number" min="0" inputmode="numeric"></div><div><label data-t="l_despl"></label><input id="z_despl" type="number" min="0" step="0.01" inputmode="decimal"></div></div></section>
+
+ <section class="pas" data-k="extra"><div class="num"></div><h1 data-t="q_extra"></h1><p class="desc" data-t="d_extra"></p>
+  <label data-t="l_num"></label><input id="c_num" type="number" min="0" inputmode="numeric">
+  <label data-t="l_notes"></label><textarea id="c_notes" rows="3" data-tp="ph_notes"></textarea>
+  <label data-t="l_exemples"></label><div class="zona" id="zona"><b data-t="z_arrossega"></b><br><span class="nota" data-t="z_clica"></span><input type="file" id="fx" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" hidden></div>
+  <div id="resEstil"></div></section>
+
+ <section class="pas" data-k="llest"><div style="text-align:center;padding:20px 0"><div class="bola escolta" style="--mida:140px"><div class="aura"></div><div class="nucli"></div></div>
+  <h1 style="margin-top:20px" data-t="q_llest"></h1><p class="desc" data-t="d_llest"></p><button class="bt ple" onclick="acaba()" data-t="comencar"></button></div></section>
+
+ <div class="peu" id="peu" style="width:min(640px,100%);position:fixed;bottom:0;left:50%;transform:translateX(-50%);padding:16px 20px 22px;background:linear-gradient(transparent,var(--bg) 30%)">
+  <button class="bt" id="enrere" data-t="enrere"></button><span style="flex:1"></span><button class="salta" id="ometre" data-t="ometre"></button><button class="bt ple" id="seguent" data-t="seguent"></button></div>
+</main>
 <script src="/static/js/comu.js"></script><script src="/static/js/configuracio.js"></script></body></html>

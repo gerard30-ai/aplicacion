@@ -124,7 +124,7 @@ function pinta(d, tot) {
   <p style="margin:6px 0 0"><b>${esc(c[0] || t('client_per_definir'))}</b><br><span class="mut">${esc([c[1], c[2], d.telefons].filter(Boolean).join(' · '))}</span></p>
   ${d.titol ? `<p style="margin-top:14px"><b>${esc(d.titol)}</b></p>` : ''}
   ${files ? `<table style="margin-top:14px"><thead><tr><th>${t('article')}</th><th style="text-align:right">${t('quant')}</th>${intern ? `<th style="text-align:right">${t('preu')}</th><th style="text-align:right">${t('import')}</th>` : ''}</tr></thead><tbody>${files}</tbody></table>` : `<p class="mut" style="text-align:center;margin:120px 0">${t('buit')}</p>`}
-  <p style="text-align:right;font-size:15px;margin-top:18px"><b>${t('base')}: ${eur(tot.base)}</b><br><span class="mut">${t('iva')}: ${eur(tot.iva)} · ${t('total')}: ${eur(tot.total)}</span>
+  <p style="text-align:right;font-size:15px;margin-top:18px"><b>${t('base')}: ${eur(tot.base)}</b><br><span class="mut">${t('iva').replace('21', String(tot.iva_pct ?? 21).replace('.', ','))}: ${eur(tot.iva)} · ${t('total')}: ${eur(tot.total)}</span>
   ${intern && tot.comissio ? `<br><span class="mut pet">${t('comissio')}: ${eur(tot.comissio)}</span>` : ''}</p>`;
 }
 

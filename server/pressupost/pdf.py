@@ -67,8 +67,8 @@ def _generic(V, versio, sortida, emp):
                                 ('ALIGN', (1, 1), (-1, -1), 'RIGHT'), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
                                 ('LINEBELOW', (0, 1), (-1, -1), .3, linia), ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
         el += [tb, Spacer(1, 4 * mm)]
-    base = r2(base); iva = r2(base * .21)
-    tt = Table([['BASE IMPOSABLE' if ca else 'BASE IMPONIBLE', f"{fmt(base)} €"], ['IVA 21 %', f"{fmt(iva)} €"], ['TOTAL', f"{fmt(r2(base + iva))} €"]],
+    base = r2(base); pct = (V.get('tarifes') or {}).get('iva'); pct = .21 if pct is None else pct; iva = r2(base * pct)
+    tt = Table([['BASE IMPOSABLE' if ca else 'BASE IMPONIBLE', f"{fmt(base)} €"], [f"IVA {pct * 100:g} %", f"{fmt(iva)} €"], ['TOTAL', f"{fmt(r2(base + iva))} €"]],
                colWidths=[40 * mm, 34 * mm], hAlign='RIGHT')
     tt.setStyle(TableStyle([('ALIGN', (1, 0), (1, -1), 'RIGHT'), ('FONTNAME', (0, 2), (-1, 2), 'Helvetica-Bold'), ('FONTSIZE', (0, 0), (-1, -1), 10),
                             ('LINEABOVE', (0, 2), (-1, 2), .8, colors.black)]))

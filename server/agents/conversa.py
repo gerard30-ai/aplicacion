@@ -28,14 +28,14 @@ def historia(pressupost_id, n=6):
         out += [{'role': 'user', 'content': r['ordre']}, {'role': 'assistant', 'content': r['resposta']}]
     return out
 
-def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', pressupost_id=None, resposta_base='', canviat=False):
+def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', pressupost_id=None, resposta_base='', canviat=False, empresa=''):
     """Torna el text de resposta, o None si el model no està disponible (llavors es fa servir la resposta fixa)."""
     if config.LLM_PROVEIDOR == 'ollama': return None   # el model local és massa lent per a una segona crida
     try:
         if not llm.estat().get('ok'): return None
     except Exception:
         return None
-    ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n"
+    ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n" + (f"L'EMPRESA (preguntes d'inici):\n{empresa}\n\n" if empresa else '') +
            f"ESTAT DEL PRESSUPOST:\n{M.resum(estat)}\nTotal base: {totals.get('base')} € · IVA inclòs: {totals.get('total')} €\n\n"
            f"EL PRESSUPOST HA CANVIAT AMB AQUESTA ORDRE: {'sí' if canviat else 'no'}\n"
            f"CANVIS FETS: {json.dumps(fets, ensure_ascii=False) if fets else ('les línies de la recepta (mira l estat i les notes)' if canviat else 'cap')}\n"

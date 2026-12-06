@@ -53,6 +53,11 @@ def context_empresa(cfg):
     if cfg.get('tipus_obra'): parts.append('Tipus d\'obra habituals: ' + ', '.join(cfg['tipus_obra']))
     if cfg.get('marques'): parts.append('Marques preferides (fes-les servir a "cerca" si no en diu cap altra): ' + ', '.join(cfg['marques']))
     if (cfg.get('estil') or {}).get('partides_habituals'): parts.append('Partides habituals: ' + ', '.join(cfg['estil']['partides_habituals'][:10]))
+    if cfg.get('oficis'): parts.append('Oficis de l\'empresa: ' + ', '.join(cfg['oficis']))
+    if cfg.get('proveidors'): parts.append('Proveïdors habituals: ' + ', '.join(cfg['proveidors']))
+    z = cfg.get('zona') or {}
+    if z.get('poblacio'): parts.append(f"Treballa des de {z['poblacio']}" + (f" (radi {z['radi_km']} km)" if z.get('radi_km') else '')
+                                       + (f"; desplaçament fora de zona: {z['desplacament']} €" if z.get('desplacament') else ''))
     if cfg.get('notes_ia'): parts.append('Indicacions de l\'empresa: ' + cfg['notes_ia'])
     return '\n'.join(parts)
 
@@ -254,8 +259,10 @@ def calcula(entrada, ex: Execucio):
     for a in entrada['accions']:
         if a['op'] == 'afegir' and a.get('triat') is not None:
             c = a['candidats'][a['triat']]
-            a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': c['pvp'], 'ref': c.get('ref') or c.get('codi'),
-                          'font': c['font'], 'categoria': c.get('categoria')}
+            es_article = c.get('tipus') != 'partida' and c.get('components') is None
+            a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': M.preu_venda(c['pvp'], entrada.get('config')) if es_article else c['pvp'],
+                          'ref': c.get('ref') or c.get('codi'), 'font': c['font'], 'categoria': c.get('categoria')}
+            if es_article and c['pvp'] is not None and a['linia']['p'] != c['pvp']: a['linia']['pvp'] = c['pvp']
             if c.get('tipus') == 'partida' and c.get('hores'):
                 a['linia']['hores_ofi_u'] = c['hores']
             if c.get('components') is not None:   # partida pròpia: el detall intern mostra què porta
@@ -438,7 +445,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
             resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
         from . import conversa
-        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0))
+        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0), context_empresa(config))
         if r2:
             ex.log('revisor', 'Resposta redactada per l\'agent conversador')
             resposta = r2

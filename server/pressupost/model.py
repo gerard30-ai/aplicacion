@@ -15,7 +15,35 @@ def nou(num, config=None):
             'client': ['', '', '', ''], 'telefons': '', 'nif': '', 'titol': '', 'obra': '',
             'capitols': [], 'ma_obra': {}, 'comissio_company': 0, 'condicions': cfg.get('condicions') or None,
             'tarifes': {'oficial': cfg.get('preu_oficial', OFICIAL), 'ajudant': cfg.get('preu_ajudant', AJUDANT),
-                        'parella': cfg.get('preu_parella', PARELLA), 'subcontracta': cfg.get('comissio_subcontracta', SUBCONTRACTA)}}
+                        'parella': cfg.get('preu_parella', PARELLA), 'subcontracta': cfg.get('comissio_subcontracta', SUBCONTRACTA),
+                        'iva': iva_cfg(cfg)},
+            'descomptes': cfg.get('descomptes') or {}}
+
+def iva_cfg(cfg):
+    """IVA de la configuració de l'empresa (21 per defecte). Retorna fracció: 0.21, 0.10..."""
+    try: v = float(cfg.get('iva', 21))
+    except (TypeError, ValueError): v = 21
+    return v / 100 if v >= 1 else v
+
+def iva(d):
+    v = (d.get('tarifes') or {}).get('iva')
+    return 0.21 if v is None else v
+
+def preu_venda(pvp, cfg):
+    """Preu de venda d'un article de tarifa: PVP amb el recàrrec (o descompte) que l'empresa ha triat a les preguntes d'inici."""
+    if pvp is None: return None
+    try: r = float((cfg or {}).get('recarrec_material') or 0)
+    except (TypeError, ValueError): r = 0
+    return r2(pvp * (1 + r / 100)) if r else pvp
+
+def descompte_compra(l, desc):
+    """% de descompte de compra que té l'empresa per a aquesta línia (per proveïdor o marca), per calcular el cost al detall intern."""
+    if not desc: return None
+    from ..rag.text import normalitza
+    txt = normalitza(' '.join(str(l.get(k) or '') for k in ('font', 'art', 'ref')))
+    for nom, pct in desc.items():
+        if nom != '*' and normalitza(nom) and normalitza(nom) in txt: return pct
+    return desc.get('*')
 
 def preu_linia(l, t):
     if l.get('sub') is not None:
@@ -43,7 +71,7 @@ def totals(d):
     else:
         base = base_sense
     return {'capitols': caps, 'ma_obra': mo, 'base_sense_comissio': base_sense, 'comissio': r2(base - base_sense),
-            'base': base, 'iva': r2(base * 0.21), 'total': r2(base * 1.21)}
+            'base': base, 'iva_pct': round(iva(d) * 100, 2), 'iva': r2(base * iva(d)), 'total': r2(base + r2(base * iva(d)))}
 
 def _cap_mo(caps, nom, lang='ca'):
     """Capítol on va la mà d'obra: l'indicat o, per defecte, una partida pròpia (una sola per a tota l'obra)."""
@@ -82,6 +110,10 @@ def versio_intern(d):
             if l.get('sub') is not None: l['art'] += f" (SUBCONTRACTA {l['sub']:.2f} € + {round((t.get('subcontracta', 1.15) - 1) * 100)} %)"
             if l.get('intern'): l['art'] += ' [NO SURT AL CLIENT]'
             if l.get('font'): l['desc'] = f"Font: {l['font']}{' · ref. ' + l['ref'] if l.get('ref') else ''}" + (f" · {l['desc_intern']}" if l.get('desc_intern') else '')
+            dc = descompte_compra(l, d.get('descomptes')) if l.get('sub') is None and not l.get('hores_ofi_u') else None
+            if dc and l.get('p') is not None:
+                base_pvp = l.get('pvp') if l.get('pvp') is not None else l['p']
+                l['desc'] = (l.get('desc') + ' · ' if l.get('desc') else '') + f"Cost aprox. amb el teu dte. {dc:g} %: {r2(base_pvp * (1 - float(dc) / 100)):.2f} €/u"
     mo = d.get('ma_obra') or {}
     if (mo.get('preu_tancat') or any(mo.get(k) for k in ('oficial', 'ajudant', 'parella'))):
         cap = _cap_mo(D['capitols'], mo.get('capitol'), lang)
