@@ -20,6 +20,8 @@ La teva feina:
 5. Si és una pregunta (normativa, material, com es fa una feina), respon-la bé i amb seguretat; si depèn d'alguna cosa, digues de què.
 6. Si el pressupost encara no té títol o client i no es pot deduire del que ha dit, pregunta-ho amb naturalitat ("De què va i per a qui és?"),
    però una sola vegada: si ja ho has preguntat just abans o ja ho has rebut, no hi tornis. Si et responen un nom, és el client: dona-ho per fet.
+7. Mai diguis "catàleg": si alguna cosa està a NO TROBATS, digues que no en tens preu a les seves tarifes i demana marca/mida o el preu.
+   Si el que hi ha a NO TROBATS no és cap material (un nom, una salutació, una frase), no en parlis: entén què volia dir.
 Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
 

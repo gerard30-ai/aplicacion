@@ -417,13 +417,13 @@ def maqueta(entrada, ex: Execucio):
 # ------------------------------------------------------------------ EXECUCIÓ
 # Respostes en l'idioma triat a l'app (ca / es / en)
 FRASES = {
-    'ca': {'hola': "Hola! Explica'm la feina: el client, el material amb quantitats i les hores. Per exemple: «Per a Joan Garcia: 20 metres de cable 3x2,5 i 4 hores d'oficial».", 'fet': 'Fet', 'no_trobat': 'No he trobat al catàleg', 'prova': "Prova-ho amb una altra descripció o afegeix aquest proveïdor.",
+    'ca': {'hola': "Hola! Explica'm la feina: el client, el material amb quantitats i les hores. Per exemple: «Per a Joan Garcia: 20 metres de cable 3x2,5 i 4 hores d'oficial».", 'fet': 'Fet', 'no_trobat': 'No tinc preu a les teves tarifes per a', 'prova': "Digue-m'ho d'una altra manera (marca, mida) o digue'm el preu i el poso jo.",
            'no_entes': "No he entès què cal canviar. Prova-ho dient el material i la quantitat.",
            'res': "No he afegit res. Encara no sé muntar una feina sencera a partir d'una frase general. Digues-me el material concret (per exemple: «un diferencial de 40 A i 5 magnetotèrmics»), o crea-la un cop a «Les meves partides» i després només caldrà dir-ne el nom."},
-    'es': {'hola': '¡Hola! Explícame el trabajo: el cliente, el material con cantidades y las horas. Por ejemplo: «Para Joan Garcia: 20 metros de cable 3x2,5 y 4 horas de oficial».', 'fet': 'Hecho', 'no_trobat': 'No he encontrado en el catálogo', 'prova': 'Prueba con otra descripción o añade este proveedor.',
+    'es': {'hola': '¡Hola! Explícame el trabajo: el cliente, el material con cantidades y las horas. Por ejemplo: «Para Joan Garcia: 20 metros de cable 3x2,5 y 4 horas de oficial».', 'fet': 'Hecho', 'no_trobat': 'No tengo precio en tus tarifas para', 'prova': 'Dímelo de otra forma (marca, medida) o dime el precio y lo pongo yo.',
            'no_entes': 'No he entendido qué hay que cambiar. Prueba diciendo el material y la cantidad.',
            'res': 'No he añadido nada. Todavía no sé montar un trabajo entero a partir de una frase general. Dime el material concreto (por ejemplo: «un diferencial de 40 A y 5 magnetotérmicos»), o créalo una vez en «Mis partidas» y luego bastará con decir su nombre.'},
-    'en': {'hola': 'Hi! Tell me about the job: the client, the material with quantities and the hours. For example: “For Joan Garcia: 20 metres of 3x2.5 cable and 4 hours of tradesman”.', 'fet': 'Done', 'no_trobat': "I couldn't find in the catalogue", 'prova': 'Try another description or add this supplier.',
+    'en': {'hola': 'Hi! Tell me about the job: the client, the material with quantities and the hours. For example: “For Joan Garcia: 20 metres of 3x2.5 cable and 4 hours of tradesman”.', 'fet': 'Done', 'no_trobat': "I have no price in your price lists for", 'prova': 'Say it another way (brand, size) or tell me the price and I will add it.',
            'no_entes': "I didn't understand what to change. Try saying the material and the quantity.",
            'res': "I haven't added anything. I can't build a whole job from a general sentence yet. Tell me the specific material (for example: “a 40 A RCD and 5 circuit breakers”), or create it once in “My items” and then just say its name."},
 }
