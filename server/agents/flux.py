@@ -52,13 +52,24 @@ RAONA I DEDUEIX, no executis paraules soltes:
 - Si el pressupost encara no té títol i l'ordre diu de quina feina es tracta, afegeix una acció "titol" curta (3-6 paraules).
 - Si l'ÚLTIMA PREGUNTA DE L'ASSISTENT demanava alguna cosa (client, adreça, població, telèfon, de què va l'obra, m², estances...) i l'ordre és la resposta,
   converteix-la en l'acció que toca: un nom de persona o d'empresa -> "client" amb "nom"; una adreça -> "client" amb "adreca"; la feina -> "titol".
-- Un nom de persona MAI va a "cerca": el catàleg només té material."""
+- Un nom de persona MAI va a "cerca": el catàleg només té material.
+
+NO T'INVENTIS RES:
+- Afegeix NOMÉS el que l'ordre demana de manera clara. Si una paraula no s'entén o sembla un error de la transcripció de veu (un nom de marca estrany, un
+  producte que no existeix), NO l'afegeixis: retorna "accions": [] i deixa que l'assistent ho pregunti.
+- No afegeixis partides, timbres, carregadors ni cap altra cosa que l'usuari no hagi dit. Millor una acció de menys que una d'inventada."""
 
 def context_empresa(cfg):
     if not cfg: return ''
     parts = []
     if cfg.get('tipus_obra'): parts.append('Tipus d\'obra habituals: ' + ', '.join(cfg['tipus_obra']))
-    if cfg.get('marques'): parts.append('Marques preferides (NO les posis a "cerca" si l\'instal·lador no les diu: el cercador ja les prioritza): ' + ', '.join(cfg['marques']))
+    mc = cfg.get('marques_cat') or {}
+    etq = {'mecanismes': 'mecanismes', 'quadres': 'quadres i proteccions', 'cables': 'cable i tubs', 'clima': 'clima i calefacció', 'altres': 'altres'}
+    if any(mc.values()): parts.append('Marques per tipus (si no en diu cap, fes servir aquestes; NO les posis a "cerca"): ' + '; '.join(f"{etq[k]}: {', '.join(v)}" for k, v in mc.items() if v))
+    pe = cfg.get('persones') or {}
+    if pe.get('tu'): parts.append(f"L'usuari es diu {pe['tu']}.")
+    if pe.get('treballadors'): parts.append('Treballadors: ' + ', '.join(f"{t['nom']} ({t.get('rol', 'oficial')})" for t in pe['treballadors']))
+    if cfg.get('marques') and not any(mc.values()): parts.append('Marques preferides (NO les posis a "cerca" si l\'instal·lador no les diu: el cercador ja les prioritza): ' + ', '.join(cfg['marques']))
     if (cfg.get('estil') or {}).get('partides_habituals'): parts.append('Partides habituals: ' + ', '.join(cfg['estil']['partides_habituals'][:10]))
     if cfg.get('oficis'): parts.append('Oficis de l\'empresa: ' + ', '.join(cfg['oficis']))
     if cfg.get('proveidors'): parts.append('Proveïdors habituals: ' + ', '.join(cfg['proveidors']))

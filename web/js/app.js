@@ -128,12 +128,7 @@ async function nouPressupost(titol) {
   P = await api('/api/pressupostos', {method: 'POST', body: {titol: titol || ''}}); previes = new Set(); buida();
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
-function pintaExemples() {
-  const T = [['building', 'tg_pis', 'tg_pis_d'], ['layers', 'tg_quadre', 'tg_quadre_d'], ['camera', 'tg_foto', 'tg_foto_d'], ['box', 'tg_mat', 'tg_mat_d']];
-  exemples.innerHTML = T.map(([i, k, d]) => `<button type="button" class="tg" data-k="${k}"><span class="ic">${ic(i)}</span><span><b>${esc(t(k))}</b><span>${esc(t(d))}</span></span></button>`).join('');
-  exemples.querySelectorAll('.tg').forEach(b => b.onclick = () => { if (b.dataset.k === 'tg_foto') fotoIn.click(); else { txt.value = t(b.dataset.k + '_o'); ajusta(); txt.focus(); } });
-}
-pintaExemples();
+
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
@@ -176,9 +171,9 @@ function diu(text, sempre) {
 
 // ---------- ordre -> agents ----------
 let pensant = null;
-async function envia(ordre) {
+async function envia(ordre, jaMostrat) {
   if (ocupat) return; if (!P) await nouPressupost();
-  ocupat = true; env.disabled = true; msg(ordre, 'jo'); pensant = msg(t('treballant'), 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla'); afegeixPassos(pensant);
+  ocupat = true; env.disabled = true; if (!jaMostrat) msg(ordre, 'jo'); pensant = msg(t('treballant'), 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla'); afegeixPassos(pensant);
   estatBolaSet('pensa', t('treballant') + '...'); AG.forEach(a => llum(a));
   if (innerWidth >= 1100) togglePanell(true);
   try {
@@ -209,32 +204,52 @@ async function esdeveniment(ev) {
     estatBolaSet('', t('llest')); P.client = (ev.estat.client || [])[0] || P.client; P.obra = ev.estat.titol || ev.estat.obra || P.obra; posaTitol(); carregaLlista();
   }
 }
-const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || !txt.value.trim(); };
+const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || (!txt.value.trim() && !adjunts.length); };
 txt.oninput = ajusta;
 txt.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if (v && !ocupat) { txt.value = ''; ajusta(); envia(v); } };
+f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if ((v || adjunts.length) && !ocupat) { txt.value = ''; ajusta(); if (adjunts.length) enviaAmbFotos(v); else envia(v); } };
 
 // ---------- fotos: plànols, croquis, quadres i esquemes ----------
+// Com a Claude: la foto es queda a la caixa de text com a miniatura (✕ per treure-la) i s'envia amb el text en prémer Enviar.
+let adjunts = [];
+function obreVisor(url) { const v = document.getElementById('visor'); v.querySelector('img').src = url; v.classList.add('obert'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('visor').classList.remove('obert'); });
+function pintaPrevi() {
+  previ.classList.toggle('hi', adjunts.length > 0);
+  previ.innerHTML = adjunts.map((a, k) => `<div class="mini"><img src="${a.url}" alt=""><button type="button" data-k="${k}" title="${esc(t('treu_foto'))}">✕</button></div>`).join('');
+  previ.querySelectorAll('img').forEach((im, k) => im.onclick = () => obreVisor(adjunts[k].url));
+  previ.querySelectorAll('button').forEach(b => b.onclick = () => { URL.revokeObjectURL(adjunts[+b.dataset.k].url); adjunts.splice(+b.dataset.k, 1); pintaPrevi(); ajusta(); });
+  ajusta();
+}
 foto.onclick = () => { if (!ocupat) fotoIn.click(); };
-fotoIn.onchange = async () => {
-  const fitxer = fotoIn.files[0]; fotoIn.value = ''; if (!fitxer || ocupat) return;
-  if (!P) await nouPressupost();
+fotoIn.multiple = true;
+fotoIn.onchange = () => { [...fotoIn.files].slice(0, 4 - adjunts.length).forEach(fx => adjunts.push({fitxer: fx, url: URL.createObjectURL(fx)})); fotoIn.value = ''; pintaPrevi(); txt.focus(); };
+txt.addEventListener('paste', e => { const im = [...(e.clipboardData?.files || [])].filter(x => x.type.startsWith('image/')); if (im.length) { e.preventDefault(); im.slice(0, 4 - adjunts.length).forEach(fx => adjunts.push({fitxer: fx, url: URL.createObjectURL(fx)})); pintaPrevi(); } });
+msgs.addEventListener('click', e => { if (e.target.classList?.contains('miniatura')) obreVisor(e.target.src); });
+async function enviaAmbFotos(ordre) {
+  if (ocupat) return; if (!P) await nouPressupost();
+  const fotos = adjunts.slice(); adjunts = []; pintaPrevi();
   ocupat = true; env.disabled = true;
-  const jo = msg('', 'jo'); const img = document.createElement('img'); img.className = 'miniatura'; img.src = URL.createObjectURL(fitxer); jo.append(img);
+  const jo = msg(ordre || '', 'jo'); fotos.forEach(a => { const img = document.createElement('img'); img.className = 'miniatura'; img.src = a.url; jo.append(img); });
   pensant = msg(t('mirant_foto') + '...', 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla'); estatBolaSet('pensa', t('mirant_foto') + '...');
+  let proposta = '', text = '';
   try {
-    const fd = new FormData(); fd.append('foto', fitxer, fitxer.name || 'foto.jpg');
-    const r = await fetch(`/api/pressupostos/${P.id}/foto?idioma=${IDIOMA}`, {method: 'POST', body: fd});
-    const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
-    if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
-    let text = d.resum || '';
-    if ((d.problemes || []).length) text += '\n\n' + t('foto_problemes') + ':\n' + d.problemes.map(x => '• ' + x).join('\n');
-    if (d.ordre) text += '\n\n' + t('foto_proposta');
+    for (const a of fotos) {
+      const fd = new FormData(); fd.append('foto', a.fitxer, a.fitxer.name || 'foto.jpg');
+      const r = await fetch(`/api/pressupostos/${P.id}/foto?idioma=${IDIOMA}`, {method: 'POST', body: fd});
+      const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
+      if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
+      text += (text ? '\n\n' : '') + (d.resum || '');
+      if ((d.problemes || []).length) text += '\n\n' + t('foto_problemes') + ':\n' + d.problemes.map(x => '• ' + x).join('\n');
+      if (d.ordre) proposta += (proposta ? ' ' : '') + d.ordre;
+    }
+    if (proposta && !ordre) text += '\n\n' + t('foto_proposta');
     await respon(text.trim()); estatBolaSet('', t('llest'));
-    if (d.ordre) { txt.value = d.ordre; ocupat = false; ajusta(); txt.focus(); }
   } catch (x) { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
   ocupat = false; env.disabled = !txt.value.trim();
-};
+  if (ordre) envia(ordre, true);                                   // el que ha escrit s'executa després de llegir la foto
+  else if (proposta) { txt.value = proposta; ajusta(); txt.focus(); } // només foto: et deixo la proposta a la caixa perquè la repassis
+}
 
 // ---------- micròfon ----------
 let rec, trossos = [];
@@ -292,7 +307,7 @@ function pintaAjustos() {
 document.querySelectorAll('.tema').forEach(b => b.onclick = () => { localStorage.setItem('tema', b.dataset.tema); aplicaTema(b.dataset.tema); pintaAjustos(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => aplicaTema());
 document.querySelectorAll('[data-idioma]').forEach(b => b.onclick = () => {
-  IDIOMA = b.dataset.idioma; localStorage.setItem('idioma', IDIOMA); tradueix(); pintaExemples(); pintaAjustos(); posaTitol(); salutacio.textContent = salut();
+  IDIOMA = b.dataset.idioma; localStorage.setItem('idioma', IDIOMA); tradueix(); pintaAjustos(); posaTitol(); salutacio.textContent = salut();
   if (!ocupat) estatBola.textContent = t('llest'); if (P) pinta(P.dades, P.totals); carregaLlista(); llistaMics();
   if (paginaAct !== 'xat') pagina(paginaAct);
 });

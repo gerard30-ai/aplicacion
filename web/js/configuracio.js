@@ -1,13 +1,15 @@
 // Preguntes ràpides d'inici: una pregunta per pantalla, es pot ometre i es torna a obrir des d'Ajustos.
 const TX = {
   ca: {
+    q_marques: 'Quines marques fas servir?', d_marques: "Si no dius cap marca quan parles, faré servir aquestes per a cada tipus de material.",
+    q_persones: "Com t'he de dir?", d_persones: 'Així et parlo pel teu nom, i sé qui treballa amb tu.', l_tu: 'El teu nom (com vols que et digui)', l_treb: 'Treballadors (opcional)', add_treb: '+ Afegir treballador', n_treb: 'Escriu el nom i tria si és oficial o ajudant.', ph_nom: 'Nom', oficial: 'Oficial', ajudant: 'Ajudant', treu: 'Treure', m_mec: 'Mecanismes (endolls, interruptors)', m_quadres: 'Quadres i proteccions', m_cables: 'Cable i tubs', m_clima: 'Aire condicionat i calefacció', m_altres: 'Altres', ph_marca: "Ex.: EFAPEL (separa'ls amb comes)", 
     q_idioma: 'En quin idioma vols treballar?', d_idioma: "La pantalla, les respostes i els pressupostos sortiran en aquest idioma. Ho pots canviar quan vulguis.",
     q_empresa: 'Com es diu la teva empresa?', d_empresa: 'Surt a la capçalera de cada pressupost.', l_nom: 'Nom o raó social', l_nif: 'NIF', l_tel: 'Telèfon',
     l_adreca: 'Adreça i població', l_email: 'Correu', l_logo: 'Logo (opcional)',
     q_oficis: 'Quines feines fas?', d_multi: 'Toca les que facis. Pots triar-ne diverses.', ph_altres: 'Altres (separades per comes)',
     q_prov: 'On compres el material?', d_prov: 'Tria els teus proveïdors i posa el descompte que et fan. El descompte només el veus tu (al detall intern), mai el client.',
     n_desc: 'Si no saps el descompte, deixa-ho en blanc.', l_dte: 'dte.',
-    q_marques: 'Quines marques poses normalment?', d_marques: "Si no dius cap marca quan parles, l'app farà servir aquestes.",
+    
     q_hores: 'Quant cobres per hora?', d_hores: "Ho farem servir per calcular la mà d'obra.", l_oficial: 'Oficial (€/h)', l_ajudant: 'Ajudant (€/h)',
     q_material: 'A quin preu cobres el material?', d_material: 'Partim sempre del preu de tarifa (PVP) del fabricant.',
     m_pvp: 'A preu de tarifa', m_pvp_d: 'El PVP tal qual', m_mes: 'Tarifa + un %', m_mes_d: 'Hi sumo un recàrrec', m_menys: 'Tarifa − un %', m_menys_d: 'Hi faig descompte al client',
@@ -26,13 +28,15 @@ const TX = {
     oficis: ['Electricitat', 'Quadres elèctrics', 'Il·luminació', 'Aire condicionat', 'Conductes', 'Calefacció i caldera', 'Aerotèrmia', 'Fontaneria', 'Plaques solars', 'Punt de recàrrega', 'Reformes', 'Manteniment'],
   },
   es: {
+    q_marques: '¿Qué marcas usas?', d_marques: "Si no dices ninguna marca al hablar, usaré estas para cada tipo de material.",
+    q_persones: '¿Cómo te llamo?', d_persones: 'Así te hablo por tu nombre y sé quién trabaja contigo.', l_tu: 'Tu nombre (cómo quieres que te llame)', l_treb: 'Trabajadores (opcional)', add_treb: '+ Añadir trabajador', n_treb: 'Escribe el nombre y elige si es oficial o ayudante.', ph_nom: 'Nombre', oficial: 'Oficial', ajudant: 'Ayudante', treu: 'Quitar', m_mec: 'Mecanismos (enchufes, interruptores)', m_quadres: 'Cuadros y protecciones', m_cables: 'Cable y tubos', m_clima: 'Aire acondicionado y calefacción', m_altres: 'Otras', ph_marca: 'Ej.: EFAPEL (sepáralas con comas)', 
     q_idioma: '¿En qué idioma quieres trabajar?', d_idioma: 'La pantalla, las respuestas y los presupuestos saldrán en este idioma. Lo puedes cambiar cuando quieras.',
     q_empresa: '¿Cómo se llama tu empresa?', d_empresa: 'Sale en la cabecera de cada presupuesto.', l_nom: 'Nombre o razón social', l_nif: 'NIF', l_tel: 'Teléfono',
     l_adreca: 'Dirección y población', l_email: 'Correo', l_logo: 'Logo (opcional)',
     q_oficis: '¿Qué trabajos haces?', d_multi: 'Toca los que hagas. Puedes elegir varios.', ph_altres: 'Otros (separados por comas)',
     q_prov: '¿Dónde compras el material?', d_prov: 'Elige tus proveedores y pon el descuento que te hacen. El descuento solo lo ves tú (en el detalle interno), nunca el cliente.',
     n_desc: 'Si no sabes el descuento, déjalo en blanco.', l_dte: 'dto.',
-    q_marques: '¿Qué marcas pones normalmente?', d_marques: 'Si no dices ninguna marca al hablar, la app usará estas.',
+    
     q_hores: '¿Cuánto cobras por hora?', d_hores: 'Lo usaremos para calcular la mano de obra.', l_oficial: 'Oficial (€/h)', l_ajudant: 'Ayudante (€/h)',
     q_material: '¿A qué precio cobras el material?', d_material: 'Partimos siempre del precio de tarifa (PVP) del fabricante.',
     m_pvp: 'A precio de tarifa', m_pvp_d: 'El PVP tal cual', m_mes: 'Tarifa + un %', m_mes_d: 'Le sumo un recargo', m_menys: 'Tarifa − un %', m_menys_d: 'Hago descuento al cliente',
@@ -51,13 +55,15 @@ const TX = {
     oficis: ['Electricidad', 'Cuadros eléctricos', 'Iluminación', 'Aire acondicionado', 'Conductos', 'Calefacción y caldera', 'Aerotermia', 'Fontanería', 'Placas solares', 'Punto de recarga', 'Reformas', 'Mantenimiento'],
   },
   en: {
+    q_marques: 'Which brands do you use?', d_marques: "If you don't name a brand when you speak, I'll use these for each type of material.",
+    q_persones: 'What should I call you?', d_persones: 'So I can talk to you by name and know who works with you.', l_tu: "Your name (what you'd like me to call you)", l_treb: 'Workers (optional)', add_treb: '+ Add worker', n_treb: 'Type the name and choose tradesman or assistant.', ph_nom: 'Name', oficial: 'Tradesman', ajudant: 'Assistant', treu: 'Remove', m_mec: 'Wiring devices (sockets, switches)', m_quadres: 'Consumer units and protection', m_cables: 'Cable and conduit', m_clima: 'Air conditioning and heating', m_altres: 'Other', ph_marca: 'E.g. EFAPEL (comma-separated)', 
     q_idioma: 'Which language do you want to work in?', d_idioma: 'The screen, the replies and the quotes will use this language. You can change it any time.',
     q_empresa: "What's your company called?", d_empresa: 'It appears at the top of every quote.', l_nom: 'Company name', l_nif: 'Tax ID', l_tel: 'Phone',
     l_adreca: 'Address and town', l_email: 'Email', l_logo: 'Logo (optional)',
     q_oficis: 'What work do you do?', d_multi: 'Tap the ones you do. You can pick several.', ph_altres: 'Others (comma separated)',
     q_prov: 'Where do you buy your materials?', d_prov: 'Pick your suppliers and enter the discount they give you. Only you see it (in the internal detail), never the client.',
     n_desc: "If you don't know the discount, leave it blank.", l_dte: 'disc.',
-    q_marques: 'Which brands do you usually fit?', d_marques: "If you don't name a brand when you speak, the app will use these.",
+    
     q_hores: 'What do you charge per hour?', d_hores: "We'll use it to work out labour.", l_oficial: 'Tradesman (€/h)', l_ajudant: 'Assistant (€/h)',
     q_material: 'What do you charge for materials?', d_material: "We always start from the manufacturer's list price.",
     m_pvp: 'List price', m_pvp_d: 'As it is', m_mes: 'List + %', m_mes_d: 'I add a markup', m_menys: 'List − %', m_menys_d: 'I give the client a discount',
@@ -87,10 +93,21 @@ function tradueix() {
   $$('[data-t]').forEach(e => { const v = tx(e.dataset.t); if (typeof v === 'string') e.textContent = v; });
   $$('[data-tp]').forEach(e => e.placeholder = tx(e.dataset.tp));
   $('#sortir').textContent = configurat ? tx('desar_sortir') : tx('sortir');
-  pintaXips('oficis', tx('oficis')); mostra();
+  pintaXips('oficis', tx('oficis')); $$('#treballadors .treb').forEach(d => { const o = d.querySelectorAll('option'); o[0].textContent = tx('oficial'); o[1].textContent = tx('ajudant'); }); mostra();
 }
 // --- xips (tria múltiple) ---
 const triats = {oficis: [], proveidors: [], marques: []};
+const CATS = ['mecanismes', 'quadres', 'cables', 'clima', 'altres'];
+const llegeixMarquesCat = () => Object.fromEntries(CATS.map(c => [c, $('#mq_' + c).value.split(',').map(x => x.trim()).filter(Boolean)]));
+// --- treballadors ---
+function filaTreb(n = {}) {
+  const d = document.createElement('div'); d.className = 'g2 treb'; d.style.marginBottom = '8px';
+  d.innerHTML = `<input class="tnom" placeholder="${esc(tx('ph_nom'))}" value="${esc(n.nom || '')}"><div style="display:flex;gap:8px"><select class="trol" style="flex:1"><option value="oficial">${esc(tx('oficial'))}</option><option value="ajudant">${esc(tx('ajudant'))}</option></select><button type="button" class="b" title="${esc(tx('treu'))}">✕</button></div>`;
+  d.querySelector('.trol').value = n.rol || 'oficial'; d.querySelector('button').onclick = () => d.remove();
+  $('#treballadors').appendChild(d);
+}
+$('#addTreb').onclick = () => { filaTreb(); $$('#treballadors .tnom').pop().focus(); };
+const llegeixTreb = () => $$('#treballadors .treb').map(d => ({nom: d.querySelector('.tnom').value.trim(), rol: d.querySelector('.trol').value})).filter(t => t.nom);
 function pintaXips(camp, opc) {
   const x = $(`[data-camp=${camp}]`), extra = triats[camp].filter(v => !opc.includes(v));
   x.innerHTML = opc.map(o => `<button type="button" class="${triats[camp].includes(o) ? 'on' : ''}">${esc(o)}</button>`).join('');
@@ -134,7 +151,7 @@ function mostra(dir = 1) {
 function recull() {
   const mode = valor('#modeMat') || 'pvp', pct = +($('#c_pct').value || 0);
   return {idioma: L, empresa: {nom: e_nom.value.trim(), nif: e_nif.value.trim(), adreca: e_adreca.value.trim(), telefon: e_telefon.value.trim(), email: e_email.value.trim()},
-    oficis: llegeixXips('oficis'), tipus_obra: llegeixXips('oficis'), proveidors: llegeixXips('proveidors'), descomptes: llegeixDescomptes(), marques: llegeixXips('marques'),
+    oficis: llegeixXips('oficis'), tipus_obra: llegeixXips('oficis'), proveidors: llegeixXips('proveidors'), descomptes: llegeixDescomptes(), marques: [...new Set(Object.values(llegeixMarquesCat()).flat())], marques_cat: llegeixMarquesCat(), persones: {tu: $('#p_tu').value.trim(), treballadors: llegeixTreb()},
     preu_oficial: +c_oficial.value || 40, preu_ajudant: +c_ajudant.value || 30,
     recarrec_material: mode === 'mes' ? pct : mode === 'menys' ? -pct : 0, comissio_subcontracta: 1 + (+c_sub.value || 0) / 100,
     iva: +(valor('#iva') ?? 21), validesa_dies: +(valor('#validesa') || 60), pagament: valor('#pagament') || '35-35-30',
@@ -170,7 +187,9 @@ function omple(c) {
   e_nom.value = e.nom || ''; e_nif.value = e.nif || ''; e_adreca.value = e.adreca || ''; e_telefon.value = e.telefon || ''; e_email.value = e.email || '';
   if (c.idioma) { L = localStorage.getItem('idioma') || c.idioma; } marcaTria('#idiomes', L);
   triats.oficis = c.oficis || c.tipus_obra || []; triats.proveidors = c.proveidors || []; triats.marques = c.marques || [];
-  pintaXips('proveidors', PROV); pintaXips('marques', MARQ); pintaDescomptes();
+  pintaXips('proveidors', PROV); pintaDescomptes();
+  const mc = c.marques_cat || {}; CATS.forEach(k => { $('#mq_' + k).value = (mc[k] || (k === 'altres' && !c.marques_cat ? c.marques : []) || []).join(', '); });
+  const pe = c.persones || {}; $('#p_tu').value = pe.tu || ''; $('#treballadors').innerHTML = ''; (pe.treballadors || []).forEach(filaTreb);
   c_oficial.value = c.preu_oficial ?? 40; c_ajudant.value = c.preu_ajudant ?? 30;
   const r = +c.recarrec_material || 0; marcaTria('#modeMat', r > 0 ? 'mes' : r < 0 ? 'menys' : 'pvp'); $('#pctMat').style.display = r ? '' : 'none'; c_pct.value = r ? Math.abs(r) : '';
   c_sub.value = c.comissio_subcontracta ? Math.round((c.comissio_subcontracta - 1) * 100) : 15;

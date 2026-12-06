@@ -32,6 +32,9 @@ input,textarea,select{font-size:17px;padding:13px 15px;border:1.5px solid var(--
 .zona{border:2px dashed var(--line);border-radius:16px;padding:30px;text-align:center;cursor:pointer;transition:.2s;background:var(--paper)}.zona:hover,.zona.sobre{border-color:var(--accent)}
 .card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px;font-size:15px}
 .nota{font-size:14px;color:var(--mut);margin-top:10px}
+.pas button.b{border:1px solid var(--line,#d8d4cc);background:transparent;color:inherit;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer}
+.pas button.b:hover{background:rgba(120,120,160,.12)}
+.pas select{font:inherit;padding:14px 12px;border:1px solid var(--line,#d8d4cc);border-radius:12px;background:transparent;color:inherit}
 </style></head><body>
 <div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><div class="barra"><i id="barra"></i></div><button class="salta" id="sortir"></button></div>
 <main id="passos">
@@ -45,6 +48,11 @@ input,textarea,select{font-size:17px;padding:13px 15px;border:1.5px solid var(--
   <label data-t="l_adreca"></label><input id="e_adreca">
   <div class="g2"><div><label data-t="l_email"></label><input id="e_email" type="email"></div><div><label data-t="l_logo"></label><input id="e_logo" type="file" accept="image/*" style="padding:10px"></div></div></section>
 
+ <section class="pas" data-k="persones"><div class="num"></div><h1 data-t="q_persones"></h1><p class="desc" data-t="d_persones"></p>
+  <label data-t="l_tu"></label><input id="p_tu" autocomplete="given-name">
+  <label data-t="l_treb" style="margin-top:18px"></label><div id="treballadors"></div>
+  <button type="button" class="b" id="addTreb" style="margin-top:8px" data-t="add_treb"></button><p class="nota" data-t="n_treb"></p></section>
+
  <section class="pas" data-k="oficis"><div class="num"></div><h1 data-t="q_oficis"></h1><p class="desc" data-t="d_multi"></p>
   <div class="xips" data-camp="oficis"></div><input id="x_oficis" data-tp="ph_altres" style="margin-top:14px"></section>
 
@@ -53,7 +61,11 @@ input,textarea,select{font-size:17px;padding:13px 15px;border:1.5px solid var(--
   <div id="descomptes" style="margin-top:18px"></div><p class="nota" data-t="n_desc"></p></section>
 
  <section class="pas" data-k="marques"><div class="num"></div><h1 data-t="q_marques"></h1><p class="desc" data-t="d_marques"></p>
-  <div class="xips" data-camp="marques"></div><input id="x_marques" data-tp="ph_altres" style="margin-top:14px"></section>
+  <label data-t="m_mec"></label><input id="mq_mecanismes" data-tp="ph_marca">
+  <label data-t="m_quadres"></label><input id="mq_quadres" data-tp="ph_marca">
+  <label data-t="m_cables"></label><input id="mq_cables" data-tp="ph_marca">
+  <label data-t="m_clima"></label><input id="mq_clima" data-tp="ph_marca">
+  <label data-t="m_altres"></label><input id="mq_altres" data-tp="ph_marca"></section>
 
  <section class="pas" data-k="hores"><div class="num"></div><h1 data-t="q_hores"></h1><p class="desc" data-t="d_hores"></p>
   <div class="g2"><div><label data-t="l_oficial"></label><input id="c_oficial" type="number" step="0.5" min="0" inputmode="decimal"></div>

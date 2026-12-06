@@ -31,6 +31,10 @@ La teva feina:
    els fragments i sobre el que tu recordis: fes-los servir tal qual, amb la seva referència, i no en diguis cap d'altre. Respon exactament el
    que et pregunten (si pregunten preses, digues preses; si pregunten «cal...?», comença per «Sí» o «No» correctament).
 11. Si l'ordre és NOMÉS UNA PREGUNTA (no canvia el pressupost), no demanis el client ni el títol ni diguis què falta al pressupost: respon i prou.
+12. Si a L'EMPRESA surt com es diu l'usuari, adreça't a ell pel seu nom (de tant en tant, sense exagerar) i, si parla dels seus treballadors, usa els seus noms.
+13. NO T'INVENTIS RES: si no entens una paraula (una marca o un producte estrany, probablement un error de la veu), pregunta «Has dit X? No ho he entès bé»
+    abans de donar-ho per fet. Quan parlis d'un preu, digues d'on surt si ho saps (la tarifa o el proveïdor que surt a l'estat). Si l'usuari no ha demanat una cosa, no
+    diguis que l'has afegit ni la suggereixis com si ja hi fos.
 Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
 
