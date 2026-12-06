@@ -58,7 +58,7 @@ def context_empresa(cfg):
     if not cfg: return ''
     parts = []
     if cfg.get('tipus_obra'): parts.append('Tipus d\'obra habituals: ' + ', '.join(cfg['tipus_obra']))
-    if cfg.get('marques'): parts.append('Marques preferides (fes-les servir a "cerca" si no en diu cap altra): ' + ', '.join(cfg['marques']))
+    if cfg.get('marques'): parts.append('Marques preferides (NO les posis a "cerca" si l\'instal·lador no les diu: el cercador ja les prioritza): ' + ', '.join(cfg['marques']))
     if (cfg.get('estil') or {}).get('partides_habituals'): parts.append('Partides habituals: ' + ', '.join(cfg['estil']['partides_habituals'][:10]))
     if cfg.get('oficis'): parts.append('Oficis de l\'empresa: ' + ', '.join(cfg['oficis']))
     if cfg.get('proveidors'): parts.append('Proveïdors habituals: ' + ', '.join(cfg['proveidors']))
@@ -295,6 +295,11 @@ def cerca(entrada, ex: Execucio):
         if a['op'] != 'afegir' or a.get('fix'): continue
         a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip())   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
+        # la marca preferida només serveix per ordenar: si l'usuari no l'ha dit, no ha de filtrar (un cable no és EFAPEL ni CHINT)
+        dita = set(normalitza(entrada.get('ordre', '')).split())
+        treu = [m for m in marques if m and m not in dita]
+        if treu:
+            a['cerca'] = ' '.join(w for w in a['cerca'].split() if normalitza(w) not in treu) or a['cerca']
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
         cands = propies + [c for c in cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
