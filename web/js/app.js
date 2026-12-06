@@ -35,7 +35,7 @@ function pagina(p) {
 }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
-function posaTitol() { if (paginaAct === 'xat') titol.textContent = P ? `${t('pressupost')} ${P.numero}${P.client ? ' · ' + P.client : ''}` : MARCA; }
+function posaTitol() { if (paginaAct === 'xat') titol.textContent = P ? `${t('pressupost')} ${P.numero}${(P.client || P.obra) ? ' · ' + (P.client || P.obra) : ''}` : MARCA; }
 async function informes() {
   const d = await api('/api/informes'), tt = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
   const ok = (tt.acceptat || {}).n || 0, dec = ok + ((tt.rebutjat || {}).n || 0);
@@ -90,9 +90,12 @@ async function obre(id) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = P.estat; enllacos(); posaTitol(); carregaLlista();
   togglePanell(innerWidth >= 1100 && (P.dades.capitols || []).some(c => c.linies.length) || !!P.totals.ma_obra && innerWidth >= 1100);
 }
-async function nouPressupost() {
+function demanaNou() { nouNom.value = ''; nouFons.classList.add('obert'); setTimeout(() => nouNom.focus(), 60); }
+function tancaNou() { nouFons.classList.remove('obert'); }
+nouForm.onsubmit = async e => { e.preventDefault(); const n = nouNom.value.trim(); if (!n) { nouNom.focus(); return; } tancaNou(); await nouPressupost(n); };
+async function nouPressupost(titol) {
   pagina('xat');
-  P = await api('/api/pressupostos', {method: 'POST'}); previes = new Set(); buida();
+  P = await api('/api/pressupostos', {method: 'POST', body: {titol: titol || ''}}); previes = new Set(); buida();
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
 function pintaExemples() {
@@ -232,7 +235,7 @@ mic.onclick = async () => {
     const fd = new FormData(); fd.append('audio', new Blob(trossos, {type: rec.mimeType || 'audio/webm'}), 'veu.webm');
     try { const r = await fetch('/api/veu', {method: 'POST', body: fd}); const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
       if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
-      if (d.text && d.text.trim()) envia(d.text.trim()); else { msg(t('no_entes_veu'), 'ia', 'error'); estatBolaSet('', t('llest')); } }
+      if (d.text && d.text.trim()) { txt.value = (txt.value.trim() ? txt.value.trim() + ' ' : '') + d.text.trim(); ajusta(); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length); estatBolaSet('', t('revisa_envia')); } else { msg(t('no_entes_veu'), 'ia', 'error'); estatBolaSet('', t('llest')); } }
     catch (x) { msg(t('veu_error', {e: x.message}), 'ia', 'error'); estatBolaSet('', 'Error'); }
   };
   rec.start(250); mic.classList.add('on'); mic.innerHTML = ic('stop'); mic.title = t('aturar'); f.classList.add('escolta'); estatBolaSet('escolta', t('escoltant'));
@@ -245,7 +248,7 @@ mic.onclick = async () => {
 // ---------- ajustos ----------
 function obreAjustos() { pintaAjustos(); llistaMics(); ajustos.classList.add('obert'); }
 function tancaAjustos() { ajustos.classList.remove('obert'); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') tancaAjustos(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { tancaAjustos(); tancaNou(); } });
 function pintaAjustos() {
   const tm = localStorage.getItem('tema') || 'clar';
   document.querySelectorAll('.tema').forEach(b => b.classList.toggle('act', b.dataset.tema === tm));

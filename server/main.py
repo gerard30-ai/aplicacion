@@ -231,12 +231,16 @@ def api_pressupostos(u=Depends(cal_usuari)):
     return db.q("SELECT id, numero, client, obra, estat, total, creat, actualitzat FROM pressupostos WHERE usuari_id=? ORDER BY CAST(numero AS INTEGER) DESC, id DESC", (u['id'],))
 
 @app.post('/api/pressupostos')
-def api_pressupost_nou(u=Depends(cal_usuari)):
+async def api_pressupost_nou(req: Request, u=Depends(cal_usuari)):
+    try: cos = await req.json()
+    except Exception: cos = {}
+    titol = str((cos or {}).get('titol') or '').strip()[:120]
     cfg = config_usuari(u['id'])
     nums = [int(r['numero']) for r in db.q("SELECT numero FROM pressupostos WHERE usuari_id=?", (u['id'],)) if str(r['numero']).isdigit()]
     num = max(nums + [int(cfg.get('ultim_numero') or 0)]) + 1
     d = M.nou(num, cfg)
-    pid = db.q("INSERT INTO pressupostos(usuari_id, numero, dades, total) VALUES (?,?,?,0)", (u['id'], str(num), json.dumps(d, ensure_ascii=False)))
+    if titol: d['titol'] = d['obra'] = titol
+    pid = db.q("INSERT INTO pressupostos(usuari_id, numero, dades, obra, total) VALUES (?,?,?,?,0)", (u['id'], str(num), json.dumps(d, ensure_ascii=False), titol or None))
     return _pres(u['id'], pid)
 
 @app.get('/api/pressupostos/{pid}')

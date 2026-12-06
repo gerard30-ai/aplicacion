@@ -89,3 +89,9 @@ def test_distancies_donades_fan_els_metres():
     sense = rebt.installacio({**q, 'distancies': {}}, 'ca', None)
     assert 'distàncies que m\'has donat' in amb['explicacio']
     assert [l['q'] for l in amb['linies'][:4]] != [l['q'] for l in sense['linies'][:4]]
+
+def test_preguntes_no_toquen_el_pressupost():
+    from server.agents.flux import PREGUNTA, ORDRE_VERB
+    for q in ["quina secció de cable cal per a un forn?", "Com es fa un quadre trifàsic", "per què poses dos diferencials?"]:
+        assert PREGUNTA.search(q) and not ORDRE_VERB.search(q)
+    assert ORDRE_VERB.search("pots afegir 2 endolls?")

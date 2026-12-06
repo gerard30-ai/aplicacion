@@ -1,0 +1,51 @@
+"""Agent conversador: escriu la resposta a l'instal·lador com ho faria un company expert, no com un robot.
+Respon preguntes (normativa, materials, com fer la feina), explica el que s'ha fet, pregunta el que falta i suggereix oblits.
+No toca el pressupost: els canvis els fan els altres agents amb regles fixes; aquest només parla."""
+import json
+from .. import db, config
+from . import llm
+from ..pressupost import model as M
+
+NOMS = {'ca': 'català', 'es': 'castellà', 'en': 'anglès'}
+
+SIST = """Ets l'assistent d'una app de pressupostos per a instal·ladors (electricitat, lampisteria, clima). Parles amb l'instal·lador com un company
+d'ofici expert i proper: frases naturals, curtes i clares, sense llistes llargues ni to de robot. Coneixes bé el REBT (ITC-BT-25, 19, 52...) i el RITE.
+
+Et passen: l'ordre o pregunta de l'instal·lador, la conversa d'abans, l'estat del pressupost i QUÈ HAN FET els altres agents (canvis reals).
+La teva feina:
+1. Si ha demanat canvis, digues en poques paraules què s'ha fet (només el que surt a CANVIS FETS; mai diguis que has afegit o canviat res més).
+2. Si alguna cosa no s'ha trobat o falta informació per fer-ho bé (m², estances, distàncies, tipus de quadre, client...), pregunta-ho de manera concreta.
+3. Si veus un oblit habitual o una cosa que demana la norma (diferencial de 30 mA, circuits que falten, mà d'obra sense posar...), suggereix-ho en una frase.
+4. Si hi ha NOTES DE LES RECEPTES, explica'n el resum (circuits, punts, metres, hores) amb les xifres que hi surten.
+5. Si és una pregunta (normativa, material, com es fa una feina), respon-la bé i amb seguretat; si depèn d'alguna cosa, digues de què.
+Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
+Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
+
+def historia(pressupost_id, n=6):
+    rs = db.q("SELECT ordre, resposta FROM execucions WHERE pressupost_id=? AND resposta IS NOT NULL ORDER BY id DESC LIMIT ?", (pressupost_id, n))
+    out = []
+    for r in reversed(rs or []):
+        out += [{'role': 'user', 'content': r['ordre']}, {'role': 'assistant', 'content': r['resposta']}]
+    return out
+
+def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', pressupost_id=None, resposta_base=''):
+    """Torna el text de resposta, o None si el model no està disponible (llavors es fa servir la resposta fixa)."""
+    if config.LLM_PROVEIDOR == 'ollama': return None   # el model local és massa lent per a una segona crida
+    try:
+        if not llm.estat().get('ok'): return None
+    except Exception:
+        return None
+    ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n"
+           f"ESTAT DEL PRESSUPOST:\n{M.resum(estat)}\nTotal base: {totals.get('base')} € · IVA inclòs: {totals.get('total')} €\n\n"
+           f"CANVIS FETS: {json.dumps(fets, ensure_ascii=False) if fets else 'cap'}\n"
+           f"NO TROBATS AL CATÀLEG: {json.dumps(no_trobats, ensure_ascii=False) if no_trobats else 'cap'}\n"
+           f"NOTES DE LES RECEPTES (REBT): {' '.join(notes) if notes else 'cap'}\n"
+           f"AVISOS DEL REVISOR: {json.dumps(avisos, ensure_ascii=False) if avisos else 'cap'}\n"
+           f"RESPOSTA AUTOMÀTICA (per referència): {resposta_base}\n\n"
+           f"ORDRE / PREGUNTA DE L'INSTAL·LADOR: {ordre}")
+    try:
+        msgs = (historia(pressupost_id) if pressupost_id else []) + [{'role': 'user', 'content': ctx}]
+        txt = (llm.xat(msgs, sistema=SIST, temperatura=0.5) or '').strip()
+        return txt or None
+    except Exception:
+        return None

@@ -44,7 +44,8 @@ Operacions:
 - ma_obra: hores "oficial", "ajudant", "parella" o "preu_tancat" en euros.
 - subcontracta: feina d'un altre ofici (pladur, pintor, fuster...), "text" i "cost" en euros.
 - partida: crear una partida buida amb "nom".   - comissio: "percentatge" de comissió per a un company (5 = 5 %).
-No inventis preus ni descomptes. Les quantitats en metres van en metres."""
+No inventis preus ni descomptes. Les quantitats en metres van en metres.
+Si l'ordre és només una pregunta o un comentari (no demana afegir, treure ni canviar res), retorna "accions": [] i ja la contestarà un altre agent."""
 
 def context_empresa(cfg):
     if not cfg: return ''
@@ -55,6 +56,9 @@ def context_empresa(cfg):
     if cfg.get('notes_ia'): parts.append('Indicacions de l\'empresa: ' + cfg['notes_ia'])
     return '\n'.join(parts)
 
+PREGUNTA = re.compile(r"\?\s*$|^\s*(qu[eè]|quin[as]?|cu[aá]l(es)?|com |c[oó]mo|per qu[eè]|por qu[eé]|quant[aos]*|cu[aá]nt[aos]*|on |d[oó]nde|cal |hace falta|s'ha de|es pot|se puede|puc |puedo |what|how|why|which)", re.I)
+ORDRE_VERB = re.compile(r"\b(afegeix|afegir|posa|posar|fica|ficar|treu|treure|canvia|canviar|a[ñn]ade|pon|quita|cambia|add|remove|fes|haz)\b", re.I)
+
 def interpret(entrada, ex: Execucio):
     ordre, estat = entrada['ordre'], entrada['estat']
     try:
@@ -63,6 +67,8 @@ def interpret(entrada, ex: Execucio):
                       sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
+        if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
+            acc = []
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
         return {**entrada, 'accions': acc, 'resposta': '', 'via': 'model'}
     except Exception as e:
@@ -431,6 +437,11 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
             resposta = ' '.join(notes) + ((' ' + resposta) if (fets or no_trobats) else '')
         if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
             resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
+        from . import conversa
+        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta)
+        if r2:
+            ex.log('revisor', 'Resposta redactada per l\'agent conversador')
+            resposta = r2
         ex.acaba()
         return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:
