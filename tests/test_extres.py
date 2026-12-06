@@ -26,3 +26,14 @@ def test_adjunts_factures_fv(tmp_path, monkeypatch):
     r = a.post('/api/fotovoltaica/estudi', json={'consum_anual_kwh': 4000, 'poblacio': 'Arenys de Mar'})
     assert r.status_code == 200 and 2 <= r.json()['dimensionat']['kwp'] <= 4
     assert a.post('/api/fotovoltaica/estudi', json={}).status_code == 400
+
+def test_analitza_i_aplica_adjunt(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'A'); a = entra('a@a.cat')
+    r = a.post('/api/adjunts', files=[('fitxers', ('logo.png', b'\x89PNG\r\n\x1a\nxx'))]).json()['adjunts'][0]
+    an = a.post(f"/api/adjunts/{r['id']}/analitza", json={'text': 'aquest es el meu logo'}).json()
+    assert an['tipus'] == 'logo' and an['accio'] == 'logo'
+    assert a.post(f"/api/adjunts/{r['id']}/aplica", json={'accio': 'logo'}).status_code == 200
+    assert a.get('/api/configuracio').json()['empresa']['logo'].endswith('logo.png')
+    d = a.post('/api/adjunts', files=[('fitxers', ('notes.pdf', b'%PDF-1.4 x'))]).json()['adjunts'][0]
+    assert a.post(f"/api/adjunts/{d['id']}/analitza", json={'text': ''}).json()['accio'] is None

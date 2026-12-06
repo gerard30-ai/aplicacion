@@ -34,6 +34,38 @@ def desa_adjunt(eid, uid, pid, nom, dades):
     cur = db.q("INSERT INTO adjunts(empresa_id, pressupost_id, nom, mida, ruta, autor_id) VALUES (?,?,?,?,?,?)", (eid, pid, nom, len(dades), ruta, uid))
     return db.q("SELECT id, pressupost_id, nom, mida, creat FROM adjunts WHERE ruta=? AND empresa_id=? ORDER BY id DESC", (ruta, eid), un=True)
 
+# ---------------------------------------------------------------- què és un arxiu adjuntat
+LOGO = re.compile(r'(?i)\b(logo|logotip|logotipo|imatge de marca)\b')
+def classifica_fitxer(nom, dades, text=''):
+    """Entén què és l'arxiu i què en pot fer l'app: logo, tarifa, pressupost d'exemple, plànol o només un document. No fa res sol."""
+    ext = nom.rsplit('.', 1)[-1].lower() if '.' in nom else ''; t = (text or '').lower(); n = nom.lower()
+    if ext in ('png', 'jpg', 'jpeg', 'webp'):
+        if LOGO.search(text or '') or LOGO.search(nom): return 'logo'
+        return 'imatge'
+    if ext in ('xls', 'xlsx', 'csv', 'bc3'):
+        return 'tarifa' if ext == 'bc3' or re.search(r'tarif|preu|precio|pvp|cat[aà]leg|lista', t + ' ' + n) else 'full'
+    if ext == 'pdf':
+        cos = ''
+        try:
+            import io, pdfplumber
+            with pdfplumber.open(io.BytesIO(dades)) as pdf: cos = (pdf.pages[0].extract_text() or '').lower()
+        except Exception: pass
+        if re.search(r'pressupost|presupuesto|factura', cos + ' ' + n + ' ' + t) and re.search(r'quantitat|cantidad|import|importe', cos): return 'format'
+        if re.search(r'tarif|pvp|precio', cos + ' ' + n + ' ' + t): return 'tarifa'
+        if re.search(r'pl[aà]nol|plano|croquis|esquema', n + ' ' + t): return 'planol'
+        return 'document'
+    return 'document'
+
+PROPOSTES = {
+    'logo': {'ca': "Això sembla el teu logo. Vols que el posi com a logo de l'empresa als pressupostos?", 'accio': 'logo', 'boto': 'Sí, posa\'l com a logo'},
+    'tarifa': {'ca': "Sembla una tarifa de preus. Vols que la importi perquè la faci servir als teus pressupostos?", 'accio': 'tarifa', 'boto': 'Sí, importa la tarifa'},
+    'format': {'ca': "Sembla un pressupost teu. Vols que n'aprengui el format i els pressupostos nous surtin exactament així?", 'accio': 'format', 'boto': 'Sí, copia el format'},
+    'imatge': {'ca': "He guardat la imatge. Si és un plànol, un croquis o un quadre perquè en tregui material, fes servir el botó de la càmera. Si és el teu logo, digues-m'ho.", 'accio': None},
+    'planol': {'ca': "He guardat el plànol. Per llegir-lo i treure'n el material, envia'l amb el botó de la càmera (és una imatge) o digues-me què hi vols fer.", 'accio': None},
+    'full': {'ca': "He guardat el full de càlcul. Si és una tarifa de preus, digues-m'ho i la importo.", 'accio': None},
+    'document': {'ca': "He guardat el document a l'obra. Digues-me què en vols fer (per exemple: «és una tarifa» o «copia aquest format»).", 'accio': None},
+}
+
 # ---------------------------------------------------------------- normativa
 SIST_NORMA = """Ets un enginyer instal·lador expert i respons preguntes de normativa (REBT, RITE, fotovoltaica i autoconsum).
 Regles: respon NOMÉS amb el que diuen els FRAGMENTS OFICIALS que et passen i les DADES FIXES. Cita sempre la referència entre claudàtors (p. ex. [REBT, ITC-BT-25, 2.1]).

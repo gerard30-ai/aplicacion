@@ -631,6 +631,9 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         _adr = re.compile(r'^(carrer|c|calle|avinguda|avenida|av|pla[cç]a|plaza|passeig|paseo|cp|c\.p)\b|^\d{5}\b')
         no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None
                       and not (a.get('cerca') and (_adr.match(normalitza(a['cerca'])) or (len(normalitza(a['cerca'])) > 3 and normalitza(a['cerca']) in _cl)))]   # adreça o població del client no són material
+        if no_trobats and len(no_trobats) == len([a for a in x['accions'] if a['op'] == 'afegir']) and not re.search(r'\d', ordre) \
+                and not re.search(r'(?i)\b(afegeix|afegir|posa|posar|necessit|fan falta|vull|treu|canvia|cambia|a[ñn]ade|pon|quita|add)\b', ordre):
+            no_trobats = []   # no era cap material (una frase, una explicació...): que l'agent conversador l'entengui, sense buscar preus
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
         if x.get('no_linia'):

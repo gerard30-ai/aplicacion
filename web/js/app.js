@@ -214,31 +214,47 @@ async function esdeveniment(ev) {
     estatBolaSet('', t('llest')); P.client = (ev.estat.client || [])[0] || P.client; P.obra = ev.estat.titol || ev.estat.obra || P.obra; posaTitol(); carregaLlista();
   }
 }
-const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || (!txt.value.trim() && !adjunts.length); };
+const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || (!txt.value.trim() && !adjunts.length && !fitxers.length); };
 txt.oninput = ajusta;
 txt.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if ((v || adjunts.length) && !ocupat) { txt.value = ''; ajusta(); if (adjunts.length) enviaAmbFotos(v); else envia(v); } };
+f.onsubmit = e => { e.preventDefault(); const v = txt.value.trim(); if ((v || adjunts.length || fitxers.length) && !ocupat) { txt.value = ''; ajusta(); if (fitxers.length) enviaAmbFitxers(v); else if (adjunts.length) enviaAmbFotos(v); else envia(v); } };
 
 // ---------- fotos: plànols, croquis, quadres i esquemes ----------
 // Com a Claude: la foto es queda a la caixa de text com a miniatura (✕ per treure-la) i s'envia amb el text en prémer Enviar.
-let adjunts = [];
+let adjunts = [], fitxers = [];
 function obreVisor(url) { const v = document.getElementById('visor'); v.querySelector('img').src = url; v.classList.add('obert'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('visor').classList.remove('obert'); });
 function pintaPrevi() {
-  previ.classList.toggle('hi', adjunts.length > 0);
-  previ.innerHTML = adjunts.map((a, k) => `<div class="mini"><img src="${a.url}" alt=""><button type="button" data-k="${k}" title="${esc(t('treu_foto'))}">✕</button></div>`).join('');
+  previ.classList.toggle('hi', adjunts.length + fitxers.length > 0);
+  previ.innerHTML = adjunts.map((a, k) => `<div class="mini"><img src="${a.url}" alt=""><button type="button" data-k="${k}" title="${esc(t('treu_foto'))}">✕</button></div>`).join('')
+    + fitxers.map((a, k) => `<div class="xip"><span>${esc(a.fitxer.name)}</span><button type="button" data-f="${k}" title="Treu">✕</button></div>`).join('');
   previ.querySelectorAll('img').forEach((im, k) => im.onclick = () => obreVisor(adjunts[k].url));
-  previ.querySelectorAll('button').forEach(b => b.onclick = () => { URL.revokeObjectURL(adjunts[+b.dataset.k].url); adjunts.splice(+b.dataset.k, 1); pintaPrevi(); ajusta(); });
+  previ.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { URL.revokeObjectURL(adjunts[+b.dataset.k].url); adjunts.splice(+b.dataset.k, 1); pintaPrevi(); ajusta(); });
+  previ.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { fitxers.splice(+b.dataset.f, 1); pintaPrevi(); ajusta(); });
   ajusta();
 }
 clip.onclick = () => { if (!ocupat) clipIn.click(); };
-clipIn.onchange = async () => {
-  if (!clipIn.files.length) return;
-  const fd = new FormData(); [...clipIn.files].forEach(f => fd.append('fitxers', f));
-  try { const r = await fetch(`/api/adjunts?pressupost_id=${P ? P.id : 0}`, {method: 'POST', body: fd}); const d = await r.json();
-        if (!r.ok) throw new Error(d.detail); toast('Arxius adjuntats: ' + d.adjunts.map(a => a.nom).join(', ')); } catch (e) { toast(e.message); }
-  clipIn.value = '';
-};
+clipIn.onchange = () => { [...clipIn.files].slice(0, 6 - fitxers.length).forEach(fx => fitxers.push({fitxer: fx})); clipIn.value = ''; pintaPrevi(); txt.focus(); };
+async function enviaAmbFitxers(ordre) {
+  if (ocupat) return; if (!P) await nouPressupost();
+  const llista = fitxers.slice(); fitxers = []; pintaPrevi(); ocupat = true; env.disabled = true;
+  const jo = msg((ordre || '') + (ordre ? '\n' : '') + llista.map(a => '📎 ' + a.fitxer.name).join('\n'), 'jo');
+  pensant = msg('...', 'ia', 'pensant'); pensant.querySelector('.txt').classList.add('brilla');
+  try {
+    const fd = new FormData(); llista.forEach(a => fd.append('fitxers', a.fitxer));
+    const r = await fetch(`/api/adjunts?pressupost_id=${P.id}`, {method: 'POST', body: fd}); const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
+    pensant.remove(); pensant = null;
+    for (const a of d.adjunts) {
+      const an = await api(`/api/adjunts/${a.id}/analitza`, {method: 'POST', body: {text: ordre || ''}});
+      const m = msg(`${a.nom}: ${an.text}`, 'ia');
+      if (an.accio) { const b = document.createElement('button'); b.type = 'button'; b.className = 'b ple'; b.textContent = an.boto; b.style.marginTop = '8px';
+        b.onclick = async () => { b.disabled = true; try { const x = await api(`/api/adjunts/${a.id}/aplica`, {method: 'POST', body: {accio: an.accio}}); b.replaceWith(Object.assign(document.createElement('div'), {textContent: x.text})); } catch (e) { b.disabled = false; toast(e.message); } };
+        m.querySelector('.cos').append(b); }
+    }
+  } catch (e) { if (pensant) pensant.remove(); msg(e.message, 'ia'); }
+  ocupat = false; ajusta(); txt.focus();
+}
 foto.onclick = () => { if (!ocupat) fotoIn.click(); };
 fotoIn.multiple = true;
 fotoIn.onchange = () => { [...fotoIn.files].slice(0, 4 - adjunts.length).forEach(fx => adjunts.push({fitxer: fx, url: URL.createObjectURL(fx)})); fotoIn.value = ''; pintaPrevi(); txt.focus(); };

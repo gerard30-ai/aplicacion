@@ -681,5 +681,34 @@ def _pdf_client(eid, pid):
 billing.instala(app, cal_usuari, cal_propietari, cal_oficial, signer, _pdf_client)
 from . import extres
 extres.instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari)
+@app.post('/api/adjunts/{aid}/analitza')
+async def api_adjunt_analitza(aid: int, req: Request, u=Depends(cal_oficial)):
+    a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)
+    if not a: raise HTTPException(404, 'No trobat')
+    text = str((await req.json()).get('text') or '')
+    tipus = extres.classifica_fitxer(a['nom'], open(a['ruta'], 'rb').read(), text)
+    pr = extres.PROPOSTES[tipus]
+    if pr.get('accio') and u.get('rol_empresa', 'propietari') != 'propietari': pr = extres.PROPOSTES['document']; tipus = 'document'
+    return {'tipus': tipus, 'text': pr['ca'], 'accio': pr.get('accio'), 'boto': pr.get('boto')}
+
+@app.post('/api/adjunts/{aid}/aplica')
+async def api_adjunt_aplica(aid: int, req: Request, u=Depends(cal_propietari)):
+    from starlette.datastructures import UploadFile as UF
+    import io
+    a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)
+    if not a: raise HTTPException(404, 'No trobat')
+    accio = (await req.json()).get('accio'); dades = open(a['ruta'], 'rb').read(); nom = a['nom']
+    if accio == 'logo':
+        dirp = carpeta_usuari(u['id'], 'logo'); path = os.path.join(dirp, nom); open(path, 'wb').write(dades)
+        cfg = config_usuari(u['id']); cfg.setdefault('empresa', {})['logo'] = path; desa_config(u['id'], cfg)
+        return {'text': "Fet: aquest és ara el logo de l'empresa i sortirà als pressupostos nous."}
+    if accio == 'tarifa':
+        r = await api_tarifes_importa(UF(file=io.BytesIO(dades), filename=nom), '', '', u)
+        return {'text': f"Fet: he importat la tarifa ({r['articles_fitxer']} articles). Ja la faig servir als pressupostos."}
+    if accio == 'format':
+        r = await api_config_format(UF(file=io.BytesIO(dades), filename=nom), 'pressupost', u)
+        return {'text': "Fet: he après el format d'aquest pressupost. Els pressupostos nous surten així (" + ', '.join(r['reconegut'][:4]) + ')'}
+    raise HTTPException(400, 'Acció desconeguda')
+
 @app.get('/eines')
 def eines_pg(): return pagina('eines.html')
