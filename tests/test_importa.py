@@ -65,3 +65,17 @@ def test_endpoint_importa_i_equivalents(tmp_path, monkeypatch):
     eq = cl.get('/api/equivalents?q=SCHNEIDER magnetotermico 2P 25A').json()['equivalents']
     assert any('HAGER' in e['descripcio'] for e in eq)
     assert cl.post('/api/tarifes/importa', files={'fitxer': ('x.exe', b'x')}).status_code == 400
+
+def test_azure_speech_cos_i_resposta(monkeypatch):
+    import json, server.veu as veu
+    monkeypatch.setenv('AZURE_SPEECH_KEY', 'k'); monkeypatch.setenv('AZURE_SPEECH_REGION', 'swedencentral')
+    vist = {}
+    class R:
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+        def read(s): return json.dumps({'combinedPhrases': [{'text': 'afegeix cinc endolls'}]}).encode()
+    def fals(req, timeout=0):
+        vist['url'] = req.full_url; vist['k'] = req.headers['Ocp-apim-subscription-key']; vist['cos'] = req.data; return R()
+    monkeypatch.setattr('urllib.request.urlopen', fals)
+    assert veu.disponible() and veu.transcriu(b'AUDIO', 'ca') == 'afegeix cinc endolls'
+    assert 'swedencentral.api.cognitive.microsoft.com' in vist['url'] and vist['k'] == 'k' and b'ca-ES' in vist['cos'] and b'AUDIO' in vist['cos']

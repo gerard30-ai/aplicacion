@@ -4,7 +4,25 @@ import os, tempfile, threading
 MODEL = os.environ.get('WHISPER_MODEL', 'small')
 _model, _lock = None, threading.Lock()
 
+def azure_actiu():
+    return bool(os.environ.get('AZURE_SPEECH_KEY') and (os.environ.get('AZURE_SPEECH_REGION') or os.environ.get('AZURE_SPEECH_ENDPOINT')))
+
+def transcriu_azure(dades: bytes, idioma='ca-ES') -> str:
+    """Azure AI Speech, transcripció ràpida (REST). Català = ca-ES. La clau només és a l'entorn (.env), mai al codi."""
+    import json, uuid, urllib.request
+    base = (os.environ.get('AZURE_SPEECH_ENDPOINT') or f"https://{os.environ['AZURE_SPEECH_REGION']}.api.cognitive.microsoft.com").rstrip('/')
+    b = uuid.uuid4().hex
+    loc = {'ca': 'ca-ES', 'es': 'es-ES', 'en': 'en-GB'}.get(idioma or 'ca', idioma or 'ca-ES')
+    defin = json.dumps({'locales': [loc], 'profanityFilterMode': 'None'})
+    cos = (f'--{b}\r\nContent-Disposition: form-data; name="definition"\r\nContent-Type: application/json\r\n\r\n{defin}\r\n'
+           f'--{b}\r\nContent-Disposition: form-data; name="audio"; filename="a.webm"\r\nContent-Type: audio/webm\r\n\r\n').encode() + dades + f'\r\n--{b}--\r\n'.encode()
+    req = urllib.request.Request(base + '/speechtotext/transcriptions:transcribe?api-version=2024-11-15', data=cos,
+                                 headers={'Ocp-Apim-Subscription-Key': os.environ['AZURE_SPEECH_KEY'], 'Content-Type': f'multipart/form-data; boundary={b}'})
+    with urllib.request.urlopen(req, timeout=60) as r: res = json.loads(r.read())
+    return ' '.join(x.get('text', '') for x in res.get('combinedPhrases', [])).strip()
+
 def disponible():
+    if azure_actiu(): return True
     try:
         import faster_whisper  # noqa
         return True
@@ -13,6 +31,12 @@ def disponible():
 
 def transcriu(dades: bytes, idioma=None) -> str:
     global _model
+    if azure_actiu():
+        try: return transcriu_azure(dades, idioma or 'ca')
+        except Exception as e:   # si Azure falla i hi ha Whisper local, es fa servir
+            print('Azure Speech ha fallat:', str(e)[:120])
+            try: import faster_whisper  # noqa
+            except ImportError: raise
     from faster_whisper import WhisperModel
     with _lock:
         if _model is None:
