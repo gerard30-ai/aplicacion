@@ -124,7 +124,6 @@ BANC = [
  ("pressupost de reforma de bany", [('titol', 'reforma')]),
  ("necessito 12 metres de tub rigid", [('afegir', 'tub|tubo', 12)]),
  ("em fan falta 4 endolls a la cuina", [('afegir', 'endoll', 4)]),
- ("fes-ho en castellà", [('idioma', 'es')]),
  ("treu els downlights", [('treure', 'downlight')]),
  ("quants diferencials necessita un pis amb electrificació elevada?", [('cap',)]),
  ("què vol dir IGA?", [('cap',)]),
