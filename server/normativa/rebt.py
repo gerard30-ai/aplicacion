@@ -34,11 +34,11 @@ IGA = {25: (['SOSTN225'], 'IGA + PROTECCIÓ SOBRETENSIONS PERM.+TRANS. 2P 25A', 
 DIF_AC = (['NL1-2-40-30AC'], 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASSE AC', 'diferencial 2P 40A 30mA clase AC', 2)
 DIF_A = (['NL1-2-40-30A'], 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASSE A', 'diferencial 2P 40A 30mA clase A', 2)
 COMBI_VE = (['NB1L-1N-32C30A/2'], 'INTERRUPTOR COMBINAT 1P+N 32A 30MA CLASSE A (RECÀRREGA VE)', 'combinado 1P+N 32A 30mA clase A', 2)
-CAIXES = [(12, ['PNS 12T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 12 MÒD.', 'caja superficie 12 mod', 1),
-          (18, ['PNS 18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 18 MÒD.', 'caja superficie 18 mod', 1),
-          (24, ['PNS 24T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 24 MÒD. (2X12)', 'caja superficie 24 mod', 2),
-          (36, ['PNS 2x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 36 MÒD. (2X18)', 'caja superficie 36 mod', 2),
-          (54, ['PNS 3x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 54 MÒD. (3X18)', 'caja superficie 54 mod', 3)]
+CAIXES = [(12, ['PNS 12T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 12 MÒD.', 'caja superficie 12 mod puerta', 1),
+          (18, ['PNS 18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 18 MÒD.', 'caja superficie 18 mod puerta', 1),
+          (24, ['PNS 24T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 24 MÒD. (2X12)', 'caja superficie 24 mod puerta', 2),
+          (36, ['PNS 2x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 36 MÒD. (2X18)', 'caja superficie 36 mod puerta', 2),
+          (54, ['PNS 3x18T'], 'CAIXA DISTRIBUCIÓ SUPERFÍCIE PNS PORTA TRANSPARENT 54 MÒD. (3X18)', 'caja superficie 54 mod puerta', 3)]
 PINTA = {12: (['CBB-2-20110', 'CBB-2-10110-12'], 'PINTA DE CONNEXIÓ 1P+N (PEINE 63A 2P, 1 M)', 'peine tipo pin 63A 2P'), 18: (['CBB-2-20110', 'CBB-2-10110-18'], 'PINTA DE CONNEXIÓ 1P+N (PEINE 63A 2P, 1 M)', 'peine tipo pin 63A 2P')}
 
 # Hores de muntatge del quadre (estimació; Gery les pot canviar dient-ho)

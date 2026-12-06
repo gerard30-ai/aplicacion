@@ -258,6 +258,8 @@ def _encaixa(q, c):
     """Una màquina (split, caldera...) només val si la petició la demana: «conducte 40x20» no és un «split de conductes».
     L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
+    if c.get('tipus') == 'partida' and len(normalitza(q).split()) <= 1:   # «interruptor» sol és un material, no una partida
+        return False
     qp, cp = _pols(q), _pols(c.get('descripcio', ''))
     if qp and cp and qp != cp: return False
     qc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', q); cc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', c.get('descripcio', ''))
@@ -304,7 +306,7 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
         nom = {'ca': 'QUADRE ELÈCTRIC', 'es': 'CUADRO ELÉCTRICO'}.get(lang, 'QUADRE ELÈCTRIC')
         sense_preu = []
         for l in r['linies']:
-            if l['p'] is None and not l.get('ref'):   # sense referència fixa (p. ex. caixa d'empotrar): que la busqui el cercador
+            if l['p'] is None and l.get('cerca'):   # no és a les tarifes (caixa, pinta...): que el cercador la busqui per descripció
                 out.append({'op': 'afegir', 'cerca': l['cerca'], 'quantitat': l['q'], 'partida': nom, 'silenci': True}); continue
             if l['p'] is None: sense_preu.append(l['ref'])
             c = {'font': 'REBT', 'tipus': 'article', 'codi': l['ref'], 'ref': l['ref'], 'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'cuadro electrico'}
