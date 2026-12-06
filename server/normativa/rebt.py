@@ -192,6 +192,19 @@ def _num(x): return NUMS.get(x.lower(), None) if not x.isdigit() else int(x)
 
 PATRO_INST = re.compile(r"(?i)(instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat (?:de|d'un|del|d'una)|electricidad (?:de|del)|(?:pis|piso|casa|habitatge|vivenda|vivienda|apartament|apartamento)\s+(?:de|d')\s*\d+\s*(?:m2|m²|metres|metros))")
 
+DIST_PARAULES = [('vestibul', r'entrada|rebedor|vest[ií]bul|recibidor'), ('cuina', r'cuina|cocina'), ('passadis', r'passad[ií]s|pasillo'),
+                 ('balco', r'balc[oó]n?'), ('menjador', r'menjador|sala|sal[oó]n|comedor'), ('bany', r'lavabos?|banys?|baños?|wc'),
+                 ('dormitori', r'habitacions|habitaciones|dormitoris|dormitorios|habitaci[oó]n?|dormitori'), ('galeria', r'galeria|galer[ií]a'),
+                 ('despensa', r'despensa|rebost'), ('terrassa', r'terrassa|terraza'), ('garatge', r'garatge|garaje')]
+
+def distancies(o):
+    """'cuina 10 m', 'menjador a 8 mts' -> metres de cable des del quadre fins a l'estança (no superfície: m2 no compta)."""
+    d = {}
+    for t, pat in DIST_PARAULES:
+        m = re.search(r'\b(?:' + pat + r')\s+(?:a\s+|de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mts?|metres|metros|unt)\b(?![2²])', o)
+        if m: d[t] = float(m.group(1).replace(',', '.'))
+    return d
+
 def detecta_installacio(ordre):
     o = ordre.lower()
     if not PATRO_INST.search(o): return None
@@ -214,6 +227,7 @@ def detecta_installacio(ordre):
             'galeria': bool(re.search(r'galeria|galer[ií]a|safareig|lavadero', o)), 'despensa': bool(re.search(r'despensa|rebost', o)), 'garatge': bool(re.search(r'garatge|garaje', o)),
             'aire': bool(re.search(r'aire|climatitz|climatiz|split', o)), 'calefaccio': bool(re.search(r'calefacci[oó] el[eèé]ctrica|radiadors? el[eèé]ctric', o)),
             've': bool(re.search(r'cotxe el[eèé]ctric|coche el[eèé]ctrico|vehicle el[eèé]ctric|wallbox|carregador|cargador|rec[aà]rrega', o)),
+            'distancies': distancies(o),
             'tv': bool(re.search(r'\btv\b|televisi|antena', o)), 'dades': bool(re.search(r'rj45|xarxa|red de datos|dades|internet', o))}
 
 def distribueix(q):
@@ -267,10 +281,18 @@ def installacio(q, lang='ca', cercador=None):
     elevada = q.get('elevada') or (q.get('m2') or 0) > 160 or any(x in extres for x in ('C6', 'C7', 'C8', 'C9'))
     # metres de cada tipus de cable
     metres = {}
-    for c, el in total.items():
-        n = sum(v for e, v in el.items() if e in ('llum', 'endoll', 'endoll25'))
-        tram, per = METRES.get(c, (8, 4))
-        metres[CABLE_CIRCUIT[c]] = metres.get(CABLE_CIRCUIT[c], 0) + tram + per * n
+    dist = q.get('distancies') or {}
+    if dist:   # metres reals: per cada estança i circuit, distància des del quadre + 2,5 m per element dins l'estança
+        for tipus, m2, llarg, p in per_est:
+            d = dist.get(tipus, 6.0)
+            for c, el in p.items():
+                n = sum(v for e, v in el.items() if e in ('llum', 'endoll', 'endoll25'))
+                if n: metres[CABLE_CIRCUIT[c]] = metres.get(CABLE_CIRCUIT[c], 0) + d + 2.5 * n
+    else:
+        for c, el in total.items():
+            n = sum(v for e, v in el.items() if e in ('llum', 'endoll', 'endoll25'))
+            tram, per = METRES.get(c, (8, 4))
+            metres[CABLE_CIRCUIT[c]] = metres.get(CABLE_CIRCUIT[c], 0) + tram + per * n
     if 'C9' in total: metres['circ_cuina'] = metres.get('circ_cuina', 0) + 0   # ja comptat
     if q.get('ve'): metres['circ_cuina'] = metres.get('circ_cuina', 0) + METRES['C13'][0]
     # mecanismes
@@ -309,6 +331,13 @@ def installacio(q, lang='ca', cercador=None):
          'en': ("Following ITC-BT-25 (minimum points per room) I calculated the installation for a {m2} m² home: {est}. "
                 "That gives {nl} light points, {ne} sockets and {nc} circuits. Cable runs: {mt}. {mec} Efapel Logus 90 devices ({hm} h fitting). "
                 "Lengths are estimated from the rooms: if you have real measurements, tell me.")}[L]
+    if dist:
+        T = T.replace({'ca': "Els metres són una estimació a partir de les estances: si tens les mides reals, digues-me'ls.",
+                       'es': "Los metros son una estimación a partir de las estancias: si tienes las medidas reales, dímelas.",
+                       'en': "Lengths are estimated from the rooms: if you have real measurements, tell me."}[L],
+                      {'ca': "Els metres de cable surten de les distàncies que m'has donat (més 2,5 m per punt dins de cada estança).",
+                       'es': "Los metros de cable salen de las distancias que me has dado (más 2,5 m por punto dentro de cada estancia).",
+                       'en': "Cable lengths come from the distances you gave me (plus 2.5 m per point inside each room)."}[L])
     noms_c = {'circ_llum': '1,5 mm²', 'circ_endolls': '2,5 mm²', 'circ_forca': '4 mm²', 'circ_cuina': '6 mm²'}
     est_txt = ', '.join(f"{NOMS_EST[t][L].lower()}{f' {m:g} m²' if m else ''}{f' {l:g} m' if l else ''}" for t, m, l, _ in per_est)
     nl = sum(el.get('llum', 0) for el in total.values()); ne = sum(el.get('endoll', 0) + el.get('endoll25', 0) for el in total.values())

@@ -79,3 +79,13 @@ def test_numeros_sense_m2_no_son_superficie():
     assert q['balco'] and q['galeria'] and q['despensa'] and not q['terrassa']
     q = rebt.detecta_installacio("instal·lació elèctrica d'un pis amb menjador de 25 m2 i cuina de 9 m2")
     assert q['menjador_m2'] == 25 and q['cuina_m2'] == 9
+
+def test_distancies_donades_fan_els_metres():
+    from server.normativa import rebt
+    o = "instal·lació elèctrica d'un pis de 58 m2 amb 2 dormitoris, 1 bany, cuina, menjador, passadís 6 m, balcó. Distàncies des del quadre: entrada 3 m, cuina 10 m, balcó 7 m, menjador 8 m, lavabo 4 m, habitacions 15 m"
+    q = rebt.detecta_installacio(o)
+    assert q['m2'] == 58 and q['distancies'] == {'vestibul': 3, 'cuina': 10, 'passadis': 6, 'balco': 7, 'menjador': 8, 'bany': 4, 'dormitori': 15}
+    amb = rebt.installacio(q, 'ca', None)
+    sense = rebt.installacio({**q, 'distancies': {}}, 'ca', None)
+    assert 'distàncies que m\'has donat' in amb['explicacio']
+    assert [l['q'] for l in amb['linies'][:4]] != [l['q'] for l in sense['linies'][:4]]

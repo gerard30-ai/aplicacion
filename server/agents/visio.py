@@ -13,6 +13,7 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
  "quadre": {"elements": [{"tipus": "IGA|ICP|diferencial|magnetotermic|fusible|sobretensions|altre", "marca": "text o null", "pols": número o null, "amperes": número o null, "sensibilitat_ma": número o null, "text": "el que hi llegeixes"}],
             "estat": "text curt sobre l'estat (antic, cables, caixa...)",
             "circuits": [{"nom": "C1", "us": "enllumenat", "amperes": número o null}]},
+ "distancies": [{"estanca": "nom tal com surt", "tipus": "mateixos tipus que a estances", "metres": número}],   (números escrits al costat d'una estança amb m, mts o "unT": són metres de cable fins a l'estança, NO m²)
  "mides": ["mides o anotacions escrites que siguin útils"],
  "feines": ["feines que s'hi demanen o s'hi veuen (p. ex. 'conducte 40x20 exterior', 'parquet 16 m2')"],
  "ordre": "una ordre curta en català per fer el pressupost, com la diria l'instal·lador"
@@ -42,7 +43,17 @@ def ordre_planol(d):
     if any(t in ('passadis', 'rebedor') for t in tipus): parts.append('passadís')
     for t, nom in (('terrassa', 'terrassa'), ('balco', 'balcó'), ('galeria', 'galeria'), ('despensa', 'despensa')):
         if t in tipus: parts.append(nom)
-    return parts[0] + (' amb ' + ', '.join(parts[1:]) if len(parts) > 1 else '')
+    ordre = parts[0] + (' amb ' + ', '.join(parts[1:]) if len(parts) > 1 else '')
+    NOM_D = {'vestibul': 'entrada', 'rebedor': 'entrada', 'cuina': 'cuina', 'passadis': 'passadís', 'balco': 'balcó', 'menjador': 'menjador',
+             'sala': 'menjador', 'bany': 'lavabo', 'lavabo': 'lavabo', 'dormitori': 'habitacions', 'galeria': 'galeria', 'despensa': 'despensa',
+             'terrassa': 'terrassa', 'garatge': 'garatge'}
+    dist, vist = [], set()
+    for x in d.get('distancies') or []:
+        n, m = NOM_D.get(str(x.get('tipus') or '').lower()), x.get('metres')
+        try: m = float(str(m).replace(',', '.'))
+        except Exception: continue
+        if n and n not in vist: vist.add(n); dist.append(f"{n} {m:g} m")
+    return ordre + ('. Distàncies des del quadre: ' + ', '.join(dist) if dist else '')
 
 def problemes_quadre(q):
     """Revisió fixa del quadre segons el REBT (ITC-BT-25 i ITC-BT-17)."""
