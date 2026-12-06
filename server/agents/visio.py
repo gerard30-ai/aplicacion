@@ -9,7 +9,7 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
  "tipus": "planol" | "quadre" | "unifilar" | "croquis" | "altre",   (quadre = foto d'un quadre real; unifilar = esquema dibuixat del quadre)
  "resum": "2-4 frases curtes per a l'instal·lador, en l'idioma indicat",
  "m2": número o null (superfície total si hi és escrita o es pot deduir),
- "estances": [{"tipus": "dormitori|bany|lavabo|cuina|menjador|sala|passadis|rebedor|galeria|balco|terrassa|despensa|despatx|garatge|altre", "nom": "text tal com surt", "m2": número o null}],
+ "estances": [{"tipus": "dormitori|bany|lavabo|cuina|menjador|sala|passadis|rebedor|galeria|balco|terrassa|despensa|despatx|garatge|altre", "nom": "text tal com surt", "m2": número o null, "quantitat": número (quantes n'hi ha: si posa 'HABITACIONS' en plural, compta les portes o els tabics)}],
  "quadre": {"elements": [{"tipus": "IGA|ICP|diferencial|magnetotermic|fusible|sobretensions|altre", "marca": "text o null", "pols": número o null, "amperes": número o null, "sensibilitat_ma": número o null, "text": "el que hi llegeixes"}],
             "estat": "text curt sobre l'estat (antic, cables, caixa...)",
             "circuits": [{"nom": "C1", "us": "enllumenat", "amperes": número o null}]},
@@ -18,6 +18,9 @@ Classifica la imatge i extreu-ne les dades. Respon NOMÉS amb JSON amb aquestes 
  "feines": ["feines que s'hi demanen o s'hi veuen (p. ex. 'conducte 40x20 exterior', 'parquet 16 m2')"],
  "ordre": "una ordre curta en català per fer el pressupost, com la diria l'instal·lador"
 }
+Regles per als quadres: copia a "text" TOT el que hi ha escrit a cada aparell. Un diferencial porta "ID", "IΔn", "mA" o un botó de test "T":
+la sensibilitat "IΔn 0,300 A" o "0,3 A" són 300 mA, i "0,030 A" o "0,03 A" són 30 mA (mira-ho bé, és el més important).
+Un aparell que posa "C16", "C10", "B16", "MUN", "MCN" o "MBN" és un magnetotèrmic, no un diferencial.
 Regles: als plànols, un 'MATRIMONI' o 'HABITACIÓ' és un dormitori; 'LAVABO' o 'WC' és un bany; 'CEL OBERT' i les escales no són estances.
 No t'inventis res que no es vegi: si no hi és, posa null o una llista buida. Llegeix bé els textos dels aparells (amperes, mA, marca)."""
 
@@ -31,8 +34,11 @@ def ordre_planol(d):
     """Construeix l'ordre que entén la recepta d'instal·lació (rebt.detecta_installacio)."""
     est = d.get('estances') or []
     tipus = [str(e.get('tipus') or '').lower() for e in est]
-    dorms = sum(t == 'dormitori' for t in tipus)
-    banys = sum(t in ('bany', 'lavabo') for t in tipus)
+    def qt(e):
+        try: return max(1, int(e.get('quantitat') or 1))
+        except Exception: return 1
+    dorms = sum(qt(e) for e in est if str(e.get('tipus') or '').lower() == 'dormitori')
+    banys = sum(qt(e) for e in est if str(e.get('tipus') or '').lower() in ('bany', 'lavabo'))
     parts = [f"instal·lació elèctrica d'un pis de {_int(d.get('m2'))} m2" if _int(d.get('m2')) else "instal·lació elèctrica d'un pis"]
     if dorms: parts.append(f"{dorms} dormitoris" if dorms > 1 else "1 dormitori")
     if banys: parts.append(f"{banys} banys" if banys > 1 else "1 bany")
@@ -55,9 +61,24 @@ def ordre_planol(d):
         if n and n not in vist: vist.add(n); dist.append(f"{n} {m:g} m")
     return ordre + ('. Distàncies des del quadre: ' + ', '.join(dist) if dist else '')
 
+def _corregeix(e):
+    """Corregeix amb regles fixes el que el model llegeix malament dels aparells (a partir del text que hi ha escrit)."""
+    t = str(e.get('text') or '').lower().replace(' ', '')
+    if re.search(r'i[δd∆]n|ma\b|\bid\b|diferencial', t) and not re.search(r'\b[bcd]\d{1,2}\b', str(e.get('text') or '').lower()):
+        e['tipus'] = 'diferencial'
+    if re.search(r'\b(mun|mcn|mbn|ncn|nbh)\w*|\b[bcd](6|10|16|20|25|32|40)\b', str(e.get('text') or '').lower()) and e.get('tipus') == 'diferencial' \
+            and not re.search(r'i[δd∆]n|0[,.]0?3', t):
+        e['tipus'] = 'magnetotermic'
+    m = re.search(r'0[,.](\d{1,3})a', t) or re.search(r'(\d{2,3})ma', t)
+    if e.get('tipus') == 'diferencial' and m:
+        v = m.group(1)
+        e['sensibilitat_ma'] = int(round(float('0.' + v) * 1000)) if m.re.pattern.startswith('0') else int(v)
+    return e
+
 def problemes_quadre(q):
     """Revisió fixa del quadre segons el REBT (ITC-BT-25 i ITC-BT-17)."""
-    el = (q or {}).get('elements') or []
+    el = [_corregeix(dict(e)) for e in ((q or {}).get('elements') or [])]
+    if q is not None: q['elements'] = el
     tipus = [str(e.get('tipus') or '').lower() for e in el]
     out = []
     difs = [e for e in el if str(e.get('tipus')).lower() == 'diferencial']

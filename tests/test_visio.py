@@ -27,3 +27,18 @@ def test_quadre_antic_detecta_problemes(monkeypatch):
 def test_unifilar_elevat_si_te_mes_de_5_circuits(monkeypatch):
     _simula(monkeypatch, {'tipus': 'unifilar', 'quadre': {'circuits': [{'nom': f'C{i}'} for i in range(1, 8)]}})
     assert rebt.detecta(visio.analitza(b'x')['ordre'])['tipus'] == 'elevada'
+
+def test_corregeix_300_mA_i_hager_c16(monkeypatch):
+    _simula(monkeypatch, {'tipus': 'quadre', 'quadre': {'elements': [
+        {'tipus': 'diferencial', 'text': 'hager MUN 516A C16', 'amperes': 16},
+        {'tipus': 'diferencial', 'text': 'MERLIN GERIN multi9 ID 25A IΔn 0,300A', 'sensibilitat_ma': 30},
+        {'tipus': 'ICP', 'text': 'EGA ICP M 15A'}]}})
+    r = visio.analitza(b'x')
+    el = r['dades']['quadre']['elements']
+    assert el[0]['tipus'] == 'magnetotermic' and el[1]['sensibilitat_ma'] == 300
+    assert any('300 mA' in p for p in r['problemes'])
+
+def test_habitacions_en_plural_compten(monkeypatch):
+    _simula(monkeypatch, {'tipus': 'croquis', 'estances': [{'tipus': 'dormitori', 'nom': 'Habitacions', 'quantitat': 3},
+        {'tipus': 'lavabo', 'nom': 'Lavabo'}, {'tipus': 'cuina', 'nom': 'Cuina'}]})
+    assert '3 dormitoris' in visio.analitza(b'x')['ordre']
