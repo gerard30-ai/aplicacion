@@ -18,6 +18,13 @@ from . import us, billing
 WEB = os.path.join(config.ARREL, 'web')
 app = FastAPI(title='Pressupostos per veu')
 app.mount('/static', StaticFiles(directory=WEB), name='static')
+
+@app.middleware('http')
+async def sense_memoria_cau(request, call_next):
+    r = await call_next(request)
+    if request.url.path.startswith('/static/') or not request.url.path.startswith('/api/'):
+        r.headers['Cache-Control'] = 'no-cache'   # el navegador revalida: mai s'executa un app.js vell després d'una actualització
+    return r
 signer = URLSafeTimedSerializer(config.SECRET, salt='sessio')
 db.inicia()
 
