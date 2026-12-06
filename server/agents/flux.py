@@ -404,10 +404,14 @@ def cerca(entrada, ex: Execucio):
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
             pref = [i for i, c in enumerate(cands) if marques and any(m in normalitza(c['descripcio']) or (m in PREFIX_MARCA and normalitza(c['descripcio']).startswith(PREFIX_MARCA[m] + ' ')) for m in marques)]
-            barat = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)
+            barat = min((i for i in range(len(cands)) if not re.search(r'(?i)superinm|spinm|\d+asi\b', cands[i].get('descripcio', ''))), key=lambda i: cands[i].get('pvp') or 1e9, default=0)
             pool = pref or range(len(cands))
-            tria = min(pool, key=lambda i: cands[i].get('pvp') or 1e9)
-            if (cands[tria].get('pvp') or 0) > 1.5 * (cands[barat].get('pvp') or 1e9):   # la marca preferida de l'instal·lador MANA; si hi ha un equivalent molt més barat només ho avisa
+            _si = lambda i: bool(re.search(r'(?i)superinm|spinm|\bsi\b|\d+asi\b|\bsi\s*$', cands[i].get('descripcio', ''))) and not re.search(r'(?i)superinm|\bsi\b', a.get('cerca', ''))
+            tria = min(pool, key=lambda i: (_si(i), cands[i].get('pvp') or 1e9))   # el superimmunitzat no és equivalent al classe A normal
+            if marques and not pref:
+                notes_var.append({'es': f"No tengo «{a['cerca']}» de tu marca preferida: he puesto {cands[tria]['descripcio']} ({cands[tria].get('pvp') or 0:.2f} €), el más barato equivalente."}
+                                 .get(lang_ui, f"No tinc «{a['cerca']}» de la teva marca preferida: he posat {cands[tria]['descripcio']} ({cands[tria].get('pvp') or 0:.2f} €), el més barat equivalent."))
+            if pref and (cands[tria].get('pvp') or 0) > 1.5 * (cands[barat].get('pvp') or 1e9):   # la marca preferida de l'instal·lador MANA; si hi ha un equivalent molt més barat només ho avisa
                 notes_var.append({'es': f"Para «{a['cerca']}» tu marca preferida cuesta {cands[tria]['pvp']:.2f} € y hay {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He puesto la tuya; dime si prefieres la barata."}
                                  .get(lang_ui, f"Per a «{a['cerca']}» la teva marca preferida costa {cands[tria]['pvp']:.2f} € i hi ha {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He posat la teva; digue'm si prefereixes la barata."))
         elif len(cands) > 1 and entrada.get('via') == 'model':
