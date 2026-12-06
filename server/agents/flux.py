@@ -404,8 +404,13 @@ def cerca(entrada, ex: Execucio):
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
             pref = [i for i, c in enumerate(cands) if marques and any(m in normalitza(c['descripcio']) or (m in PREFIX_MARCA and normalitza(c['descripcio']).startswith(PREFIX_MARCA[m] + ' ')) for m in marques)]
+            barat = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)
             pool = pref or range(len(cands))
             tria = min(pool, key=lambda i: cands[i].get('pvp') or 1e9)
+            if (cands[tria].get('pvp') or 0) > 1.5 * (cands[barat].get('pvp') or 1e9):   # la marca preferida val molt més que un equivalent: tria el barat i ho diu
+                notes_var.append({'es': f"Para «{a['cerca']}» tu marca cuesta {cands[tria]['pvp']:.2f} € y hay {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He puesto el más barato."}
+                                 .get(lang_ui, f"Per a «{a['cerca']}» la teva marca costa {cands[tria]['pvp']:.2f} € i hi ha {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He posat el més barat."))
+                tria = barat
         elif len(cands) > 1 and entrada.get('via') == 'model':
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
@@ -618,7 +623,10 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         d = x['estat']; t = x['totals']
         db.q("UPDATE pressupostos SET dades=?, client=?, obra=?, total=?, actualitzat=datetime('now') WHERE id=?",
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
-        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None]
+        _cl = normalitza(' '.join(str(v) for v in (d.get('client') or [])))
+        _adr = re.compile(r'^(carrer|c|calle|avinguda|avenida|av|pla[cç]a|plaza|passeig|paseo|cp|c\.p)\b|^\d{5}\b')
+        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None
+                      and not (a.get('cerca') and (_adr.match(normalitza(a['cerca'])) or (len(normalitza(a['cerca'])) > 3 and normalitza(a['cerca']) in _cl)))]   # adreça o població del client no són material
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
         if x.get('no_linia'):
