@@ -152,9 +152,13 @@ def interpret(entrada, ex: Execucio):
     try:
         ctx = context_empresa(entrada.get('config'))
         sense = [k for k, v in (('client', (estat.get('client') or [''])[0]), ('títol', estat.get('titol'))) if not v]
-        txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n" + (f"FALTA: {', '.join(sense)}\n" if sense else '')
+        try:
+            from .conversa import historia
+            hist = historia(entrada.get('pressupost_id'), 6) if entrada.get('pressupost_id') else []
+        except Exception: hist = []
+        txt = llm.xat(hist + [{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n" + (f"FALTA: {', '.join(sense)}\n" if sense else '')
                         + (f"\nÚLTIMA PREGUNTA DE L'ASSISTENT: {ultima}\n" if ultima else '') + f"\nORDRE: {ordre}"}],
-                      sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
+                      sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
