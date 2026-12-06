@@ -201,13 +201,24 @@ GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric',
 
 MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'cassette', 'conductes', 'conductos', 'calentador', 'escalfador')
 
+MAQ_FORTES = {'inverter', 'unidad', 'caldera', 'aerotermia', 'frigorias', 'btu'}
+
+def tradueix_cerca(q):
+    """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
+    if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
+        q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable', q)
+    return q
+
 def _encaixa(q, c):
     """Una màquina (split, caldera...) només val si la petició la demana: «conducte 40x20» no és un «split de conductes».
     L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
     desc = set(normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or '')).split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
-    if primera in MAQUINES and primera not in normalitza(q).split():
+    qn = normalitza(q).split()
+    if primera in MAQUINES and primera not in qn:
+        return False
+    if desc & MAQ_FORTES and not (set(qn) & (MAQ_FORTES | set(MAQUINES))):   # «conducte 40x20» no és una unitat de clima de 2.000 €
         return False
     for g in termes_consulta(q):
         if any(x in MARQUES_NOMS or x.isdigit() or x in GENERIC or re.fullmatch(r'\d+p\d+|\d+[a-z]+', x) for x in g): continue
@@ -270,7 +281,7 @@ def cerca(entrada, ex: Execucio):
     accions = expandeix_quadre(accions, lang_p, ex, lang_ui)
     for a in accions:
         if a['op'] != 'afegir' or a.get('fix'): continue
-        a['cerca'] = re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip()   # «EFAPEL, Quadre, 100A» -> paraules soltes
+        a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip())   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
         cands = propies + [c for c in cercador().cerca(a.get('cerca', ''), n=6 - len(propies), prefereix=marques) if _encaixa(a['cerca'], c)]

@@ -27,3 +27,10 @@ def test_resposta_curta_a_la_pregunta_del_client():
     assert resposta_a_pregunta('hola', ult, est) is None
     assert resposta_a_pregunta('pepito grillo', 'He afegit 3 endolls.', est) is None
     assert resposta_a_pregunta('reforma de cuina', 'De què va aquest pressupost?', est) == [{'op': 'titol', 'titol': 'reforma de cuina'}]
+
+def test_manguera_i_conductes():
+    from server.agents.flux import tradueix_cerca, _encaixa
+    assert tradueix_cerca('manguera 3x2,5') == 'cable 3x2,5'
+    assert tradueix_cerca('manguera de reg') == 'manguera de reg'
+    assert not _encaixa('conducte 40x20', {'descripcio': 'DAIKIN CONDUCTO UNIDAD INTERIOR INVERTER 5KW', 'categoria': 'aire'})
+    assert _encaixa('split daikin inverter', {'descripcio': 'DAIKIN SPLIT INVERTER 3,5KW', 'categoria': 'aire'})
