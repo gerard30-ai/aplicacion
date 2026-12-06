@@ -1,6 +1,6 @@
-"""Connector del model d'IA. Per defecte local (Ollama); opcionalment API (Anthropic).
+"""Connector del model d'IA. Per defecte local (Ollama); opcionalment API (Anthropic) o Azure OpenAI (Microsoft Foundry).
 Sense SDK: crides HTTP directes, perquè l'app no depengui de res extern per arrencar."""
-import json, urllib.request
+import json, urllib.request, urllib.error
 from .. import config
 
 class ErrorLLM(Exception):
@@ -14,6 +14,48 @@ def _post(url, cos, capcaleres, timeout=180):
     except Exception as e:
         raise ErrorLLM(f"No s'ha pogut parlar amb el model ({url}): {e}")
 
+def _url_azure():
+    base = config.AZURE_OPENAI_ENDPOINT.rstrip('/')
+    if base.endswith('/openai/v1'): base = base[:-len('/openai/v1')]
+    if config.AZURE_OPENAI_API_VERSION:
+        return f"{base}/openai/deployments/{config.AZURE_OPENAI_DEPLOYMENT}/chat/completions?api-version={config.AZURE_OPENAI_API_VERSION}"
+    return f"{base}/openai/v1/chat/completions"
+
+def _cos_azure(msgs, json_mode, temperatura):
+    cos = {'model': config.AZURE_OPENAI_DEPLOYMENT, 'messages': msgs, 'max_completion_tokens': 4096}
+    if temperatura is not None: cos['temperature'] = temperatura
+    if config.AZURE_OPENAI_RAONAMENT: cos['reasoning_effort'] = config.AZURE_OPENAI_RAONAMENT
+    if json_mode: cos['response_format'] = {'type': 'json_object'}
+    return cos
+
+def _azure(sistema, missatges, json_mode, temperatura):
+    if not (config.AZURE_OPENAI_ENDPOINT and config.AZURE_OPENAI_API_KEY):
+        raise ErrorLLM("Falten AZURE_OPENAI_ENDPOINT i AZURE_OPENAI_API_KEY al .env")
+    sis = sistema or ''
+    if isinstance(json_mode, dict):   # Ollama rep l'esquema a part; aquí va dins de les instruccions
+        sis += '\n\nRespon NOMÉS amb un objecte JSON que segueixi aquest esquema:\n' + json.dumps(json_mode, ensure_ascii=False)
+    elif json_mode:
+        sis += '\n\nRespon NOMÉS amb un objecte JSON.'
+    msgs = ([{'role': 'system', 'content': sis}] if sis else []) + missatges
+    cos = _cos_azure(msgs, json_mode, temperatura)
+    for _ in range(3):   # alguns models (gpt-5...) no accepten temperature o reasoning_effort: es treu i es torna a provar
+        req = urllib.request.Request(_url_azure(), data=json.dumps(cos).encode(),
+                                     headers={'Content-Type': 'application/json', 'api-key': config.AZURE_OPENAI_API_KEY})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                d = json.loads(r.read())
+            return (d.get('choices') or [{}])[0].get('message', {}).get('content') or ''
+        except urllib.error.HTTPError as e:
+            cos_err = e.read().decode('utf-8', 'replace')
+            tret = [k for k in ('temperature', 'reasoning_effort') if k in cos and k in cos_err]
+            if e.code == 400 and tret:
+                for k in tret: cos.pop(k)
+                continue
+            raise ErrorLLM(f"Azure OpenAI ha respost {e.code}: {cos_err[:300]}")
+        except Exception as e:
+            raise ErrorLLM(f"No s'ha pogut parlar amb Azure OpenAI: {e}")
+    raise ErrorLLM("Azure OpenAI no ha acceptat la petició")
+
 def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2):
     """missatges = [{'role': 'user'|'assistant', 'content': str}] -> text de resposta"""
     p = proveidor or config.LLM_PROVEIDOR
@@ -24,6 +66,8 @@ def xat(missatges, sistema='', json_mode=False, proveidor=None, temperatura=0.2)
                   {'model': config.ANTHROPIC_MODEL, 'max_tokens': 4096, 'system': sistema, 'messages': missatges, 'temperature': temperatura},
                   {'x-api-key': config.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01'})
         return ''.join(b.get('text', '') for b in r.get('content', []))
+    if p == 'azure_openai':
+        return _azure(sistema, missatges, json_mode, temperatura)
     msgs = ([{'role': 'system', 'content': sistema}] if sistema else []) + missatges
     cos = {'model': config.OLLAMA_MODEL, 'messages': msgs, 'stream': False, 'options': {'temperature': temperatura}}
     if json_mode: cos['format'] = json_mode if isinstance(json_mode, dict) else 'json'   # esquema JSON (Ollama >= 0.5)
@@ -37,6 +81,9 @@ def estat():
     p = config.LLM_PROVEIDOR
     if p == 'anthropic':
         return {'proveidor': p, 'model': config.ANTHROPIC_MODEL, 'ok': bool(config.ANTHROPIC_API_KEY)}
+    if p == 'azure_openai':
+        return {'proveidor': p, 'model': config.AZURE_OPENAI_DEPLOYMENT,
+                'ok': bool(config.AZURE_OPENAI_ENDPOINT and config.AZURE_OPENAI_API_KEY)}
     try:
         with urllib.request.urlopen(config.OLLAMA_URL.rstrip('/') + '/api/tags', timeout=3) as r:
             models = [m['name'] for m in json.loads(r.read()).get('models', [])]

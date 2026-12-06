@@ -30,6 +30,12 @@ OLLAMA_URL = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
 OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen3:4b')
 ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 ANTHROPIC_MODEL = os.environ.get('ANTHROPIC_MODEL', 'claude-sonnet-5-5')
+# Azure OpenAI (Microsoft Foundry): LLM_PROVEIDOR=azure_openai
+AZURE_OPENAI_ENDPOINT = os.environ.get('AZURE_OPENAI_ENDPOINT', '')       # https://<recurs>.openai.azure.com o https://<recurs>.services.ai.azure.com
+AZURE_OPENAI_API_KEY = os.environ.get('AZURE_OPENAI_API_KEY', '')
+AZURE_OPENAI_DEPLOYMENT = os.environ.get('AZURE_OPENAI_DEPLOYMENT', 'cervell')
+AZURE_OPENAI_API_VERSION = os.environ.get('AZURE_OPENAI_API_VERSION', '')  # buit = API v1; si no, p. ex. 2024-10-21
+AZURE_OPENAI_RAONAMENT = os.environ.get('AZURE_OPENAI_RAONAMENT', '')      # models gpt-5: minimal/low/medium (buit = no s'envia)
 # Correu del formulari de contacte (opcional; si no hi és, només es desa a la base de dades)
 SMTP_HOST = os.environ.get('SMTP_HOST', ''); SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
 SMTP_USER = os.environ.get('SMTP_USER', ''); SMTP_PASS = os.environ.get('SMTP_PASS', '')
