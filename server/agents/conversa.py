@@ -13,7 +13,7 @@ d'ofici expert i proper: frases naturals, curtes i clares, sense llistes llargue
 
 Et passen: l'ordre o pregunta de l'instal·lador, la conversa d'abans, l'estat del pressupost i QUÈ HAN FET els altres agents (canvis reals).
 La teva feina:
-1. Si ha demanat canvis, digues en poques paraules què s'ha fet (només el que surt a CANVIS FETS; mai diguis que has afegit o canviat res més).
+1. Si el pressupost ha canviat, digues en poques paraules què s'ha fet, amb el que surt a CANVIS FETS, NOTES i l'estat. Si NO ha canviat, no diguis que has afegit res (i si és només una pregunta, no parlis de canvis: respon i prou); i si ha canviat, mai diguis que no s'ha fet cap canvi.
 2. Si alguna cosa no s'ha trobat o falta informació per fer-ho bé (m², estances, distàncies, tipus de quadre, client...), pregunta-ho de manera concreta.
 3. Si veus un oblit habitual o una cosa que demana la norma (diferencial de 30 mA, circuits que falten, mà d'obra sense posar...), suggereix-ho en una frase.
 4. Si hi ha NOTES DE LES RECEPTES, explica'n el resum (circuits, punts, metres, hores) amb les xifres que hi surten.
@@ -28,7 +28,7 @@ def historia(pressupost_id, n=6):
         out += [{'role': 'user', 'content': r['ordre']}, {'role': 'assistant', 'content': r['resposta']}]
     return out
 
-def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', pressupost_id=None, resposta_base=''):
+def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', pressupost_id=None, resposta_base='', canviat=False):
     """Torna el text de resposta, o None si el model no està disponible (llavors es fa servir la resposta fixa)."""
     if config.LLM_PROVEIDOR == 'ollama': return None   # el model local és massa lent per a una segona crida
     try:
@@ -37,7 +37,8 @@ def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', p
         return None
     ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n"
            f"ESTAT DEL PRESSUPOST:\n{M.resum(estat)}\nTotal base: {totals.get('base')} € · IVA inclòs: {totals.get('total')} €\n\n"
-           f"CANVIS FETS: {json.dumps(fets, ensure_ascii=False) if fets else 'cap'}\n"
+           f"EL PRESSUPOST HA CANVIAT AMB AQUESTA ORDRE: {'sí' if canviat else 'no'}\n"
+           f"CANVIS FETS: {json.dumps(fets, ensure_ascii=False) if fets else ('les línies de la recepta (mira l estat i les notes)' if canviat else 'cap')}\n"
            f"NO TROBATS AL CATÀLEG: {json.dumps(no_trobats, ensure_ascii=False) if no_trobats else 'cap'}\n"
            f"NOTES DE LES RECEPTES (REBT): {' '.join(notes) if notes else 'cap'}\n"
            f"AVISOS DEL REVISOR: {json.dumps(avisos, ensure_ascii=False) if avisos else 'cap'}\n"

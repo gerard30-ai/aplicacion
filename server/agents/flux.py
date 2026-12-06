@@ -438,7 +438,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
             resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
         from . import conversa
-        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta)
+        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0))
         if r2:
             ex.log('revisor', 'Resposta redactada per l\'agent conversador')
             resposta = r2

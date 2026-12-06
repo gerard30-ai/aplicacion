@@ -174,4 +174,5 @@ def analitza(imatge, mime='image/jpeg', idioma='ca'):
         feines = [str(f) for f in d.get('feines') or [] if f]
         if feines: problemes = ["Feines que hi veig (encara no les puc pressupostar soles): " + '; '.join(feines)]
         ordre = ''
+    problemes = list(dict.fromkeys(problemes))   # sense repetits
     return {'tipus': tipus, 'resum': (d.get('resum') or '').strip(), 'problemes': problemes, 'ordre': ordre, 'dades': d}
