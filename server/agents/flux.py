@@ -68,12 +68,27 @@ def context_empresa(cfg):
     if cfg.get('notes_ia'): parts.append('Indicacions de l\'empresa: ' + cfg['notes_ia'])
     return '\n'.join(parts)
 
-PREGUNTA = re.compile(r"\?\s*$|^\s*(qu[eè]|quin[as]?|cu[aá]l(es)?|com |c[oó]mo|per qu[eè]|por qu[eé]|quant[aos]*|cu[aá]nt[aos]*|on |d[oó]nde|cal |hace falta|s'ha de|es pot|se puede|puc |puedo |what|how|why|which)", re.I)
+PREGUNTA = re.compile(r"\?\s*$|\b(secci[oó]n? m[ií]nima|potencia m[ií]nima|pot[eè]ncia m[ií]nima|di[aà]metre m[ií]nim|di[aá]metro m[ií]nimo|quants? punts|preses m[ií]nimes|"
+                      r"segons (el |la )?(rebt|rite|norma)|seg[uú]n (el |la )?(rebt|rite|norma)|qu[eè] diu (el|la) (rebt|rite|norma)|[eé]s obligatori)|^\s*(qu[eè]|quin[as]?|cu[aá]l(es)?|com |c[oó]mo|per qu[eè]|por qu[eé]|quant[aos]*|cu[aá]nt[aos]*|on |d[oó]nde|cal |hace falta|s'ha de|es pot|se puede|puc |puedo |what|how|why|which)", re.I)
 ORDRE_VERB = re.compile(r"\b(afegeix|afegir|posa|posar|fica|ficar|treu|treure|canvia|canviar|a[ñn]ade|pon|quita|cambia|add|remove|fes|haz)\b", re.I)
 
 PREG_CLIENT = re.compile(r"nom del client|nombre del cliente|client'?s name|per a qui (és|es)|para qui[eé]n|qui (és|es) el client|qui[eé]n es el cliente|who is the client|falta el client|falta el nom", re.I)
 PREG_TITOL = re.compile(r"de qu[eè] va|de qu[eé] (va|trata)|quina feina|qu[eé] trabajo|what('s| is) the job|t[ií]tol", re.I)
 MATERIAL_PARAULES = re.compile(r"\d|\b(cable|tub|tubo|endoll|enchufe|interruptor|quadre|cuadro|caixa|caja|llum|luz|led|split|aire|caldera|termo|diferencial|magneto|base|punt|punto|metres?|m2|canal|safata|mecanisme)", re.I)
+
+# «posa-li de nom X», «canvia el títol a X», «el client és Y»: s'aplica a l'instant, sense model
+NOM_ORDRE = re.compile(r"^\s*(?:posa(?:-li|-la|-lo|'l)? (?:de |com a |el )?(?:nom|t[ií]tol)|canvia(?:-li)? (?:el )?(?:nom|t[ií]tol)(?: (?:a|per))?|"
+                       r"anomena(?:'l|-la|-lo)?|el (?:nom|t[ií]tol) (?:[eé]s|ser[aà])|ponle (?:de )?(?:nombre|t[ií]tulo)|cambia (?:el )?(?:nombre|t[ií]tulo)(?: (?:a|por))?|"
+                       r"ll[aá]malo|rename(?: it)?(?: to)?|call it)\s*:?\s*[«\"']?(.+?)[»\"']?\s*\.?$", re.I)
+NOM_CLIENT = re.compile(r"^\s*(?:el client [eé]s|la clienta [eé]s|el cliente es|la cliente es|the client is|client)\s*:?\s*(.+?)\.?$", re.I)
+
+def ordre_nom(ordre):
+    o = str(ordre or '').strip()
+    m = NOM_ORDRE.match(o)
+    if m and 1 <= len(m.group(1).split()) <= 12: return [{'op': 'titol', 'titol': m.group(1).strip()}]
+    m = NOM_CLIENT.match(o)
+    if m and 1 <= len(m.group(1).split()) <= 6 and not MATERIAL_PARAULES.search(m.group(1)): return [{'op': 'client', 'nom': m.group(1).strip()}]
+    return None
 
 def ultima_resposta(pid):
     if not pid: return ''
@@ -94,6 +109,10 @@ def resposta_a_pregunta(ordre, ultima, estat):
 
 def interpret(entrada, ex: Execucio):
     ordre, estat = entrada['ordre'], entrada['estat']
+    nom = ordre_nom(ordre)
+    if nom:
+        ex.log('interpret', f"Nom del pressupost: {nom[0]}")
+        return {**entrada, 'accions': nom, 'resposta': '', 'via': 'regles'}
     ultima = ultima_resposta(entrada.get('pressupost_id'))
     resp = resposta_a_pregunta(ordre, ultima, estat)
     if resp:

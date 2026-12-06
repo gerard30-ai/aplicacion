@@ -146,3 +146,15 @@ def test_taula_fixa_coincideix_amb_les_receptes():
     from server.normativa.rebt import CIRCUITS
     for c, _, a, s, _, _ in CIRC:
         assert CIRCUITS[c]['A'] == a and str(CIRCUITS[c]['mm2']).replace('.', ',') == s, c
+
+def test_fallades_del_pc_ronda2():
+    from server.normativa.fets import fets
+    from server.agents.conversa import es_pregunta
+    assert '5.750 W' in ' '.join(fets('quina potència mínima té una electrificació bàsica?'))
+    di = ' '.join(fets("secció mínima de la derivació individual d'un habitatge"))
+    assert '6 mm²' in di and '32 mm' in di and 'ITC-BT-15' in di
+    assert es_pregunta("secció mínima de la derivació individual d'un habitatge")
+    ve = ' '.join(fets('secció de cable per a un punt de recàrrega de cotxe elèctric'))
+    assert 'ITC-BT-52' in ve and '7,4 kW = 32 A amb 6 mm²' in ve
+    assert 'OBLIGATORIS' in ' '.join(fets('quants punts de llum ha de tenir un dormitori de 12 m2'))
+    assert not es_pregunta('afegeix 3 endolls al menjador')

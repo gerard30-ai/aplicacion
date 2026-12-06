@@ -38,7 +38,9 @@ import re
 PREGUNTA = re.compile(r"\?|^\s*(quin|quina|quins|quines|quant|quanta|quants|quantes|com|cal|puc|es pot|pot|on|per que|perque|qué|què|"
                       r"cual|cuál|cuanto|cuánto|cuántas|cuantas|como|cómo|puedo|se puede|hace falta|es obligatori|és obligatori|which|how|can|what)\b", re.I)
 def es_pregunta(ordre):
-    return bool(PREGUNTA.search(str(ordre or '')))
+    from .flux import PREGUNTA as P2, ORDRE_VERB
+    o = str(ordre or '')
+    return bool(PREGUNTA.search(o) or P2.search(o)) and not (ORDRE_VERB.search(o) and '?' not in o)
 
 def historia(pressupost_id, n=6):
     rs = db.q("SELECT ordre, resposta FROM execucions WHERE pressupost_id=? AND resposta IS NOT NULL ORDER BY id DESC LIMIT ?", (pressupost_id, n))

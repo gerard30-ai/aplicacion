@@ -18,3 +18,10 @@ def test_posar_nom_a_l_instant(tmp_path, monkeypatch):
     assert llista[0]['obra'] == 'Pis Vilassar'
     main.app.dependency_overrides.clear()
     importlib.reload(cfg); importlib.reload(db)
+
+def test_ordre_de_nom_instantania():
+    from server.agents.flux import ordre_nom
+    assert ordre_nom('posa-li de nom Reforma cuina Maria') == [{'op': 'titol', 'titol': 'Reforma cuina Maria'}]
+    assert ordre_nom("canvia el títol a Pis Vilassar") == [{'op': 'titol', 'titol': 'Pis Vilassar'}]
+    assert ordre_nom('el client és Pepito Grillo') == [{'op': 'client', 'nom': 'Pepito Grillo'}]
+    assert ordre_nom('posa 3 endolls al menjador') is None

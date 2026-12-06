@@ -172,7 +172,7 @@ def _termes(q):
 # Temes amb la secció de la norma que els regula: si la pregunta en parla, aquesta secció va primer
 TEMES = [
     (r'\bbany|dutxa|banyera|lavabo', 'ITC-BT-27'), (r'piscina|font ornamental', 'ITC-BT-31'),
-    (r'recarrega|vehicle electric|cotxe electric|\bve\b', 'ITC-BT-52'), (r'caixa general de proteccio|\bcgp\b', 'ITC-BT-13'),
+    (r'recarrega|vehicle electric|cotxe electric|carregador|wallbox', 'ITC-BT-52'), (r'caixa general de proteccio|\bcgp\b', 'ITC-BT-13'),
     (r'derivacio individual', 'ITC-BT-15'), (r'comptador|centralitzacio', 'ITC-BT-16'), (r'sobretensio', 'ITC-BT-23'),
     (r'enllumenat exterior|fanal', 'ITC-BT-09'), (r'publica concurrencia', 'ITC-BT-28'), (r'previsio de carrega|grau d.electrificacio', 'ITC-BT-10'),
     (r'caiguda de tensio', 'ITC-BT-19'), (r'diametre.*tub|tubs?\b.*conductor', 'ITC-BT-21'),

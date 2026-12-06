@@ -35,8 +35,17 @@ FETS = [
     (r'\bc11\b|domotica|automatitzacio', [_circ(*CIRC[8])]),
     (r'\bc6\b|\bc7\b|circuits? addicional|electrificacio elevada|elevada', [
         "C6 = C1 addicional per cada 30 punts de llum; C7 = C2 addicional per cada 20 preses d'ús general o si l'habitatge fa més de 160 m² (" + T1 + ").",
-        "Electrificació elevada: més de 160 m², o si hi ha C8, C9, C10 o C11, o més de 30 punts de llum o 20 preses d'ús general (ITC-BT-25, apartat 2.3.2).",
-        "Electrificació bàsica: mínim 5.750 W a 230 V (IGA de 25 A); elevada: mínim 9.200 W (IGA de 40 A) (ITC-BT-10, apartat 2.1)."]),
+        "Electrificació elevada: més de 160 m², o si hi ha C8, C9, C10 o C11, o més de 30 punts de llum o 20 preses d'ús general (ITC-BT-25, apartat 2.3.2).",]),
+    (r'electrificacio|basica|potencia minima|\biga\b|potencia contractada', [
+        "Electrificació bàsica: potència mínima 5.750 W a 230 V (IGA de 25 A); electrificació elevada: mínim 9.200 W a 230 V (IGA de 40 A) (ITC-BT-10, apartat 2.1.1).",
+        "Electrificació elevada si: més de 160 m², o C8/C9/C10/C11, o més de 30 punts de llum o 20 preses d'ús general (ITC-BT-25, apartat 2.3.2)."]),
+    (r'derivacio individual', [
+        "Derivació individual d'habitatge: secció mínima 6 mm² de coure per a fase, neutre i protecció, i tub de 32 mm de diàmetre mínim (ITC-BT-15, apartat 3).",
+        "Caiguda de tensió màxima a la derivació individual: 1 % amb comptadors centralitzats, 1,5 % si és un sol usuari sense línia general d'alimentació (ITC-BT-15, apartat 3)."]),
+    (r'recarrega|vehicle electric|cotxe electric|carregador|wallbox|\bc13\b', [
+        "La recàrrega del vehicle elèctric va per la ITC-BT-52, NO per la taula 1 de la ITC-BT-25 (on no hi és): circuit propi (C13) segons l'esquema triat (1a, 1b, 2, 3a, 3b o 4).",
+        "Orientatiu en monofàsic a 230 V: 3,7 kW = 16 A amb 2,5 mm²; 7,4 kW = 32 A amb 6 mm² (ITC-BT-52). La secció final depèn de la longitud (caiguda de tensió, ITC-BT-19) i de l'esquema: si no saps la potència, pregunta-la.",
+        "Cada punt de recàrrega amb diferencial de 30 mA propi, com a mínim de classe A (ITC-BT-52)."]),
     (r'circuits|seccio|seccions|magnetotermic|\bpia\b|amper', ["Taula de circuits (" + T1 + "): " + ' '.join(_circ(*c) for c in CIRC)]),
     (r'diferencial|30 ?ma|sensibilitat', [
         "Als habitatges, els diferencials han de ser de 30 mA de sensibilitat, i com a mínim un per cada 5 circuits (ITC-BT-25, apartat 2.3, i ITC-BT-17)."]),
@@ -45,8 +54,8 @@ FETS = [
     (r'cuina', ["Cuina, punts mínims (" + T2 + "): C1 1 punt de llum fins a 10 m² (2 si en fa més) amb interruptor; C2 2 preses de 16 A (extractor i frigorífic); "
                 "C3 1 presa de 25 A (cuina/forn); C4 3 preses de 20 A (rentadora, rentaplats, termo); C5 3 preses de 16 A sobre el pla de treball; "
                 "C8 1 de calefacció si n'hi ha; C10 1 per a l'assecadora si n'hi ha. En total, sense C8/C10: 9 preses."]),
-    (r'menjador|sala|estar', ["Sala d'estar o menjador (" + T2 + "): C1 1 punt de llum fins a 10 m² (2 si en fa més); C2 3 preses (1 per cada 6 m², arrodonint cap amunt); C8 i C9 1 si n'hi ha."]),
-    (r'dormitori|habitacio', ["Dormitori (" + T2 + "): C1 1 punt de llum fins a 10 m² (2 si en fa més); C2 3 preses (1 per cada 6 m², arrodonint cap amunt); C8 i C9 1 si n'hi ha."]),
+    (r'menjador|sala|estar', ["Sala d'estar o menjador (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum si fa fins a 10 m² i 2 si en fa més, cada un amb interruptor; C2 3 preses com a mínim, i 1 per cada 6 m² arrodonint cap amunt si en surten més; C8 i C9 1 si n'hi ha."]),
+    (r'dormitori|habitacio', ["Dormitori (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum si fa fins a 10 m² i 2 si en fa més, cada un amb interruptor; C2 3 preses com a mínim, i 1 per cada 6 m² arrodonint cap amunt si en surten més; C8 i C9 1 si n'hi ha."]),
     (r'\bbanys?\b|lavabo|dutxa|banyera', ["Bany (" + T2 + "): C1 1 punt de llum amb interruptor; C5 1 presa de 16 A; C8 1 si hi ha calefacció."]),
     (r'passadis|distribuidor', ["Passadís o distribuïdor (" + T2 + "): C1 1 punt de llum cada 5 m de llargada, amb interruptor/commutador a cada accés; C2 1 presa fins a 5 m (2 si en fa més)."]),
     (r'rebedor|vestibul|entrada', ["Vestíbul (" + T2 + "): C1 1 punt de llum i 1 interruptor; C2 1 presa. Accés: C1 1 polsador de timbre."]),
@@ -75,4 +84,4 @@ def fets(q):
         if re.search(pat, s):
             for l in linies:
                 if l not in out: out.append(l)
-    return out[:14]
+    return out[:16]

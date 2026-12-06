@@ -55,6 +55,7 @@ function editaNom() {
   f.addEventListener('focusout', () => setTimeout(() => { if (!f.contains(document.activeElement) && document.body.contains(f)) desaNom(); }, 120));
   o.focus(); o.select();
 }
+async function canviaNom(id) { if (!P || P.id !== id) await obre(id); editaNom(); }
 async function desaNom() {
   const o = document.getElementById('nomObra'), c = document.getElementById('nomClient');
   if (!o || !P) return;
@@ -107,7 +108,7 @@ async function carregaLlista() {
   const f = (filtre.value || '').toLowerCase();
   ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || t('sense_client')] ??= []).push(p));
   llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map((p, i) =>
-    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><div class="txt"><b>${esc(p.obra || p.client || t('sense_titol'))}</b><small><span class="pill ${esc(p.estat)}">${esc(t(p.estat))}</span><span class="tab">${eur(p.total)}</span></small></div><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
+    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><div class="txt"><b>${esc(p.obra || p.client || t('sense_titol'))}</b><small><span class="pill ${esc(p.estat)}">${esc(t(p.estat))}</span><span class="tab">${eur(p.total)}</span></small></div><button class="b ico" title="${esc(t('canvia_nom'))}" onclick="event.stopPropagation();canviaNom(${p.id})">${ic('edit')}</button><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
     || `<p class="mut pet" style="padding:8px 10px">${t('cap_pressupost')}</p>`;
   return ps;
 }
