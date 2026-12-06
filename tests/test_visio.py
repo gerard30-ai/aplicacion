@@ -13,7 +13,7 @@ def test_planol_fa_ordre_de_pis(monkeypatch):
         {'tipus': 'balco', 'nom': 'BALCÓ'}, {'tipus': 'galeria', 'nom': 'GALERIA'}]})
     r = visio.analitza(b'x')
     q = rebt.detecta_installacio(r['ordre'])
-    assert q and q['m2'] == 80 and q['dormitoris'] == 2 and q['banys'] == 1 and q['terrassa']
+    assert q and q['m2'] == 80 and q['dormitoris'] == 2 and q['banys'] == 1 and q['balco'] and q['galeria'] and not q['terrassa']
 
 def test_quadre_antic_detecta_problemes(monkeypatch):
     _simula(monkeypatch, {'tipus': 'quadre', 'resum': 'Quadre antic', 'quadre': {'elements': [

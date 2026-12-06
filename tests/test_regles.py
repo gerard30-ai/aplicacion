@@ -71,3 +71,11 @@ def test_installacio_elevada():
     q = rebt.detecta_installacio("instal·lació elèctrica completa d'un pis amb electrificació elevada")
     assert q and q['elevada']
     assert rebt.installacio(q, 'ca')['quadre']['tipus'] == 'elevada'
+
+def test_numeros_sense_m2_no_son_superficie():
+    from server.normativa import rebt
+    q = rebt.detecta_installacio("instal·lació elèctrica completa amb cuina 10 punts, menjador 8 punts, balcó, galeria i despensa")
+    assert q['cuina_m2'] is None and q['menjador_m2'] is None
+    assert q['balco'] and q['galeria'] and q['despensa'] and not q['terrassa']
+    q = rebt.detecta_installacio("instal·lació elèctrica d'un pis amb menjador de 25 m2 i cuina de 9 m2")
+    assert q['menjador_m2'] == 25 and q['cuina_m2'] == 9

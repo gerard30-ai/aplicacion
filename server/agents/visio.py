@@ -40,7 +40,8 @@ def ordre_planol(d):
         if e and nom not in ' '.join(parts):
             parts.append(f"{nom} de {_int(e['m2'])} m2" if _int(e.get('m2')) else nom)
     if any(t in ('passadis', 'rebedor') for t in tipus): parts.append('passadís')
-    if any(t in ('balco', 'terrassa', 'galeria') for t in tipus): parts.append('terrassa')
+    for t, nom in (('terrassa', 'terrassa'), ('balco', 'balcó'), ('galeria', 'galeria'), ('despensa', 'despensa')):
+        if t in tipus: parts.append(nom)
     return parts[0] + (' amb ' + ', '.join(parts[1:]) if len(parts) > 1 else '')
 
 def problemes_quadre(q):

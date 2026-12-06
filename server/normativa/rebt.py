@@ -150,6 +150,9 @@ NOMS_EST = {
     'cuina': {'ca': 'Cuina', 'es': 'Cocina', 'en': 'Kitchen'},
     'terrassa': {'ca': 'Terrassa', 'es': 'Terraza', 'en': 'Terrace'},
     'garatge': {'ca': 'Garatge', 'es': 'Garaje', 'en': 'Garage'},
+    'balco': {'ca': 'Balcó', 'es': 'Balcón', 'en': 'Balcony'},
+    'galeria': {'ca': 'Galeria (rentadora i caldera)', 'es': 'Galería (lavadora y caldera)', 'en': 'Utility area (washer and boiler)'},
+    'despensa': {'ca': 'Rebost / despensa', 'es': 'Despensa', 'en': 'Pantry'},
 }
 
 def punts_estanca(tipus, m2=0, llarg=0, aire=False, calefaccio=False):
@@ -174,7 +177,11 @@ def punts_estanca(tipus, m2=0, llarg=0, aire=False, calefaccio=False):
         n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n)
         af('C2', 'endoll', 2); af('C3', 'endoll25', 1); af('C4', 'endoll', 3); af('C5', 'endoll', 3)
         if calefaccio: af('C8', 'endoll', 1)
-    elif tipus in ('terrassa',):
+    elif tipus == 'galeria':   # rentadora al C4 i caldera (zona humida) al C5
+        af('C1', 'llum', 1); af('C1', 'interruptor', 1); af('C4', 'endoll', 1); af('C5', 'endoll', 1)
+    elif tipus == 'despensa':
+        af('C1', 'llum', 1); af('C1', 'interruptor', 1); af('C2', 'endoll', 1)
+    elif tipus in ('terrassa', 'balco'):
         n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n)
     elif tipus == 'garatge':
         n = c(m2 / 10); af('C1', 'llum', n); af('C1', 'interruptor', n); af('C2', 'endoll', c(m2 / 10))
@@ -197,13 +204,14 @@ def detecta_installacio(ordre):
         return _num(m.group(1)) if m else defecte
     dorms = compta(r'habitacions|habitaciones|dormitoris|dormitorios|habitaci[oó]|dormitori|dormitorio|hab\.?')
     banys = compta(r'banys|baños|lavabos|bany|baño|lavabo')
-    sala = re.search(r'(?:menjador|sala|sal[oó]n|comedor)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
+    sala = re.search(r'(?:menjador|sala|sal[oó]n|comedor)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
     pass_ = re.search(r'(?:passad[ií]s|pasillo)\s+(?:de\s+)?(\d+)\s*(?:m|metres|metros)', o)
-    cuina = re.search(r'(?:cuina|cocina)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres|metros)?', o)
+    cuina = re.search(r'(?:cuina|cocina)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
     return {'op': 'installacio', 'elevada': bool(re.search(r'elevad|elevat', o)), 'm2': m2, 'dormitoris': dorms, 'banys': banys,
             'menjador_m2': int(sala.group(1)) if sala else None, 'passadis_m': int(pass_.group(1)) if pass_ else None,
             'cuina_m2': int(cuina.group(1)) if cuina else None,
-            'terrassa': bool(re.search(r'terrassa|terraza|balc[oó]', o)), 'garatge': bool(re.search(r'garatge|garaje', o)),
+            'terrassa': bool(re.search(r'terrassa|terraza', o)), 'balco': bool(re.search(r'balc[oó]', o)),
+            'galeria': bool(re.search(r'galeria|galer[ií]a|safareig|lavadero', o)), 'despensa': bool(re.search(r'despensa|rebost', o)), 'garatge': bool(re.search(r'garatge|garaje', o)),
             'aire': bool(re.search(r'aire|climatitz|climatiz|split', o)), 'calefaccio': bool(re.search(r'calefacci[oó] el[eèé]ctrica|radiadors? el[eèé]ctric', o)),
             've': bool(re.search(r'cotxe el[eèé]ctric|coche el[eèé]ctrico|vehicle el[eèé]ctric|wallbox|carregador|cargador|rec[aà]rrega', o)),
             'tv': bool(re.search(r'\btv\b|televisi|antena', o)), 'dades': bool(re.search(r'rj45|xarxa|red de datos|dades|internet', o))}
@@ -225,6 +233,9 @@ def distribueix(q):
     est = [('vestibul', 0, 0), ('menjador', sala, 0), ('cuina', cuina, 0), ('passadis', 0, pas)]
     est += [('dormitori', x, 0) for x in d_m2] + [('bany', 5, 0)] * banys
     if q.get('terrassa'): est.append(('terrassa', 8, 0))
+    if q.get('balco'): est.append(('balco', 3, 0))
+    if q.get('galeria'): est.append(('galeria', 4, 0))
+    if q.get('despensa'): est.append(('despensa', 2, 0))
     if q.get('garatge'): est.append(('garatge', 15, 0))
     return est
 
