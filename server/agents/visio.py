@@ -92,12 +92,34 @@ def problemes_quadre(q):
     for e in difs:
         s = _int(e.get('sensibilitat_ma'))
         if s and s > 30: out.append(f"El diferencial és de {s} mA: no protegeix les persones, cal de 30 mA.")
+    if difs and not any(_int(e.get('sensibilitat_ma')) for e in difs):
+        out.append("No puc llegir la sensibilitat del diferencial a la foto: comprova que sigui de 30 mA (si és de 300 mA, no protegeix les persones).")
     if 'iga' not in tipus: out.append("No hi ha interruptor general automàtic (IGA) amb protecció contra sobretensions.")
     if 'fusible' in tipus: out.append("Encara hi ha fusibles: cal canviar-los per magnetotèrmics.")
     if 'icp' in tipus: out.append("Hi ha un ICP antic: amb el comptador digital ja no cal, es pot treure.")
     n = sum(t == 'magnetotermic' for t in tipus)
     if n < 5: out.append(f"Només hi ha {n} circuit{'s' if n != 1 else ''}: l'electrificació bàsica en demana 5 (C1 a C5).")
     return out
+
+SIST_DIF = """Mira només els DIFERENCIALS (interruptors diferencials, porten botó de test "T" i el text "ID", "IΔn" o "mA") d'aquesta foto d'un quadre elèctric.
+Per a cadascun, copia literalment el que posa al costat de "IΔn" o "I∆n" (per exemple "0,300A", "0,03A", "30mA", "300mA").
+Respon NOMÉS amb JSON: {"diferencials": [{"text_literal": "...", "idn_ma": 30 | 300 | 500 | null}]}. Si no es llegeix, posa null; no ho endevinis."""
+
+def revisa_diferencials(imatge, mime, d):
+    """Segona mirada només als diferencials: la sensibilitat (30 o 300 mA) és el que més importa i el que més es llegeix malament."""
+    el = ((d.get('quadre') or {}).get('elements')) or []
+    difs = [e for e in el if str(e.get('tipus')).lower() == 'diferencial']
+    if not difs: return
+    try:
+        txt = llm.mira(imatge, mime, "Llegeix la sensibilitat dels diferencials.", sistema=SIST_DIF)
+        r = json.loads(re.search(r'\{.*\}', txt, re.S).group(0)).get('diferencials') or []
+    except Exception:
+        return
+    for e, x in zip(difs, r):
+        lit = str(x.get('text_literal') or '')
+        e['text'] = (str(e.get('text') or '') + ' IΔn ' + lit).strip()
+        v = _int(x.get('idn_ma'))
+        e['sensibilitat_ma'] = v if v else None
 
 def analitza(imatge, mime='image/jpeg', idioma='ca'):
     txt = llm.mira(imatge, mime, f"Idioma del resum: {NOMS.get(idioma, 'català')}. Analitza la imatge.", sistema=SIST)
@@ -107,6 +129,7 @@ def analitza(imatge, mime='image/jpeg', idioma='ca'):
     tipus = d.get('tipus') or 'altre'
     problemes = []
     if tipus == 'quadre':
+        revisa_diferencials(imatge, mime, d)
         problemes = problemes_quadre(d.get('quadre'))
         el = (d.get('quadre') or {}).get('elements') or []
         n_mag = sum(str(e.get('tipus')).lower() == 'magnetotermic' for e in el)
@@ -124,5 +147,9 @@ def analitza(imatge, mime='image/jpeg', idioma='ca'):
     elif tipus in ('planol', 'croquis') and any(str(e.get('tipus')).lower() in ('dormitori', 'bany', 'lavabo', 'cuina', 'menjador', 'sala') for e in d.get('estances') or []):
         ordre = ordre_planol(d)
     else:
-        ordre = (d.get('ordre') or '').strip()
+        # feines que no són d'electricitat (clima, parquet, obra...): l'app encara no té receptes i el cercador
+        # podria posar-hi aparells que no toquen; s'ensenyen les feines però no es fa cap ordre automàtica
+        feines = [str(f) for f in d.get('feines') or [] if f]
+        if feines: problemes = ["Feines que hi veig (encara no les puc pressupostar soles): " + '; '.join(feines)]
+        ordre = ''
     return {'tipus': tipus, 'resum': (d.get('resum') or '').strip(), 'problemes': problemes, 'ordre': ordre, 'dades': d}

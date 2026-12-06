@@ -153,10 +153,16 @@ MARQUES_NOMS = {'efapel', 'chint', 'unex', 'hager', 'schneider', 'simon', 'legra
                 'kosner', 'daikin', 'mitsubishi', 'fujitsu', 'baxi', 'saunier', 'junkers', 'vaillant', 'ariston', 'roca', 'grohe', 'ducasa', 'irsap'}
 GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric', 'electrico', 'pressupost', 'presupuesto', 'ppto', 'feina', 'trabajo', 'instalacio', 'instalacion'}
 
+MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'cassette', 'conductes', 'conductos', 'calentador', 'escalfador')
+
 def _encaixa(q, c):
-    """L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
+    """Una màquina (split, caldera...) només val si la petició la demana: «conducte 40x20» no és un «split de conductes».
+    L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
     desc = set(normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or '')).split())
+    primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
+    if primera in MAQUINES and primera not in normalitza(q).split():
+        return False
     for g in termes_consulta(q):
         if any(x in MARQUES_NOMS or x.isdigit() or x in GENERIC or re.fullmatch(r'\d+p\d+|\d+[a-z]+', x) for x in g): continue
         return any(any(d.startswith(x[:max(4, len(x) - 2)]) for d in desc) for x in g)

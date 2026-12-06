@@ -57,3 +57,21 @@ def test_aparells_agrupats_amb_quantitat(monkeypatch):
         {'tipus': 'diferencial', 'text': 'NL1-63 40A 0,03A', 'quantitat': 5}, {'tipus': 'magnetotermic', 'text': 'C16', 'quantitat': 15}]}})
     r = visio.analitza(b'x')
     assert r['ordre'] == '' and len(r['dades']['quadre']['elements']) == 23
+
+def test_segona_mirada_als_diferencials(monkeypatch):
+    respostes = [json.dumps({'tipus': 'quadre', 'quadre': {'elements': [
+        {'tipus': 'diferencial', 'text': 'MERLIN GERIN multi9 ID 25A', 'sensibilitat_ma': 30},
+        {'tipus': 'magnetotermic', 'text': 'C16'}]}}),
+        json.dumps({'diferencials': [{'text_literal': '0,300A', 'idn_ma': 300}]})]
+    monkeypatch.setattr(llm, 'mira', lambda *a, **k: respostes.pop(0))
+    assert any('300 mA' in p for p in visio.analitza(b'x')['problemes'])
+
+def test_croquis_sense_electricitat_no_fa_ordre(monkeypatch):
+    _simula(monkeypatch, {'tipus': 'croquis', 'feines': ['conducte 40x20 exterior', 'parquet 16 m2'], 'ordre': 'conducte 40x20'})
+    r = visio.analitza(b'x')
+    assert r['ordre'] == '' and 'parquet' in r['problemes'][0]
+
+def test_conducte_no_es_un_split():
+    from server.agents import flux
+    assert not flux._encaixa('conducte 40x20 exterior', {'descripcio': 'SPLIT CONDUCTOS R32 KOSNER KSTI-24/71'})
+    assert flux._encaixa('split kosner', {'descripcio': 'SPLIT CONDUCTOS R32 KOSNER KSTI-24/71'})
