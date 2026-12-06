@@ -33,46 +33,44 @@ SINONIMS = {
     'sobretensions': 'sobretensiones', 'recarrega': 'recarga vehiculo', 'cotxe': 'vehiculo electrico', 've': 'vehiculo electrico', 'piscina': 'piscina',
     'garatge': 'garaje aparcamiento', 'local': 'local', 'butlleti': 'certificado instalacion', 'certificat': 'certificado', 'revisio': 'inspeccion revision',
     'aire': 'climatizacion', 'clima': 'climatizacion', 'climatitzacio': 'climatizacion', 'caldera': 'caldera generador calor', 'calefaccio': 'calefaccion',
-    'aerotermia': 'bomba calor', 'conducte': 'conducto', 'conductes': 'conductos', 'aillament': 'aislamiento', 'coquilla': 'aislamiento tuberia',
+    'aerotermia': 'bomba calor', 'conducte': 'conducto', 'conductes': 'conductos', 'aillament': 'aislamiento termico', 'canonada': 'tuberia tuberias red', 'canonades': 'tuberias tuberia red', 'xarxa': 'red', 'coquilla': 'aislamiento tuberia',
     'ventilacio': 'ventilacion', 'manteniment': 'mantenimiento', 'acs': 'agua caliente sanitaria', 'radiador': 'emisor radiador', 'terra radiant': 'suelo radiante',
     'xemeneia': 'chimenea evacuacion', 'fums': 'productos combustion', 'rendiment': 'rendimiento eficiencia', 'kw': 'kw potencia',
 }
 STOP = {'de', 'del', 'la', 'el', 'els', 'les', 'los', 'las', 'un', 'una', 'per', 'para', 'con', 'amb', 'i', 'y', 'a', 'en', 'que', 'al', 'es', 'o',
         'quin', 'quina', 'quins', 'quines', 'qual', 'cual', 'com', 'como', 'cal', 'ha', 'han', 'pot', 'puc', 'he', 'fa', 'falta', 'necessito', 'posar'}
 
-# Inici d'un tros: articles, ITC/IT i apartats numerats
-TITOL = re.compile(r'^(?:(?P<itc>ITC[‐-]BT[‐-]\d{2})\b.*|(?P<art>Art[íi]culo \d+[\w]*\.?.*)|(?P<it>IT \d(?:\.\d+){0,3}\.?\s+[A-ZÁÉÍÓÚ].*)'
-                   r'|(?P<ap>\d{1,2}(?:\.\d{1,2}){0,3}\.?\s+[A-ZÁÉÍÓÚÑ][^.]{2,90}))$')
-
-def text_pdf(path):
-    try:
-        import pdfplumber
-        with pdfplumber.open(path) as pdf:
-            return '\n'.join((p.extract_text() or '') for p in pdf.pages)
-    except ImportError:
-        from pypdf import PdfReader
-        return '\n'.join((p.extract_text() or '') for p in PdfReader(path).pages)
+# Títols. Una ITC només comença de veritat si poc després hi ha «1. OBJETO...» (així no ens enganyen l'índex ni les capçaleres de pàgina)
+ITC = re.compile(r'^(?:INSTRUCCI[ÓO]N T[ÉE]CNICA COMPLEMENTARIA\s+)?(ITC[‐-]BT[‐-](\d{2}))\b(.{0,120})$')
+OBJECTE = re.compile(r'^1\.?\s+(OBJETO|CAMPO|[ÁA]MBITO|GENERALIDADES)', re.I)
+ART = re.compile(r'^(Art[íi]culo \d+\w*)\.\s+\S')
+IT = re.compile(r'^(IT \d(?:\.\d+){0,5})\.?\s+[A-ZÁÉÍÓÚÑ]')
+AP = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){1,4})\.?\s+[A-ZÁÉÍÓÚÑ][^.]{2,100}$|^(\d{1,2})\.?\s+[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,/()\-]{3,100}$')
+SOROLL = re.compile(r'^(BOLET[ÍI]N OFICIAL DEL ESTADO|LEGISLACI[ÓO]N CONSOLIDADA|P[áa]gina \d+|=== p[àa]gina)', re.I)
 
 def trossos(text, norma, mida=1400):
-    """Parteix el text per títols (article, ITC, IT, apartat) i en trossos de ~mida caràcters. Cada tros porta la seva referència."""
-    out, ref_doc, ref_ap, buf = [], norma, '', []
+    """Parteix el text per ITC / IT / article / apartat i en trossos de ~mida caràcters. Cada tros porta la seva referència."""
+    linies = [l.strip() for l in text.splitlines()]
+    out, buf = [], []
+    doc, ap, num_itc = '', '', 0
     def tanca():
         t = re.sub(r'[ \t]+', ' ', '\n'.join(buf)).strip()
         if len(t) > 80:
-            ref = ref_doc + (f', {ref_ap}' if ref_ap else '')
+            ref = ', '.join(x for x in (norma if not doc.startswith('ITC') else '', doc, ap) if x)
             for i in range(0, len(t), mida):
                 out.append({'norma': norma, 'ref': ref, 'text': t[max(0, i - 150):i + mida]})
         buf.clear()
-    for l in text.splitlines():
-        l = l.strip()
-        if not l or re.match(r'^(BOLETÍN OFICIAL DEL ESTADO|LEGISLACIÓN CONSOLIDADA|Página \d+)', l): continue
-        m = TITOL.match(l)
-        if m:
-            tanca()
-            if m['itc']: ref_doc, ref_ap = m['itc'].replace('‐', '-'), ''
-            elif m['art']: ref_ap = re.match(r'Art[íi]culo \d+\w*', m['art']).group(0)
-            elif m['it']: ref_ap = re.match(r'IT \d(?:\.\d+)*', m['it']).group(0)
-            else: ref_ap = l[:60]
+    for k, l in enumerate(linies):
+        if not l or SOROLL.match(l): continue
+        m = ITC.match(l)
+        if m and int(m.group(2)) > num_itc and any(OBJECTE.match(x) for x in linies[k + 1:k + 14]):
+            tanca(); doc, ap, num_itc = m.group(1).replace('‐', '-'), '', int(m.group(2))
+        elif ART.match(l):
+            tanca(); doc, ap = ART.match(l).group(1), ''
+        elif IT.match(l):
+            tanca(); doc, ap = IT.match(l).group(1), ''
+        elif AP.match(l):
+            tanca(); mm = AP.match(l); ap = 'apartat ' + (mm.group(1) or mm.group(2)) + ' ' + re.sub(r'^[\d.\s]+', '', l)[:50].strip()
         buf.append(l)
     tanca()
     return out
