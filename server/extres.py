@@ -109,7 +109,7 @@ def _peca_ok(k, desc, kwp, inv_kw, pvp):
         return bool(re.search(r'panel|m[oó]dulo', d)) and bool(re.search(r'solar|fotovolt|monocrist|\bpv\b', d)) and not re.search(r'estructura|soporte|shed|portico|p[oó]rtico|fijaci|cable|conector|cargador|lampara|farola|aislante', d) and bool(w) and 300 <= int(w.group(1)) <= 750 and pvp < 600
     if k == 'inversor':
         p = _kw(d)
-        return 'inversor' in d and not re.search(r'bater|cargador|vehic', d) and p is not None and inv_kw / 1.3 <= p <= inv_kw * 1.6
+        return 'inversor' in d and not re.search(r'bater|cargador|vehic', d) and p is not None and kwp / 1.2 <= p <= kwp * 1.5
     if k == 'estructura':
         return bool(re.search(r'estructura|soporte|carril|perfil', d)) and bool(re.search(r'solar|fotovolt|panel', d)) and pvp < 250
     if k == 'cable_solar':
@@ -165,8 +165,15 @@ def estudi_fotovoltaic(empresa, d):
             peces.append({'peça': k, 'article': x['descripcio'], 'quantitat': q, 'pvp': x['pvp'], 'import': imp, 'font': x.get('font')})
         else:
             sense_preu.append(k); peces.append({'peça': k, 'article': None, 'quantitat': q, 'pvp': None, 'import': None})
+    pn = next((p for p in peces if p['peça'] == 'panell' and p['article']), None)
+    if pn:   # kWp real amb la potència del panell triat
+        mw = re.search(r'(\d{3})\s*w', pn['article'].lower())
+        if mw and int(mw.group(1)) != wp:
+            wp = float(mw.group(1)); kwp = round(n * wp / 1000, 2); prod = kwp * rend
+            estalvi = prod * auto * preu_kwh + prod * (1 - auto) * preu_exc
+            cost = sum(p['import'] or 0 for p in peces)
     ma_obra = float(d.get('hores_ma_obra') or (8 * max(1, kwp / 3)))
-    cost_total = round(cost, 2)
+    cost_total = round(sum(p['import'] or 0 for p in peces), 2)
     retorn = round(cost_total / estalvi, 1) if cost_total and estalvi > 0 and not sense_preu else None   # amb peces sense preu el retorn no es calcula
     return {
         'dades': {'lloc': lloc, 'lat': lat, 'lon': lon, 'inclinacio': incl, 'azimut': az, 'consum_anual_kwh': round(consum), 'font_produccio': font},
