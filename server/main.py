@@ -1,5 +1,5 @@
 """Servidor de l'app de pressupostos per veu.  Arrencar:  uvicorn server.main:app --host 0.0.0.0 --port 8000"""
-import asyncio, json, os, queue, re, smtplib, threading
+import asyncio, json, os, queue, re, shutil, smtplib, threading
 from email.message import EmailMessage
 from fastapi import FastAPI, Request, HTTPException, Depends, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse
@@ -10,6 +10,7 @@ from .agents import runner, flux, llm
 from .pressupost import model as M
 from .pressupost import estil as estil_mod
 from .pressupost import partides as PP
+from . import us
 
 WEB = os.path.join(config.ARREL, 'web')
 app = FastAPI(title='Pressupostos per veu')
@@ -90,12 +91,23 @@ def admin_pg(req: Request):
     return pagina('admin.html')
 
 # ---------- API: sessió ----------
+_intents = {}
+@app.get('/healthz')
+def healthz():
+    db.q("SELECT 1"); return {'ok': True}
+
 @app.post('/api/login')
 async def api_login(req: Request):
+    import time
     d = await req.json()
+    clau = ((d.get('email') or '').strip().lower(), req.client.host if req.client else '')
+    ara = time.time(); fets = [t for t in _intents.get(clau, []) if ara - t < 300]
+    if len(fets) >= 8: raise HTTPException(429, 'Massa intents. Espera 5 minuts i torna-ho a provar.')
+    _intents[clau] = fets
     u = db.q("SELECT * FROM usuaris WHERE email=? AND actiu=1", ((d.get('email') or '').strip().lower(),), un=True)
     if not u or not db.check_pw(d.get('contrasenya', ''), u['hash']):
-        raise HTTPException(401, 'Correu o contrasenya incorrectes')
+        _intents[clau].append(ara); raise HTTPException(401, 'Correu o contrasenya incorrectes')
+    _intents.pop(clau, None)
     db.q("UPDATE usuaris SET ultim_acces=datetime('now') WHERE id=?", (u['id'],))
     r = JSONResponse({'ok': True, 'desti': '/admin' if u['rol'] == 'admin' else '/app'})
     r.set_cookie('sessio', signer.dumps(u['id']), httponly=True, samesite='lax', max_age=60 * 60 * 24 * 14)
@@ -322,6 +334,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
     idioma = cos.get('idioma') if cos.get('idioma') in ('ca', 'es', 'en') else 'ca'
     if not ordre: raise HTTPException(400, 'Ordre buida')
     cfg = config_usuari(u['id']); qq = queue.Queue()
+    us.comprova(u['id'], cfg); us.suma(u['id'], 'ordre')
     def corre():
         try:
             r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg, idioma=idioma)
@@ -342,6 +355,7 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
 async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u=Depends(cal_oficial)):
     from .agents import visio
     p = _pres(u['id'], pid)
+    us.comprova(u['id'], config_usuari(u['id'])); us.suma(u['id'], 'foto')
     dades = await foto.read()
     if len(dades) > 15 * 1024 * 1024: raise HTTPException(413, 'Foto massa gran (màxim 15 MB)')
     mime = foto.content_type if (foto.content_type or '').startswith('image/') else 'image/jpeg'
@@ -352,6 +366,44 @@ async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u
         return await asyncio.to_thread(visio.analitza, dades, mime, idioma if idioma in ('ca', 'es', 'en') else 'ca')
     except Exception as e:
         raise HTTPException(502, f"No he pogut llegir la foto: {e}")
+
+# ---------- API: dades de l'empresa (RGPD) i ús de la IA ----------
+@app.get('/api/us')
+def api_us(u=Depends(cal_propietari)):
+    cfg = config_usuari(u['id']); return {'mes': us.mes(), 'usat': us.usat(u['id']), 'limit': us.limit(cfg)}
+
+@app.get('/api/empresa/exporta')
+def api_empresa_exporta(u=Depends(cal_propietari)):
+    """Descàrrega de totes les dades de l'empresa (dret d'accés i portabilitat, RGPD)."""
+    import io, zipfile
+    b = io.BytesIO(); eid = u['id']
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+        def j(nom, v): z.writestr(nom, json.dumps(v, ensure_ascii=False, indent=2, default=str))
+        j('pressupostos.json', db.q("SELECT * FROM pressupostos WHERE usuari_id=?", (eid,)))
+        j('partides.json', db.q("SELECT * FROM partides WHERE usuari_id=?", (eid,)))
+        j('parts.json', db.q("SELECT * FROM parts WHERE usuari_id=?", (eid,)))
+        j('configuracio.json', config_usuari(eid))
+        j('equip.json', db.q("SELECT id, email, nom, rol_empresa, creat FROM usuaris WHERE empresa_id=?", (eid,)))
+        base = os.path.join(config.DADES, 'usuaris', str(eid)); pres = os.path.join(config.DADES, 'pressupostos', str(eid))
+        for arrel, pre in ((base, 'fitxers/'), (pres, 'pdf/')):
+            for r, _, fs in os.walk(arrel):
+                for f in fs: z.write(os.path.join(r, f), pre + os.path.relpath(os.path.join(r, f), arrel))
+    b.seek(0)
+    return StreamingResponse(b, media_type='application/zip', headers={'Content-Disposition': 'attachment; filename="dades_empresa.zip"'})
+
+@app.delete('/api/empresa')
+def api_empresa_esborra(confirma: str = '', u=Depends(cal_propietari)):
+    """Esborra TOT de l'empresa i els seus usuaris (dret de supressió). Cal ?confirma=esborra-tot."""
+    if confirma != 'esborra-tot': raise HTTPException(400, "Per confirmar, afegeix confirma=esborra-tot")
+    if u['rol'] == 'admin': raise HTTPException(400, "No es pot esborrar un compte d'administrador")
+    eid = u['id']
+    ex = [r['id'] for r in db.q("SELECT id FROM execucions WHERE usuari_id=?", (eid,))]
+    for e in ex: db.q("DELETE FROM passos WHERE execucio_id=?", (e,)); db.q("DELETE FROM logs WHERE execucio_id=?", (e,))
+    for t in ('execucions', 'pressupostos', 'partides', 'parts'): db.q(f"DELETE FROM {t} WHERE usuari_id=?", (eid,))
+    db.q("DELETE FROM configuracions WHERE usuari_id=?", (eid,)); us.inicia(); db.q("DELETE FROM us_ia WHERE empresa_id=?", (eid,))
+    for d in (os.path.join(config.DADES, 'usuaris', str(eid)), os.path.join(config.DADES, 'pressupostos', str(eid))): shutil.rmtree(d, ignore_errors=True)
+    db.q("DELETE FROM usuaris WHERE empresa_id=?", (eid,)); flux.reinicia_cercador(eid)
+    r = JSONResponse({'ok': True}); r.delete_cookie('sessio'); return r
 
 # ---------- API: equip de l'empresa (propietari, oficials, ajudants) ----------
 ROLS_EQUIP = ('oficial', 'ajudant')

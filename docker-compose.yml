@@ -1,0 +1,15 @@
+# Servidor únic a la UE amb https automàtic (Caddy). Les claus van al fitxer .env (mai al repositori).
+services:
+  app:
+    build: .
+    restart: always
+    env_file: .env
+    volumes: ["./dades:/dades"]
+  caddy:
+    image: caddy:2
+    restart: always
+    ports: ["80:80", "443:443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    depends_on: [app]
+volumes:
+  caddy_data:
