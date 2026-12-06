@@ -4,6 +4,7 @@ i un cercador (SQLite FTS5, tot local). L'agent conversador hi consulta abans de
 Ús (al PC o servidor; el text és públic, BOE):
     python -m server.normativa.kb --baixa        # baixa REBT i RITE consolidats del BOE i els indexa
     python -m server.normativa.kb --indexa       # torna a indexar els PDF de dades/normativa/
+    python -m server.normativa.kb --comprova     # banc de proves: cada pregunta ha de citar la ITC/IT bona
     python -m server.normativa.kb "secció mínima circuit cuina"   # prova de cerca
 """
 import os, re, sqlite3, sys, urllib.request
@@ -162,10 +163,45 @@ def context(q, n=3, max_chars=3500):
         out.append(f"[{t['ref']}]\n{frag}"); total += len(frag)
     return '\n\n'.join(out)
 
+# Banc de proves amb el text real: pregunta -> referències acceptades (la primera cita ha de començar per alguna d'aquestes)
+PROVES = [
+    ('secció mínima del circuit de la rentadora i el termo', ['ITC-BT-25']),
+    ('nombre de circuits en un habitatge amb electrificació elevada', ['ITC-BT-25', 'ITC-BT-10']),
+    ('puc posar un endoll al volum 1 del bany', ['ITC-BT-27']),
+    ('instal·lació elèctrica d\'una piscina', ['ITC-BT-31']),
+    ('punt de recàrrega del vehicle elèctric en un garatge', ['ITC-BT-52']),
+    ('caixa general de protecció', ['ITC-BT-13']),
+    ('secció de la derivació individual', ['ITC-BT-15']),
+    ('centralització de comptadors', ['ITC-BT-16']),
+    ('interruptor general automàtic i diferencial al quadre de l\'habitatge', ['ITC-BT-17', 'ITC-BT-25']),
+    ('protecció contra sobretensions', ['ITC-BT-23']),
+    ('diàmetre dels tubs per als conductors', ['ITC-BT-21']),
+    ('presa de terra de l\'habitatge', ['ITC-BT-18', 'ITC-BT-26']),
+    ('enllumenat exterior', ['ITC-BT-09']),
+    ('locals de pública concurrència', ['ITC-BT-28']),
+    ('aïllament tèrmic de les canonades de calefacció', ['RITE, IT 1.2.4.2']),
+    ('temperatura operativa i humitat relativa de confort', ['RITE, IT 1.1.4.1']),
+    ('qualitat de l\'aire interior i ventilació', ['RITE, IT 1.1.4.2']),
+    ('manteniment i inspecció de les instal·lacions tèrmiques', ['RITE, IT 3', 'RITE, Artículo 2', 'RITE, Artículo 3']),
+]
+
+def comprova():
+    """Passa el banc de proves contra la normativa indexada. Retorna (encerts, total) i ho imprimeix."""
+    ok = 0
+    for q, refs in PROVES:
+        r = cerca(q, 3)
+        primera = r[0]['ref'] if r else '(res)'
+        bo = any(primera.startswith(x) for x in refs)
+        ok += bo
+        print(f"{'OK ' if bo else 'MAL'}  {q}  ->  {primera}" + ('' if bo else f"   (esperat: {' / '.join(refs)}; altres: {[x['ref'] for x in r[1:]]})"))
+    print(f"\n{ok}/{len(PROVES)} correctes")
+    return ok, len(PROVES)
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['--baixa']: baixa()
     elif a[:1] == ['--indexa']: indexa()
+    elif a[:1] == ['--comprova']: sys.exit(0 if (lambda r: r[0] == r[1])(comprova()) else 1)
     elif a:
         for t in cerca(' '.join(a), 4): print(f"--- {t['ref']}\n{t['text'][:500]}\n")
     else: print(__doc__)
