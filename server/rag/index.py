@@ -46,6 +46,7 @@ def construeix(db_path=DB):
         for r in df.to_dict('records'):
             desc = g(r, 'descripcio')
             if not desc: continue
+            if f.get('marca') and f['marca'].lower() not in desc.lower(): desc = f"{f['marca']} {desc}"   # «CHINT ...» perquè la marca es pugui buscar
             pvp = num(r.get(col.get('pvp'))) if 'pvp' in col else None
             if pvp is None and 'pvp_alternatiu' in col:
                 pvp = num(r.get(col['pvp_alternatiu']))

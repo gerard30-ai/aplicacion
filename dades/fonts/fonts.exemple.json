@@ -49,6 +49,44 @@
         "divisio": "Divisió",
         "net": "Net aprox. (€)"
       }
+    },
+    {
+      "id": "chint",
+      "nom": "Tarifa CHINT agost 2026",
+      "fitxer": "tarifa_chint_agost_2026.xlsx",
+      "full": "Alfanumérico v2608_1_Clientes",
+      "prioritat": 2,
+      "columnes": {
+        "ref": "REFERENCIA",
+        "codi": "REFERENCIA",
+        "descripcio": "DESCRIPCIÓN",
+        "pvp": "PVP 2026_08",
+        "grup": "SECCIÓN",
+        "categoria": "CAPÍTULO",
+        "subcategoria": "SERIE"
+      },
+      "marca": "CHINT"
+    },
+    {
+      "id": "unex",
+      "nom": "Tarifa Unex 2026-03",
+      "fitxer": "tarifa_unex_2026-03.xlsx",
+      "full": "Material Unex",
+      "prioritat": 2,
+      "columnes": {
+        "ref": "Ref. Unex",
+        "codi": "Codi banc",
+        "descripcio": "Descripció",
+        "pvp": "PVP tarifa (€)",
+        "unitat": "Unitat"
+      }
+    },
+    {
+      "id": "efapel",
+      "nom": "Tarifa EFAPEL 2026 (PDF)",
+      "fitxer": "tarifa_efapel_2026.pdf",
+      "marca": "EFAPEL",
+      "prioritat": 2
     }
   ]
 }
