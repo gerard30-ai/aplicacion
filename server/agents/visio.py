@@ -72,10 +72,10 @@ def _corregeix(e):
     if re.search(r'\b(mun|mcn|mbn|ncn|nbh)\w*|\b[bcd](6|10|16|20|25|32|40)\b', str(e.get('text') or '').lower()) and e.get('tipus') == 'diferencial' \
             and not re.search(r'i[δd∆]n|0[,.]0?3', t):
         e['tipus'] = 'magnetotermic'
-    m = re.search(r'0[,.](\d{1,3})a', t) or re.search(r'(\d{2,3})ma', t)
-    if e.get('tipus') == 'diferencial' and m:
-        v = m.group(1)
-        e['sensibilitat_ma'] = int(round(float('0.' + v) * 1000)) if m.re.pattern.startswith('0') else int(v)
+    vals = [int(round(float('0.' + v) * 1000)) for v in re.findall(r'0[,.](\d{1,3})a', t)] + [int(v) for v in re.findall(r'(\d{2,3})ma', t)]
+    vals = [v for v in vals if v in (10, 30, 100, 300, 500, 1000)]
+    if e.get('tipus') == 'diferencial' and vals:   # el pitjor valor llegit mana: és el cas perillós
+        e['sensibilitat_ma'] = max(vals + ([_int(e['sensibilitat_ma'])] if _int(e.get('sensibilitat_ma')) else []))
     return e
 
 def problemes_quadre(q):
@@ -105,21 +105,43 @@ SIST_DIF = """Mira només els DIFERENCIALS (interruptors diferencials, porten bo
 Per a cadascun, copia literalment el que posa al costat de "IΔn" o "I∆n" (per exemple "0,300A", "0,03A", "30mA", "300mA").
 Respon NOMÉS amb JSON: {"diferencials": [{"text_literal": "...", "idn_ma": 30 | 300 | 500 | null}]}. Si no es llegeix, posa null; no ho endevinis."""
 
+def trossos(imatge, n=2, solapa=0.2):
+    """Talla la foto en n×n trossos que se solapen i els amplia: el model llegeix millor la lletra petita de les plaques."""
+    import io
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(io.BytesIO(imatge))).convert('RGB')
+    w, h = im.size; tw, th = int(w / n * (1 + solapa)), int(h / n * (1 + solapa))
+    out = []
+    for j in range(n):
+        for i in range(n):
+            x0 = min(max(0, int(i * w / n - w / n * solapa / 2)), w - tw); y0 = min(max(0, int(j * h / n - h / n * solapa / 2)), h - th)
+            t = im.crop((x0, y0, x0 + tw, y0 + th))
+            f = 1600 / max(t.size)
+            if f > 1: t = t.resize((int(t.width * f), int(t.height * f)), Image.LANCZOS)
+            b = io.BytesIO(); t.save(b, 'JPEG', quality=90); out.append(b.getvalue())
+    return out
+
 def revisa_diferencials(imatge, mime, d):
     """Segona mirada només als diferencials: la sensibilitat (30 o 300 mA) és el que més importa i el que més es llegeix malament."""
     el = ((d.get('quadre') or {}).get('elements')) or []
     difs = [e for e in el if str(e.get('tipus')).lower() == 'diferencial']
     if not difs: return
-    try:
-        txt = llm.mira(imatge, mime, "Llegeix la sensibilitat dels diferencials.", sistema=SIST_DIF)
-        r = json.loads(re.search(r'\{.*\}', txt, re.S).group(0)).get('diferencials') or []
-    except Exception:
-        return
-    for e, x in zip(difs, r):
-        lit = str(x.get('text_literal') or '')
-        e['text'] = (str(e.get('text') or '') + ' IΔn ' + lit).strip()
-        v = _int(x.get('idn_ma'))
-        e['sensibilitat_ma'] = v if v else None
+    lectures = []
+    try: peces = [imatge] + trossos(imatge)   # foto sencera + 4 trossos ampliats
+    except Exception: peces = [imatge]
+    for k, peca in enumerate(peces):
+        try:
+            txt = llm.mira(peca, mime if k == 0 else 'image/jpeg', "Llegeix la sensibilitat dels diferencials.", sistema=SIST_DIF)
+            lectures += json.loads(re.search(r'\{.*\}', txt, re.S).group(0)).get('diferencials') or []
+        except Exception:
+            continue
+    vals = [_int(x.get('idn_ma')) for x in lectures if _int(x.get('idn_ma'))]
+    lit = ' '.join(str(x.get('text_literal') or '') for x in lectures if x.get('text_literal'))
+    # si algun tros llegeix més de 30 mA, mana (és el cas perillós); si no se'n llegeix cap, queda desconeguda
+    pitjor = max(vals) if vals else None
+    for e in difs:
+        e['text'] = (str(e.get('text') or '') + (' IΔn ' + lit if lit else '')).strip()
+        e['sensibilitat_ma'] = pitjor
 
 def analitza(imatge, mime='image/jpeg', idioma='ca'):
     txt = llm.mira(imatge, mime, f"Idioma del resum: {NOMS.get(idioma, 'català')}. Analitza la imatge.", sistema=SIST)
