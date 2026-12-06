@@ -158,3 +158,12 @@ def test_fallades_del_pc_ronda2():
     assert 'ITC-BT-52' in ve and '7,4 kW = 32 A amb 6 mm²' in ve
     assert 'OBLIGATORIS' in ' '.join(fets('quants punts de llum ha de tenir un dormitori de 12 m2'))
     assert not es_pregunta('afegeix 3 endolls al menjador')
+
+def test_fallades_del_pc_ronda3():
+    from server.normativa.fets import fets
+    from server.agents.flux import ordre_nom
+    d = fets('quants punts de llum i preses ha de tenir un dormitori de 12 m2')
+    assert d[0].startswith('Per a 12 m²') and '2 punts de llum' in d[0] and '3 preses' in d[0]
+    assert '4 preses' in fets('menjador de 20 m2')[0]
+    assert 'GROC-VERD' in ' '.join(fets('de quin color és el conductor de protecció?'))
+    assert ordre_nom('posa-li de nom Reforma cuina Maria')[0]['titol'] == 'Reforma cuina Maria'

@@ -419,7 +419,7 @@ def redacta(entrada, ex: Execucio):
             if a.get('telefon'): d['telefons'] = a['telefon']
             if cl[0] and cl != abans: fets.append(f"client {cl[0]}")
         elif op == 'titol' and _valid(a.get('titol')):
-            d['titol'] = a['titol'].upper(); d['obra'] = a['titol'].lower(); fets.append(f"títol {d['titol']}")
+            d['titol'] = d['obra'] = a['titol'].strip(); fets.append(f"títol {d['titol']}")
         elif op == 'idioma' and a.get('idioma') in ('ca', 'es'):
             d['idioma'] = a['idioma']; fets.append('idioma ' + ('català' if a['idioma'] == 'ca' else 'castellà'))
         elif op == 'ma_obra':
@@ -535,7 +535,13 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         if not fets and not no_trobats and SALUTACIO.fullmatch(ordre.strip(' .!?¡¿')):
             resposta = (FRASES.get(idioma) or FRASES['ca'])['hola']
         from . import conversa
-        r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0), context_empresa(config))
+        nom = ordre_nom(ordre)
+        if nom:   # només canviar el nom: confirmació curta, sense recordatoris
+            k = 'titol' if nom[0]['op'] == 'titol' else 'nom'
+            r2 = {'ca': 'Fet: ara es diu «{}».', 'es': 'Hecho: ahora se llama «{}».', 'en': 'Done: it is now called "{}".'}.get(idioma, 'Fet: ara es diu «{}».').format(nom[0][k]) \
+                if k == 'titol' else {'ca': 'Fet: el client és {}.', 'es': 'Hecho: el cliente es {}.', 'en': 'Done: the client is {}.'}.get(idioma, 'Fet: el client és {}.').format(nom[0][k])
+        else:
+            r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0), context_empresa(config))
         if r2:
             ex.log('revisor', 'Resposta redactada per l\'agent conversador')
             resposta = r2

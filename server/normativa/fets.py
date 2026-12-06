@@ -49,13 +49,17 @@ FETS = [
     (r'circuits|seccio|seccions|magnetotermic|\bpia\b|amper', ["Taula de circuits (" + T1 + "): " + ' '.join(_circ(*c) for c in CIRC)]),
     (r'diferencial|30 ?ma|sensibilitat', [
         "Als habitatges, els diferencials han de ser de 30 mA de sensibilitat, i com a mínim un per cada 5 circuits (ITC-BT-25, apartat 2.3, i ITC-BT-17)."]),
+    (r'conductor de proteccio|protector|colors?|groc|verd|neutre|terra', [
+        "Colors dels conductors: protecció (terra) bicolor GROC-VERD; neutre BLAU; fases MARRÓ, NEGRE o GRIS (ITC-BT-19, apartat 2.2.4; ITC-BT-26). Diu-ho exactament així."]),
     (r'caiguda de tensio|caiguda', ["Caiguda de tensió màxima a la instal·lació interior de l'habitatge: 3 % (ITC-BT-19, apartat 2.2.2)."]),
     # Taula 2: punts mínims per estança
     (r'cuina', ["Cuina, punts mínims (" + T2 + "): C1 1 punt de llum fins a 10 m² (2 si en fa més) amb interruptor; C2 2 preses de 16 A (extractor i frigorífic); "
                 "C3 1 presa de 25 A (cuina/forn); C4 3 preses de 20 A (rentadora, rentaplats, termo); C5 3 preses de 16 A sobre el pla de treball; "
                 "C8 1 de calefacció si n'hi ha; C10 1 per a l'assecadora si n'hi ha. En total, sense C8/C10: 9 preses."]),
-    (r'menjador|sala|estar', ["Sala d'estar o menjador (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum si fa fins a 10 m² i 2 si en fa més, cada un amb interruptor; C2 3 preses com a mínim, i 1 per cada 6 m² arrodonint cap amunt si en surten més; C8 i C9 1 si n'hi ha."]),
-    (r'dormitori|habitacio', ["Dormitori (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum si fa fins a 10 m² i 2 si en fa més, cada un amb interruptor; C2 3 preses com a mínim, i 1 per cada 6 m² arrodonint cap amunt si en surten més; C8 i C9 1 si n'hi ha."]),
+    (r'menjador|sala|estar', ["Sala d'estar o menjador (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum per cada 10 m² (arrodonint cap amunt: 12 m² = 2 punts) i 1 interruptor per punt; "
+                              "C2 3 preses o 1 per cada 6 m² arrodonint cap amunt, el que doni MÉS (no se sumen: 20 m² = 4 preses); C8 i C9 1 si n'hi ha."]),
+    (r'dormitori|habitacio', ["Dormitori (" + T2 + "), mínims OBLIGATORIS: C1 1 punt de llum per cada 10 m² (arrodonint cap amunt: 12 m² = 2 punts) i 1 interruptor per punt; "
+                              "C2 3 preses o 1 per cada 6 m² arrodonint cap amunt, el que doni MÉS (no se sumen: 12 m² = 3 preses, 20 m² = 4); C8 i C9 1 si n'hi ha."]),
     (r'\bbanys?\b|lavabo|dutxa|banyera', ["Bany (" + T2 + "): C1 1 punt de llum amb interruptor; C5 1 presa de 16 A; C8 1 si hi ha calefacció."]),
     (r'passadis|distribuidor', ["Passadís o distribuïdor (" + T2 + "): C1 1 punt de llum cada 5 m de llargada, amb interruptor/commutador a cada accés; C2 1 presa fins a 5 m (2 si en fa més)."]),
     (r'rebedor|vestibul|entrada', ["Vestíbul (" + T2 + "): C1 1 punt de llum i 1 interruptor; C2 1 presa. Accés: C1 1 polsador de timbre."]),
@@ -84,4 +88,9 @@ def fets(q):
         if re.search(pat, s):
             for l in linies:
                 if l not in out: out.append(l)
+    m = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres quadrats|metros cuadrados)', s)
+    if m and re.search(r'dormitori|habitacio|menjador|sala|estar', s):   # càlcul fet, perquè el model no hagi de sumar
+        import math
+        a = float(m.group(1).replace(',', '.'))
+        out.insert(0, f"Per a {m.group(1)} m² ({T2}): {max(1, math.ceil(a / 10))} punts de llum (1 per cada 10 m²) i {max(3, math.ceil(a / 6))} preses de 16 A (3 o 1 per cada 6 m², el que doni més).")
     return out[:16]
