@@ -441,3 +441,7 @@ async def adm_directe(req: Request, a=Depends(cal_admin)):
         finally:
             runner.dessubscriu(qq)
     return StreamingResponse(gen(), media_type='text/event-stream')
+
+# ---------- parts de feina (server/parts.py) ----------
+from . import parts as _parts
+_parts.instala(app, cal_usuari)

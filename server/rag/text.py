@@ -12,7 +12,7 @@ SINONIMS = {
     "mecanisme": "mecanismo", "marc": "marco", "tecla": "tecla", "tapa": "tapa",
     "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
     "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
-    "caixa": "caja", "caixes": "caja", "registre": "registro empalme", "derivacio": "derivacion",
+    "caixa": "caja", "caixes": "caja", "registre": "registro empalme derivacion", "derivacio": "derivacion",
     "quadre": "cuadro", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
     "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
     "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
@@ -27,6 +27,10 @@ SINONIMS = {
     "cuina": "cocina", "forn": "horno", "rentaplats": "lavavajillas", "rentadora": "lavadora", "campana": "campana",
     "ventilador": "ventilador", "extractor": "extractor", "timbre": "timbre", "porter": "portero", "antena": "antena",
     "carregador": "cargador", "cotxe": "vehiculo", "recarrega": "recarga",
+    "pinta": "peine", "portalampades": "portalamparas", "portalampara": "portalamparas", "detector": "detector movimiento presencia",
+    "font": "fuente alimentacion driver", "escaire": "escuadra", "enllac": "racor enlace", "maniguets": "manguito",
+    "tovalloler": "toallero secatoallas", "suport": "soporte", "condensats": "condensados", "nu": "desnudo", "alumini": "aluminio",
+    "mural": "mural", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}
 

@@ -24,7 +24,7 @@ function salut() { const h = new Date().getHours(), n = (JO.nom || '').split(' '
 let paginaAct = 'xat';
 function pagina(p) {
   paginaAct = p;
-  ['cataleg', 'partides', 'informes'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
+  ['cataleg', 'partides', 'informes', 'parts'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
   document.getElementById('p-xat').style.display = p === 'xat' ? 'flex' : 'none';
   botoPanell.style.display = p === 'xat' ? '' : 'none';
   document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('act', b.dataset.p === p));
@@ -32,6 +32,7 @@ function pagina(p) {
   else posaTitol();
   if (p === 'informes') informes();
   if (p === 'partides') carregaPartides();
+  if (p === 'parts') iniciaParts();
   if (innerWidth < 800) document.body.classList.add('sense-lateral');
 }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
@@ -360,3 +361,49 @@ async function esborraP(id, num) {
   const ps = await carregaLlista();
   if (P && P.id === id) { P = null; if (ps.length) obre(ps[0].id); else nouPressupost(); }
 }
+
+// ---------- parts de feina ----------
+let PARTS_L = [];
+const avuiISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const qsParts = () => new URLSearchParams({treballador: fTreb.value || '', obra: fObra.value.trim(), des: fDes.value || '', fins: fFins.value || ''}).toString();
+const treballadorsConeguts = () => { const pe = (EMP_CFG.persones || {}); return [...new Set([pe.tu, ...(pe.treballadors || []).map(x => x.nom), ...PARTS_L.map(x => x.treballador)].filter(Boolean))]; };
+let EMP_CFG = {}; api('/api/configuracio').then(c => EMP_CFG = c).catch(() => {});
+async function iniciaParts() {
+  const sel = fTreb.value; await carregaParts();
+  fTreb.innerHTML = `<option value="">${esc(t('tots'))} · ${esc(t('treballador'))}</option>` + treballadorsConeguts().map(n => `<option>${esc(n)}</option>`).join(''); fTreb.value = sel;
+}
+async function carregaParts() {
+  const q = qsParts(), r = await api('/api/parts?' + q); PARTS_L = r.parts;
+  pxX.href = '/api/parts/exporta.xlsx?' + q; pxP.href = '/api/parts/exporta.pdf?' + q;
+  const trb = Object.entries(r.per_treballador).map(([k, v]) => `<div class="kpi"><small>${esc(k)}</small><b>${String(v).replace('.', ',')} h</b></div>`).join('');
+  resParts.innerHTML = `<div class="kpi gran"><small>${esc(t('total_hores'))}</small><b>${String(r.hores_total).replace('.', ',')} h</b></div>` + trb;
+  llParts.innerHTML = r.parts.length ? r.parts.map(p => `<div class="part"><div><b>${esc(p.data.split('-').reverse().join('/'))}</b><small>${esc(p.treballador || '—')}</small></div>
+    <div><b>${esc([p.client, p.obra].filter(Boolean).join(' · ') || '—')}</b>${p.descripcio ? `<small>${esc(p.descripcio)}</small>` : ''}${p.materials ? `<div class="mat">${esc(p.materials)}</div>` : ''}
+     <div class="fo" id="fo${p.id}"></div></div>
+    <div><div class="h">${String(p.hores).replace('.', ',')} h</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px"><button class="b ico" title="${esc(t('editar'))}" onclick="nouPart(${p.id})">${ic('edit')}</button><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="esborraPart(${p.id})">${ic('trash')}</button></div></div></div>`).join('')
+    : `<p class="mut" style="padding:18px 4px">${esc(t('sense_parts'))}</p>`;
+  r.parts.filter(p => p.fotos).forEach(async p => { const f = await api(`/api/parts/${p.id}/fotos`); const el = document.getElementById('fo' + p.id); if (!el) return;
+    el.innerHTML = f.fotos.map(n => `<img src="/api/parts/${p.id}/fotos/${n}" alt="">`).join(''); el.querySelectorAll('img').forEach(im => im.onclick = () => obreVisor(im.src)); });
+}
+async function nouPart(id, previ) {
+  const p = id ? PARTS_L.find(x => x.id === id) : (previ || {}); const noms = treballadorsConeguts();
+  const ed = edParts; ed.style.display = '';
+  ed.innerHTML = `${id ? '' : `<div style="display:flex;gap:8px;margin-bottom:14px"><textarea id="pDicta" rows="2" style="flex:1;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:inherit" placeholder="${esc(t('np_dicta_ph'))}"></textarea><button class="b ple" id="pOmple">${esc(t('np_omple'))}</button></div>`}
+   <div class="pform"><div><label>${esc(t('data'))}</label><input type="date" id="pData" value="${esc(p.data || avuiISO())}"></div>
+   <div><label>${esc(t('treballador'))}</label><input id="pTreb" list="llNoms" value="${esc(p.treballador || '')}"><datalist id="llNoms">${noms.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+   <div><label>${esc(t('client2'))}</label><input id="pClient" value="${esc(p.client || '')}"></div><div><label>${esc(t('obra2'))}</label><input id="pObra" value="${esc(p.obra || '')}"></div>
+   <div><label>${esc(t('hores'))}</label><input id="pHores" type="number" step="0.25" min="0" max="24" inputmode="decimal" value="${p.hores || ''}"></div>
+   <div><label>${esc(t('fotos'))}</label><input id="pFotos" type="file" accept="image/*" multiple></div>
+   <div class="tot"><label>${esc(t('materials'))}</label><textarea id="pMat" rows="3" placeholder="${esc(t('ph_mat'))}">${esc(p.materials || '')}</textarea></div>
+   <div class="tot"><label>${esc(t('descripcio'))}</label><textarea id="pDesc" rows="2">${esc(p.descripcio || '')}</textarea></div></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="b" onclick="edParts.style.display='none'">${esc(t('cancela'))}</button><button class="b ple" id="pDesa">${esc(t('desa_part'))}</button></div>`;
+  if (!id) pOmple.onclick = async () => { const tx = pDicta.value.trim(); if (!tx) return; pOmple.disabled = true;
+    try { const r = await api('/api/parts/interpreta', {method: 'POST', body: {text: tx}}); nouPart(0, r); pDicta.value = tx; } catch (x) { toast(x.message); } };
+  pDesa.onclick = async () => {
+    const cos = {data: pData.value, treballador: pTreb.value.trim(), client: pClient.value.trim(), obra: pObra.value.trim(), hores: pHores.value, materials: pMat.value, descripcio: pDesc.value.trim()};
+    try { const r = await api(id ? '/api/parts/' + id : '/api/parts', {method: id ? 'PUT' : 'POST', body: cos});
+      if (pFotos.files.length) { const fd = new FormData(); [...pFotos.files].forEach(f => fd.append('fotos', f)); await fetch(`/api/parts/${r.id}/fotos`, {method: 'POST', body: fd}); }
+      edParts.style.display = 'none'; toast(t('part_desat')); iniciaParts(); } catch (x) { toast(x.message); } };
+  ed.scrollIntoView({behavior: 'smooth', block: 'nearest'}); (id ? pHores : pDicta).focus();
+}
+async function esborraPart(id) { if (!confirm(t('esborra_part'))) return; await api('/api/parts/' + id, {method: 'DELETE'}); iniciaParts(); }

@@ -1,6 +1,7 @@
 // Traduccions de la pantalla (Ajustos > Idioma). Afegir una clau aquí i posar data-t="clau" a l'HTML.
 const TEXTOS = {
   ca: {
+    parts: 'Parts de feina', parts_t: 'Parts de feina', np: 'Nou part', np_dicta: 'Dicta o escriu el part', np_dicta_ph: 'Ex.: avui el Marc 6 hores a casa de la Maria, cable i 10 endolls', np_omple: 'Omplir', data: 'Data', treballador: 'Treballador', client2: 'Client', obra2: 'Obra', hores: 'Hores', materials: 'Material gastat', descripcio: "Què s'ha fet", fotos: 'Fotos', desa_part: 'Desar el part', tots: 'Tots', des: 'Des de', fins: 'Fins a', cerca_obra: 'Obra o client', total_hores: 'Hores totals', per_treb: 'Hores per treballador', exporta_x: 'Excel', exporta_p: 'PDF', sense_parts: 'Encara no hi ha cap part. Fes el primer amb «Nou part».', esborra_part: 'Esborrar aquest part?', part_desat: 'Part desat', editar: 'Editar', cancela: 'Cancel·lar', ph_mat: 'Un per línia. Ex.: 10 endolls, 25 m cable 2,5', per_obra: 'Hores per obra', obre_fotos: 'fotos',
     tg_pis: "Instal·lació d'un pis", tg_pis_d: 'Circuits, punts i quadre segons el REBT', tg_pis_o: "Instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions, electrificació bàsica",
     tg_quadre: 'Quadre elèctric', tg_quadre_d: 'Bàsic o elevat, amb el material de les teves tarifes', tg_quadre_o: 'Quadre elèctric elevat amb aire condicionat',
     tg_foto: "Foto d'un plànol o d'un quadre", tg_foto_d: "La llegeixo i et proposo el pressupost", tg_mat: 'Material i hores', tg_mat_d: 'Dicta-ho tal com ho diries a un company',
@@ -42,6 +43,7 @@ const TEXTOS = {
     import_press: 'Import pressupostat', pressupostos: 'Pressupostos',
   },
   es: {
+    parts: 'Partes de trabajo', parts_t: 'Partes de trabajo', np: 'Nuevo parte', np_dicta: 'Dicta o escribe el parte', np_dicta_ph: 'Ej.: hoy Marc 6 horas en casa de María, cable y 10 enchufes', np_omple: 'Rellenar', data: 'Fecha', treballador: 'Trabajador', client2: 'Cliente', obra2: 'Obra', hores: 'Horas', materials: 'Material gastado', descripcio: 'Qué se ha hecho', fotos: 'Fotos', desa_part: 'Guardar el parte', tots: 'Todos', des: 'Desde', fins: 'Hasta', cerca_obra: 'Obra o cliente', total_hores: 'Horas totales', per_treb: 'Horas por trabajador', exporta_x: 'Excel', exporta_p: 'PDF', sense_parts: 'Todavía no hay ningún parte. Haz el primero con «Nuevo parte».', esborra_part: '¿Borrar este parte?', part_desat: 'Parte guardado', editar: 'Editar', cancela: 'Cancelar', ph_mat: 'Uno por línea. Ej.: 10 enchufes, 25 m cable 2,5', per_obra: 'Horas por obra', obre_fotos: 'fotos',
     tg_pis: 'Instalación de un piso', tg_pis_d: 'Circuitos, puntos y cuadro según el REBT', tg_pis_o: 'Instalación eléctrica de un piso de 80 m2 con 3 habitaciones, electrificación básica',
     tg_quadre: 'Cuadro eléctrico', tg_quadre_d: 'Básico o elevado, con el material de tus tarifas', tg_quadre_o: 'Cuadro eléctrico elevado con aire acondicionado',
     tg_foto: 'Foto de un plano o un cuadro', tg_foto_d: 'La leo y te propongo el presupuesto', tg_mat: 'Material y horas', tg_mat_d: 'Díctalo como se lo dirías a un compañero',
@@ -83,6 +85,7 @@ const TEXTOS = {
     import_press: 'Importe presupuestado', pressupostos: 'Presupuestos',
   },
   en: {
+    parts: 'Job sheets', parts_t: 'Job sheets', np: 'New sheet', np_dicta: 'Dictate or type the sheet', np_dicta_ph: "E.g.: today Marc 6 hours at Maria's, cable and 10 sockets", np_omple: 'Fill in', data: 'Date', treballador: 'Worker', client2: 'Client', obra2: 'Job', hores: 'Hours', materials: 'Material used', descripcio: 'What was done', fotos: 'Photos', desa_part: 'Save sheet', tots: 'All', des: 'From', fins: 'To', cerca_obra: 'Job or client', total_hores: 'Total hours', per_treb: 'Hours per worker', exporta_x: 'Excel', exporta_p: 'PDF', sense_parts: 'No job sheets yet. Make the first with "New sheet".', esborra_part: 'Delete this sheet?', part_desat: 'Sheet saved', editar: 'Edit', cancela: 'Cancel', ph_mat: 'One per line. E.g.: 10 sockets, 25 m cable 2.5', per_obra: 'Hours per job', obre_fotos: 'photos',
     tg_pis: 'Wiring a flat', tg_pis_d: 'Circuits, points and board by the regulations', tg_pis_o: 'Electrical installation for an 80 m2 flat with 3 bedrooms, basic electrification',
     tg_quadre: 'Distribution board', tg_quadre_d: 'Basic or high, with material from your price lists', tg_quadre_o: 'High electrification board with air conditioning',
     tg_foto: 'Photo of a plan or a board', tg_foto_d: "I'll read it and propose the quote", tg_mat: 'Materials and hours', tg_mat_d: "Say it as you'd tell a workmate",
@@ -159,6 +162,7 @@ const ICONES = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
   layers: '<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6"/><path d="m22 12.6-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
   building: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',

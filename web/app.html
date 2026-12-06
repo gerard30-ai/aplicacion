@@ -228,6 +228,17 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
 #visor{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;cursor:zoom-out}
 #visor.obert{display:flex}#visor img{max-width:94vw;max-height:92vh;border-radius:10px;box-shadow:0 10px 50px rgba(0,0,0,.5)}
 .m.jo img.miniatura{cursor:zoom-in}
+.filtres{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.filtres select,.filtres input{width:auto!important;flex:0 1 auto;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:inherit}
+.filtres label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}
+.part{display:grid;grid-template-columns:96px 1fr auto;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:start}
+.part:last-child{border-bottom:0}.part .h{font-weight:700;font-size:20px;text-align:right}.part small{color:var(--mut);display:block;margin-top:2px}
+.part .mat{white-space:pre-line;font-size:14px;color:var(--mut);margin-top:6px}
+.part .fo{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.part .fo img{width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:zoom-in}
+.pform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pform .tot{grid-column:1/-1}
+.pform label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.pform input,.pform textarea,.pform select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:inherit;box-sizing:border-box}
+@media(max-width:640px){.pform{grid-template-columns:1fr}.part{grid-template-columns:1fr auto}.part>:first-child{grid-column:1/-1}}
 @media(max-width:640px){.capcal .titol>small,.capcal .titol .pill{display:none}.nom-form{flex-wrap:wrap}.nom-form input{flex:1 1 45%}.kpis{grid-template-columns:1fr 1fr}.kpi.gran{grid-column:span 2}}
 .doc-tot div.t{background:var(--fg);color:var(--bg);font-weight:700;font-size:17px;padding:12px 14px}
 </style></head><body>
@@ -238,6 +249,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
  <div class="lat-peu" style="border:0;padding:0">
   <button class="b" data-i="box" data-p="cataleg"><span data-t="material"></span></button>
   <button class="b" data-i="layers" data-p="partides"><span data-t="partides"></span></button>
+  <button class="b" data-i="clock" data-p="parts"><span data-t="parts"></span></button>
   <button class="b" data-i="chart" data-p="informes"><span data-t="informes"></span></button>
  </div>
  <div class="titol-sec" data-t="recents"></div>
@@ -285,6 +297,15 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px;margin-top:12px">
    <div class="card" style="padding:8px 16px"><table><thead><tr><th data-t="partida"></th><th style="text-align:right" data-t="preu"></th></tr></thead><tbody id="tPart"></tbody></table></div>
    <div class="card" id="edPart"><p class="mut" data-t="tria_partida"></p></div></div></div></div>
+ <div id="p-parts" class="pag" style="display:none"><div class="col" style="max-width:1100px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0" data-t="parts_t"></h2>
+   <div style="display:flex;gap:8px"><a class="b" id="pxX" data-t="exporta_x" target="_blank"></a><a class="b" id="pxP" data-t="exporta_p" target="_blank"></a><button class="b ple" onclick="nouPart()"><span data-t="np"></span></button></div></div>
+  <div class="card" id="edParts" style="display:none;margin-top:16px"></div>
+  <div class="filtres"><select id="fTreb" onchange="carregaParts()"></select><input id="fObra" style="flex:1 1 200px!important" data-tp="cerca_obra" oninput="clearTimeout(window._ft);window._ft=setTimeout(carregaParts,250)">
+   <label><span data-t="des"></span> <input type="date" id="fDes" onchange="carregaParts()"></label><label><span data-t="fins"></span> <input type="date" id="fFins" onchange="carregaParts()"></label></div>
+  <div id="resParts" class="kpis" style="margin:14px 0"></div>
+  <div class="card" style="padding:8px 16px" id="llParts"></div>
+ </div></div>
  <div id="p-informes" class="pag" style="display:none"><div class="col" style="max-width:1100px">
   <h2 data-t="inf_titol"></h2><div id="kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0"></div>
   <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px"><div class="card" style="padding:8px 16px"><h3 style="margin:12px 0" data-t="per_client"></h3><table><thead><tr><th data-t="client"></th><th data-t="pressup"></th><th style="text-align:right" data-t="pressupostat"></th><th data-t="acceptats"></th><th style="text-align:right" data-t="acceptat"></th></tr></thead><tbody id="iCli"></tbody></table></div>
