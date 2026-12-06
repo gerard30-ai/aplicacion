@@ -106,3 +106,43 @@ Los edificios dispondrán de un sistema de ventilación para el aporte del sufic
     v = next(t['ref'] for t in ts if 'sistema de ventilación' in t['text'])
     assert a == 'RITE, IT 1.2.4.2.1', a
     assert v == 'RITE, IT 1.1.4.2', v
+
+def test_dades_fixes_no_venen_del_model():
+    from server.normativa.fets import fets
+    cuina = ' '.join(fets('quina secció mínima ha de tenir el circuit de cuina i forn?'))
+    assert 'C3 (cuina i forn): 6 mm², magnetotèrmic de 25 A' in cuina
+    preses = ' '.join(fets('quantes preses ha de tenir com a mínim una cuina'))
+    assert 'C4 3 preses de 20 A' in preses and 'C5 3 preses de 16 A' in preses
+    bany = ' '.join(fets('puc posar un endoll dins del volum 1 del bany?'))
+    assert "NO s'hi poden posar preses" in bany and 'ITC-BT-27' in bany
+    rite = ' '.join(fets('una caldera de 60 kW, cal projecte?'))
+    assert '70 kW' in rite and 'article 16' in rite and 'memòria tècnica'.upper() in rite.upper()
+
+def test_es_pregunta():
+    from server.agents.conversa import es_pregunta
+    assert es_pregunta('quantes preses ha de tenir una cuina')
+    assert es_pregunta('cal projecte per 60 kW?')
+    assert not es_pregunta('afegeix 3 endolls al menjador')
+
+def test_tema_del_bany_va_a_la_itc_27(tmp_path, monkeypatch):
+    monkeypatch.setenv('DADES_DIR', str(tmp_path))
+    import server.config as cfg; importlib.reload(cfg)
+    from server.normativa import kb; importlib.reload(kb)
+    text = TEXT + """ITC-BT-31
+INSTALACIONES CON FINES ESPECIALES. PISCINAS Y FUENTES
+1. OBJETO Y CAMPO DE APLICACIÓN
+En el volumen 1 de piscinas pequeñas se permiten bases de toma de corriente protegidas, volumen 1 volumen 1 base toma corriente toma corriente.
+"""
+    os.makedirs(kb.CARPETA, exist_ok=True)
+    monkeypatch.setattr(kb, 'text_pdf', lambda p: text)
+    open(os.path.join(kb.CARPETA, kb.NORMES['REBT']['fitxer']), 'wb').write(b'x')
+    kb.indexa(); kb._con = None
+    r = kb.cerca('puc posar un endoll dins del volum 1 del bany?', 3)
+    assert r[0]['ref'].startswith('ITC-BT-27'), [x['ref'] for x in r]
+    importlib.reload(cfg); importlib.reload(kb)
+
+def test_taula_fixa_coincideix_amb_les_receptes():
+    from server.normativa.fets import CIRC
+    from server.normativa.rebt import CIRCUITS
+    for c, _, a, s, _, _ in CIRC:
+        assert CIRCUITS[c]['A'] == a and str(CIRCUITS[c]['mm2']).replace('.', ',') == s, c

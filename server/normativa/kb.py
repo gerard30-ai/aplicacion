@@ -169,29 +169,59 @@ def _termes(q):
         grups.append(sorted(alt))
     return grups
 
+# Temes amb la secció de la norma que els regula: si la pregunta en parla, aquesta secció va primer
+TEMES = [
+    (r'\bbany|dutxa|banyera|lavabo', 'ITC-BT-27'), (r'piscina|font ornamental', 'ITC-BT-31'),
+    (r'recarrega|vehicle electric|cotxe electric|\bve\b', 'ITC-BT-52'), (r'caixa general de proteccio|\bcgp\b', 'ITC-BT-13'),
+    (r'derivacio individual', 'ITC-BT-15'), (r'comptador|centralitzacio', 'ITC-BT-16'), (r'sobretensio', 'ITC-BT-23'),
+    (r'enllumenat exterior|fanal', 'ITC-BT-09'), (r'publica concurrencia', 'ITC-BT-28'), (r'previsio de carrega|grau d.electrificacio', 'ITC-BT-10'),
+    (r'caiguda de tensio', 'ITC-BT-19'), (r'diametre.*tub|tubs?\b.*conductor', 'ITC-BT-21'),
+    (r'aillament.*canonad|canonad.*aillament|coquilla', 'RITE, IT 1.2.4.2.1'), (r'qualitat de l.aire|ventilacio', 'RITE, IT 1.1.4.2'),
+    (r'temperatura operativa|humitat relativa|confort termic', 'RITE, IT 1.1.4.1'), (r'legionel|aigua calenta sanitaria|\bacs\b', 'RITE, IT 1.1.4.3'),
+    (r'projecte', 'RITE, Artículo 16'), (r'memoria tecnica', 'RITE, Artículo 15'),
+    (r'manteniment|inspeccio', 'RITE, IT 3'),
+]
+def temes(q):
+    s = sense_accents(str(q).lower())
+    return [ref for pat, ref in TEMES if re.search(pat, s)]
+
 _con = None
 def disponible():
     return os.path.exists(DB)
 
+def _cerca(grups, n, norma=None, ref=None):
+    alt = lambda g: '(' + ' OR '.join(f'"{t}"*' if len(t) >= 4 and not t[0].isdigit() else f'"{t}"' for t in g) + ')'
+    for k in (len(grups), max(1, len(grups) * 2 // 3), max(1, len(grups) // 2)):   # tots els termes; si no, en relaxa
+        try:
+            # OR entre tots, però ordenat per BM25: els trossos que en tenen més van primer
+            m = ' OR '.join(alt(g) for g in grups) if k < len(grups) else ' AND '.join(alt(g) for g in grups)
+            sql = ("SELECT t.norma, t.ref, t.text, bm25(idx, 1.0, 2.0) s FROM idx JOIN trossos t ON t.id = idx.rowid WHERE idx MATCH ?"
+                   + (" AND t.norma = ?" if norma else "") + (" AND (t.ref = ? OR t.ref LIKE ?)" if ref else "") + " ORDER BY s LIMIT ?")
+            rs = _con.execute(sql, [m] + ([norma] if norma else []) + ([ref, ref + '%'] if ref else []) + [n]).fetchall()
+        except sqlite3.OperationalError:
+            rs = []
+        if rs: return [{'norma': r['norma'], 'ref': r['ref'], 'text': r['text']} for r in rs]
+    return []
+
 def cerca(q, n=3, norma=None):
-    """Retorna fins a n trossos [{norma, ref, text}] dels més rellevants. Si no hi ha normativa indexada, []."""
+    """Retorna fins a n trossos [{norma, ref, text}] dels més rellevants. Si no hi ha normativa indexada, [].
+    Si la pregunta parla d'un tema amb secció coneguda (bany -> ITC-BT-27...), el millor tros d'aquella secció va primer."""
     global _con
     if not disponible(): return []
     if _con is None:
         _con = sqlite3.connect(DB, check_same_thread=False); _con.row_factory = sqlite3.Row
     grups = _termes(q)
     if not grups: return []
-    alt = lambda g: '(' + ' OR '.join(f'"{t}"*' if len(t) >= 4 and not t[0].isdigit() else f'"{t}"' for t in g) + ')'
-    for k in (len(grups), max(1, len(grups) * 2 // 3), max(1, len(grups) // 2)):   # tots els termes; si no, en relaxa
-        try:
-            # OR entre tots, però ordenat per BM25: els trossos que en tenen més van primer
-            m = ' OR '.join(alt(g) for g in grups) if k < len(grups) else ' AND '.join(alt(g) for g in grups)
-            rs = _con.execute("SELECT t.norma, t.ref, t.text, bm25(idx, 1.0, 2.0) s FROM idx JOIN trossos t ON t.id = idx.rowid WHERE idx MATCH ?"
-                              + (" AND t.norma = ?" if norma else "") + " ORDER BY s LIMIT ?", [m] + ([norma] if norma else []) + [n]).fetchall()
-        except sqlite3.OperationalError:
-            rs = []
-        if rs: return [{'norma': r['norma'], 'ref': r['ref'], 'text': r['text']} for r in rs]
-    return []
+    rs = _cerca(grups, max(n, 12), norma)
+    davant = []
+    for ref in temes(q):
+        pref = ref.replace('RITE, ', '')
+        bons = [r for r in rs if r['ref'].replace('RITE, ', '').startswith(pref)] or _cerca(grups, 1, norma, ref)
+        if not bons:   # la secció existeix però no comparteix cap paraula: agafa'n el primer tros
+            b = _con.execute("SELECT norma, ref, text FROM trossos WHERE ref = ? OR ref LIKE ? ORDER BY id LIMIT 1", (ref, ref + '%')).fetchone()
+            bons = [dict(b)] if b else []
+        davant += [b for b in bons[:1] if b not in davant]
+    return (davant + [r for r in rs if r not in davant])[:n]
 
 def context(q, n=3, max_chars=3500):
     """Text per posar al prompt de l'agent: fragments oficials amb la seva referència."""
@@ -219,7 +249,7 @@ PROVES = [
     ('presa de terra de l\'habitatge', ['ITC-BT-18', 'ITC-BT-26']),
     ('enllumenat exterior', ['ITC-BT-09']),
     ('locals de pública concurrència', ['ITC-BT-28']),
-    ('aïllament tèrmic de les canonades de calefacció', ['RITE, IT 1.2.4.2']),
+    ('aïllament tèrmic de les canonades de calefacció', ['RITE, IT 1.2.4.2.1']),
     ('temperatura operativa i humitat relativa de confort', ['RITE, IT 1.1.4.1']),
     ('qualitat de l\'aire interior i ventilació', ['RITE, IT 1.1.4.2']),
     ('potència tèrmica a partir de la qual cal projecte', ['RITE, Artículo 16']),

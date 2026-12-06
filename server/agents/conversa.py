@@ -27,8 +27,18 @@ La teva feina:
 9. Si et passen NORMATIVA (fragments oficials del REBT o del RITE), basa-hi tot el que diguis de norma i cita la referència entre parèntesis,
    p. ex. "(ITC-BT-25, apartat 2.3)". No diguis res com a obligatori si no surt als fragments; si et pregunten una cosa de norma que no hi surt,
    digues que amb el text que tens no ho pots confirmar i en quina ITC o IT caldria mirar-ho.
+10. Si et passen DADES FIXES DE LA NORMA, aquests números (seccions, amperatges, preses, volums, potències) són els bons i manen sobre
+   els fragments i sobre el que tu recordis: fes-los servir tal qual, amb la seva referència, i no en diguis cap d'altre. Respon exactament el
+   que et pregunten (si pregunten preses, digues preses; si pregunten «cal...?», comença per «Sí» o «No» correctament).
+11. Si l'ordre és NOMÉS UNA PREGUNTA (no canvia el pressupost), no demanis el client ni el títol ni diguis què falta al pressupost: respon i prou.
 Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
+
+import re
+PREGUNTA = re.compile(r"\?|^\s*(quin|quina|quins|quines|quant|quanta|quants|quantes|com|cal|puc|es pot|pot|on|per que|perque|qué|què|"
+                      r"cual|cuál|cuanto|cuánto|cuántas|cuantas|como|cómo|puedo|se puede|hace falta|es obligatori|és obligatori|which|how|can|what)\b", re.I)
+def es_pregunta(ordre):
+    return bool(PREGUNTA.search(str(ordre or '')))
 
 def historia(pressupost_id, n=6):
     rs = db.q("SELECT ordre, resposta FROM execucions WHERE pressupost_id=? AND resposta IS NOT NULL ORDER BY id DESC LIMIT ?", (pressupost_id, n))
@@ -44,12 +54,14 @@ def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', p
         if not llm.estat().get('ok'): return None
     except Exception:
         return None
-    norma = ''
+    norma, fixes = '', []
     try:
-        from ..normativa import kb
+        from ..normativa import kb, fets as F
+        fixes = F.fets(ordre)
         norma = kb.context(ordre + (' ' + ' '.join(notes)[:300] if notes else ''), n=3)
     except Exception:
-        norma = ''
+        norma = norma or ''
+    pregunta = (not canviat) and es_pregunta(ordre)
     ctx = (f"IDIOMA DE LA RESPOSTA: {NOMS.get(idioma, 'català')}\n\n" + (f"L'EMPRESA (preguntes d'inici):\n{empresa}\n\n" if empresa else '') +
            f"ESTAT DEL PRESSUPOST:\n{M.resum(estat)}\nTotal base: {totals.get('base')} € · IVA inclòs: {totals.get('total')} €\n\n"
            f"EL PRESSUPOST HA CANVIAT AMB AQUESTA ORDRE: {'sí' if canviat else 'no'}\n"
@@ -58,7 +70,9 @@ def respon(ordre, estat, fets, no_trobats, notes, avisos, totals, idioma='ca', p
            f"NOTES DE LES RECEPTES (REBT): {' '.join(notes) if notes else 'cap'}\n"
            f"AVISOS DEL REVISOR: {json.dumps(avisos, ensure_ascii=False) if avisos else 'cap'}\n"
            f"RESPOSTA AUTOMÀTICA (per referència): {resposta_base}\n\n"
-           + (f"NORMATIVA (fragments oficials, cita'ls si els fas servir):\n{norma}\n\n" if norma else '') +
+           + ('DADES FIXES DE LA NORMA (manen sobre tot):\n- ' + '\n- '.join(fixes) + '\n\n' if fixes else '')
+           + (f"NORMATIVA (fragments oficials, cita'ls si els fas servir):\n{norma}\n\n" if norma else '')
+           + ("AQUESTA ORDRE ÉS NOMÉS UNA PREGUNTA: respon-la i no demanis client, títol ni res del pressupost.\n\n" if pregunta else '') +
            f"ORDRE / PREGUNTA DE L'INSTAL·LADOR: {ordre}")
     try:
         msgs = (historia(pressupost_id) if pressupost_id else []) + [{'role': 'user', 'content': ctx}]
