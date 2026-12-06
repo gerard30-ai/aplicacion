@@ -15,3 +15,15 @@ def test_iva_per_defecte_als_pressupostos_antics():
     d = M.nou(1); d['tarifes'].pop('iva')
     d['capitols'] = [{'nom': 'X', 'linies': [{'art': 'A', 'q': 1, 'p': 100}]}]
     assert M.totals(d)['total'] == 121
+
+def test_resposta_curta_a_la_pregunta_del_client():
+    from server.agents.flux import resposta_a_pregunta
+    est = {'client': ['', '', '', ''], 'titol': ''}
+    ult = "Hola! Explica'm què tens entre mans. També falta el nom del client, si el tens."
+    assert resposta_a_pregunta('pepito grillo', ult, est) == [{'op': 'client', 'nom': 'pepito grillo'}]
+    assert resposta_a_pregunta('es diu Maria Puig', ult, est) == [{'op': 'client', 'nom': 'Maria Puig'}]
+    assert resposta_a_pregunta('posa 10 endolls', ult, est) is None
+    assert resposta_a_pregunta('cable 2,5', ult, est) is None
+    assert resposta_a_pregunta('hola', ult, est) is None
+    assert resposta_a_pregunta('pepito grillo', 'He afegit 3 endolls.', est) is None
+    assert resposta_a_pregunta('reforma de cuina', 'De què va aquest pressupost?', est) == [{'op': 'titol', 'titol': 'reforma de cuina'}]

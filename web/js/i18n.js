@@ -3,7 +3,7 @@ const TEXTOS = {
   ca: {
     nou: 'Nou pressupost', buscar: 'Buscar client o número', recents: 'Pressupostos', material: 'Buscar material', partides: 'Les meves partides',
     informes: 'Informes', ajustos: 'Ajustos', empresa: "Dades de l'empresa", sortir: 'Sortir', amagar: 'Amagar la barra', mostrar: 'Mostrar la barra',
-    veure: 'Pressupost', salutacio_mati: 'Bon dia', salutacio_tarda: 'Bona tarda', salutacio_nit: 'Bona nit', pregunta: 'Què pressupostem avui?',
+    veure: 'Pressupost', salutacio_mati: 'Bon dia', salutacio_tarda: 'Bona tarda', salutacio_nit: 'Bona nit', pregunta: "De què va aquest pressupost? Explica'm la feina, per a qui és i on.",
     foto: 'Pujar una foto', mirant_foto: 'Mirant la foto', foto_proposta: "He deixat l'ordre a la caixa d'escriure: revisa-la i prem Enviar.", foto_problemes: 'Problemes que hi veig', 
     revisa_envia: 'Revisa-ho i prem Enviar', nou_titol: 'Pressupost nou', nou_desc: "Com es diu? Posa el nom del client o de l'obra.", nou_ph: 'Ex.: Maria Puig · bany', crear: 'Crear', cancella: 'Cancel·lar', 
     placeholder: 'Explica la feina o prem el micròfon...', parlar: 'Parlar', aturar: 'Aturar', enviar: 'Enviar',
@@ -40,7 +40,7 @@ const TEXTOS = {
   es: {
     nou: 'Nuevo presupuesto', buscar: 'Buscar cliente o número', recents: 'Presupuestos', material: 'Buscar material', partides: 'Mis partidas',
     informes: 'Informes', ajustos: 'Ajustes', empresa: 'Datos de la empresa', sortir: 'Salir', amagar: 'Ocultar la barra', mostrar: 'Mostrar la barra',
-    veure: 'Presupuesto', salutacio_mati: 'Buenos días', salutacio_tarda: 'Buenas tardes', salutacio_nit: 'Buenas noches', pregunta: '¿Qué presupuestamos hoy?',
+    veure: 'Presupuesto', salutacio_mati: 'Buenos días', salutacio_tarda: 'Buenas tardes', salutacio_nit: 'Buenas noches', pregunta: '¿De qué va este presupuesto? Cuéntame el trabajo, para quién es y dónde.',
     foto: 'Subir una foto', mirant_foto: 'Mirando la foto', foto_proposta: 'He dejado la orden en la caja de texto: revísala y pulsa Enviar.', foto_problemes: 'Problemas que veo', 
     revisa_envia: 'Revísalo y pulsa Enviar', nou_titol: 'Presupuesto nuevo', nou_desc: '¿Cómo se llama? Pon el nombre del cliente o de la obra.', nou_ph: 'Ej.: Maria Puig · baño', crear: 'Crear', cancella: 'Cancelar', 
     placeholder: 'Explica el trabajo o pulsa el micrófono...', parlar: 'Hablar', aturar: 'Parar', enviar: 'Enviar',
@@ -77,7 +77,7 @@ const TEXTOS = {
   en: {
     nou: 'New quote', buscar: 'Search client or number', recents: 'Quotes', material: 'Find material', partides: 'My items',
     informes: 'Reports', ajustos: 'Settings', empresa: 'Company details', sortir: 'Log out', amagar: 'Hide sidebar', mostrar: 'Show sidebar',
-    veure: 'Quote', salutacio_mati: 'Good morning', salutacio_tarda: 'Good afternoon', salutacio_nit: 'Good evening', pregunta: 'What are we quoting today?',
+    veure: 'Quote', salutacio_mati: 'Good morning', salutacio_tarda: 'Good afternoon', salutacio_nit: 'Good evening', pregunta: "What's this quote about? Tell me the job, who it's for and where.",
     foto: 'Upload a photo', mirant_foto: 'Looking at the photo', foto_proposta: "I've put the order in the text box: check it and press Send.", foto_problemes: 'Problems I see', 
     revisa_envia: 'Check it and press Send', nou_titol: 'New quote', nou_desc: 'What is it called? Enter the client or job name.', nou_ph: 'E.g. Maria Puig · bathroom', crear: 'Create', cancella: 'Cancel', 
     placeholder: 'Describe the job or press the microphone...', parlar: 'Speak', aturar: 'Stop', enviar: 'Send',

@@ -45,7 +45,14 @@ Operacions:
 - subcontracta: feina d'un altre ofici (pladur, pintor, fuster...), "text" i "cost" en euros.
 - partida: crear una partida buida amb "nom".   - comissio: "percentatge" de comissió per a un company (5 = 5 %).
 No inventis preus ni descomptes. Les quantitats en metres van en metres.
-Si l'ordre és només una pregunta o un comentari (no demana afegir, treure ni canviar res), retorna "accions": [] i ja la contestarà un altre agent."""
+Si l'ordre és només una pregunta o un comentari (no demana afegir, treure ni canviar res), retorna "accions": [] i ja la contestarà un altre agent.
+
+RAONA I DEDUEIX, no executis paraules soltes:
+- D'una frase com "reforma de cuina per a la Maria a Arenys" treu: titol "Reforma de cuina", client nom "Maria", poblacio "Arenys" (i la feina, si en diu prou).
+- Si el pressupost encara no té títol i l'ordre diu de quina feina es tracta, afegeix una acció "titol" curta (3-6 paraules).
+- Si l'ÚLTIMA PREGUNTA DE L'ASSISTENT demanava alguna cosa (client, adreça, població, telèfon, de què va l'obra, m², estances...) i l'ordre és la resposta,
+  converteix-la en l'acció que toca: un nom de persona o d'empresa -> "client" amb "nom"; una adreça -> "client" amb "adreca"; la feina -> "titol".
+- Un nom de persona MAI va a "cerca": el catàleg només té material."""
 
 def context_empresa(cfg):
     if not cfg: return ''
@@ -64,11 +71,39 @@ def context_empresa(cfg):
 PREGUNTA = re.compile(r"\?\s*$|^\s*(qu[eè]|quin[as]?|cu[aá]l(es)?|com |c[oó]mo|per qu[eè]|por qu[eé]|quant[aos]*|cu[aá]nt[aos]*|on |d[oó]nde|cal |hace falta|s'ha de|es pot|se puede|puc |puedo |what|how|why|which)", re.I)
 ORDRE_VERB = re.compile(r"\b(afegeix|afegir|posa|posar|fica|ficar|treu|treure|canvia|canviar|a[ñn]ade|pon|quita|cambia|add|remove|fes|haz)\b", re.I)
 
+PREG_CLIENT = re.compile(r"nom del client|nombre del cliente|client'?s name|per a qui (és|es)|para qui[eé]n|qui (és|es) el client|qui[eé]n es el cliente|who is the client|falta el client|falta el nom", re.I)
+PREG_TITOL = re.compile(r"de qu[eè] va|de qu[eé] (va|trata)|quina feina|qu[eé] trabajo|what('s| is) the job|t[ií]tol", re.I)
+MATERIAL_PARAULES = re.compile(r"\d|\b(cable|tub|tubo|endoll|enchufe|interruptor|quadre|cuadro|caixa|caja|llum|luz|led|split|aire|caldera|termo|diferencial|magneto|base|punt|punto|metres?|m2|canal|safata|mecanisme)", re.I)
+
+def ultima_resposta(pid):
+    if not pid: return ''
+    r = db.q("SELECT resposta FROM execucions WHERE pressupost_id=? AND resposta IS NOT NULL ORDER BY id DESC LIMIT 1", (pid,), un=True)
+    return (r or {}).get('resposta') or ''
+
+def resposta_a_pregunta(ordre, ultima, estat):
+    """Resposta curta a una pregunta que l'assistent acaba de fer (p. ex. el client): no és material per buscar al catàleg."""
+    o = ordre.strip().strip('.!¡¿?'); paraules = o.split()
+    if not ultima or not o or len(paraules) > 6 or MATERIAL_PARAULES.search(o) or ORDRE_VERB.search(o) or PREGUNTA.search(ordre): return None
+    if SALUTACIO.fullmatch(o): return None
+    o = re.sub(r"(?i)^(el client és |el cliente es |se llama |es diu |és |es |el |la |en |na )+", '', o).strip()
+    if PREG_CLIENT.search(ultima) and not (estat.get('client') or [''])[0]:
+        return [{'op': 'client', 'nom': o}]
+    if PREG_TITOL.search(ultima) and not estat.get('titol'):
+        return [{'op': 'titol', 'titol': o}]
+    return None
+
 def interpret(entrada, ex: Execucio):
     ordre, estat = entrada['ordre'], entrada['estat']
+    ultima = ultima_resposta(entrada.get('pressupost_id'))
+    resp = resposta_a_pregunta(ordre, ultima, estat)
+    if resp:
+        ex.log('interpret', f"Resposta a la pregunta anterior: {resp[0]}")
+        return {**entrada, 'accions': resp, 'resposta': '', 'via': 'context'}
     try:
         ctx = context_empresa(entrada.get('config'))
-        txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n\nORDRE: {ordre}"}],
+        sense = [k for k, v in (('client', (estat.get('client') or [''])[0]), ('títol', estat.get('titol'))) if not v]
+        txt = llm.xat([{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n" + (f"FALTA: {', '.join(sense)}\n" if sense else '')
+                        + (f"\nÚLTIMA PREGUNTA DE L'ASSISTENT: {ultima}\n" if ultima else '') + f"\nORDRE: {ordre}"}],
                       sistema=SIST + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA)
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
@@ -421,7 +456,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
     estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
     try:
-        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}, 'idioma_ui': idioma})
+        x = ex.pas('interpret', interpret, {'ordre': ordre, 'estat': estat, 'config': config or {}, 'idioma_ui': idioma, 'pressupost_id': pressupost_id})
         x = ex.pas('cercador', cerca, x)
         x = ex.pas('calculista', calcula, x)
         x = ex.pas('redactor', redacta, x)

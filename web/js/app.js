@@ -90,9 +90,8 @@ async function obre(id) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = P.estat; enllacos(); posaTitol(); carregaLlista();
   togglePanell(innerWidth >= 1100 && (P.dades.capitols || []).some(c => c.linies.length) || !!P.totals.ma_obra && innerWidth >= 1100);
 }
-function demanaNou() { nouNom.value = ''; nouFons.classList.add('obert'); setTimeout(() => nouNom.focus(), 60); }
-function tancaNou() { nouFons.classList.remove('obert'); }
-nouForm.onsubmit = async e => { e.preventDefault(); const n = nouNom.value.trim(); if (!n) { nouNom.focus(); return; } tancaNou(); await nouPressupost(n); };
+// Nou pressupost: sense formularis. L'agent pregunta al xat de què va i en dedueix el títol, el client i la població.
+function demanaNou() { nouPressupost(); }
 async function nouPressupost(titol) {
   pagina('xat');
   P = await api('/api/pressupostos', {method: 'POST', body: {titol: titol || ''}}); previes = new Set(); buida();
@@ -171,7 +170,7 @@ async function esdeveniment(ev) {
     if (ev.error) { await respon(t('error', {e: ev.error}), true); estatBolaSet('', 'Error'); return; }
     P.dades = ev.estat; P.totals = ev.totals; pinta(ev.estat, ev.totals); diu(ev.resposta); await respon(ev.resposta);
     avisos.innerHTML = (ev.avisos || []).map(a => `<div class="avis">${ic('alert')}<span>${esc(tradueixAvis(a))}</span></div>`).join('');
-    estatBolaSet('', t('llest')); P.client = (ev.estat.client || [])[0] || P.client; posaTitol(); carregaLlista();
+    estatBolaSet('', t('llest')); P.client = (ev.estat.client || [])[0] || P.client; P.obra = ev.estat.titol || ev.estat.obra || P.obra; posaTitol(); carregaLlista();
   }
 }
 const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 220) + 'px'; env.disabled = ocupat || !txt.value.trim(); };
@@ -248,7 +247,7 @@ mic.onclick = async () => {
 // ---------- ajustos ----------
 function obreAjustos() { pintaAjustos(); llistaMics(); ajustos.classList.add('obert'); }
 function tancaAjustos() { ajustos.classList.remove('obert'); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { tancaAjustos(); tancaNou(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { tancaAjustos(); } });
 function pintaAjustos() {
   const tm = localStorage.getItem('tema') || 'clar';
   document.querySelectorAll('.tema').forEach(b => b.classList.toggle('act', b.dataset.tema === tm));

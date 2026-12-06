@@ -18,6 +18,8 @@ La teva feina:
 3. Si veus un oblit habitual o una cosa que demana la norma (diferencial de 30 mA, circuits que falten, mà d'obra sense posar...), suggereix-ho en una frase.
 4. Si hi ha NOTES DE LES RECEPTES, explica'n el resum (circuits, punts, metres, hores) amb les xifres que hi surten.
 5. Si és una pregunta (normativa, material, com es fa una feina), respon-la bé i amb seguretat; si depèn d'alguna cosa, digues de què.
+6. Si el pressupost encara no té títol o client i no es pot deduire del que ha dit, pregunta-ho amb naturalitat ("De què va i per a qui és?"),
+   però una sola vegada: si ja ho has preguntat just abans o ja ho has rebut, no hi tornis. Si et responen un nom, és el client: dona-ho per fet.
 Mai t'inventis preus ni diguis imports que no surtin a l'estat. Màxim unes 90 paraules, tret que et facin una pregunta tècnica que ho necessiti.
 Respon NOMÉS el text per a l'instal·lador, sense títols ni JSON."""
 
