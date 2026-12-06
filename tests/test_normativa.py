@@ -53,3 +53,56 @@ Tabla 1. La sección mínima del circuito C3 de cocina y horno será de 6 mm2 co
 5. Los emisores se dimensionarán correctamente."""
     ts = kb.trossos(rite, 'RITE')
     assert all(t['ref'] == 'RITE, IT 1.2.4.2.1' for t in ts), [t['ref'] for t in ts]
+
+def test_titols_reals_del_boe():
+    """Format real del PDF del BOE: «ITC-BT-NN» sol a la línia + títol en majúscules + «0. ÍNDICE» (l'OBJETO queda lluny)."""
+    from server.normativa import kb
+    index = '\n'.join(f'{i}. APARTAT NÚMERO {i}' for i in range(1, 20))
+    text = f"""ITC-BT-09
+INSTALACIONES DE ALUMBRADO EXTERIOR
+0. ÍNDICE
+{index}
+Texto de alumbrado exterior con suficiente longitud para formar un trozo válido de la base de normativa del sistema.
+Se aplica la ITC-BT-21 para canalizaciones empotradas.
+ITC-BT-21
+para canalizaciones empotradas, ver tabla.
+ITC-BT-10
+PREVISIÓN DE CARGAS PARA SUMINISTROS EN BAJA TENSIÓN
+0. ÍNDICE
+{index}
+2.1.1 Electrificación básica
+Es la necesaria para la cobertura de las posibles necesidades de utilización primarias sin necesidad de obras posteriores de adecuación.
+ITC-BT-25
+INSTALACIONES INTERIORES EN VIVIENDAS. NÚMERO DE CIRCUITOS Y
+CARACTERÍSTICAS
+0. ÍNDICE
+{index}
+2.3.2 Electrificación elevada
+Se instalará un circuito adicional del tipo C5 por cada 6 tomas de corriente de uso general cuando se superen las 20 tomas.
+"""
+    ts = kb.trossos(text, 'REBT')
+    elec = [t['ref'] for t in ts if 'Electrificación' in t['text'][:200] or 'circuito adicional' in t['text']]
+    basic = next(t['ref'] for t in ts if 'necesidades de utilización primarias' in t['text'])
+    elev = next(t['ref'] for t in ts if 'circuito adicional del tipo C5' in t['text'])
+    canal = next(t['ref'] for t in ts if 'para canalizaciones empotradas, ver' in t['text'])
+    assert basic.startswith('ITC-BT-10'), basic
+    assert elev.startswith('ITC-BT-25'), elev
+    assert canal.startswith('ITC-BT-09'), canal
+
+def test_rite_titols_sense_it():
+    """Al RITE els títols dins les IT van sense «IT»; l'índex d'IT no ha d'enganxar l'etiqueta de l'última."""
+    from server.normativa import kb
+    text = """PARTE II
+Instrucciones técnicas
+IT 1.2.4.2.1 Aislamiento térmico de redes de tuberías
+IT 4.3.4 Registro de las inspecciones
+1.2.4.2.1 Aislamiento térmico de redes de tuberías
+1. Todas las tuberías y accesorios, así como equipos, aparatos y depósitos de las instalaciones térmicas dispondrán de un aislamiento térmico.
+1.1.4.2 Exigencia de calidad del aire interior
+Los edificios dispondrán de un sistema de ventilación para el aporte del suficiente caudal de aire exterior que evite la formación de contaminantes.
+"""
+    ts = kb.trossos(text, 'RITE')
+    a = next(t['ref'] for t in ts if 'Todas las tuberías' in t['text'])
+    v = next(t['ref'] for t in ts if 'sistema de ventilación' in t['text'])
+    assert a == 'RITE, IT 1.2.4.2.1', a
+    assert v == 'RITE, IT 1.1.4.2', v

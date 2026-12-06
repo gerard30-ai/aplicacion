@@ -36,17 +36,20 @@ SINONIMS = {
     'aire': 'climatizacion', 'clima': 'climatizacion', 'climatitzacio': 'climatizacion', 'caldera': 'caldera generador calor', 'calefaccio': 'calefaccion',
     'aerotermia': 'bomba calor', 'conducte': 'conducto', 'conductes': 'conductos', 'aillament': 'aislamiento termico', 'canonada': 'tuberia tuberias red', 'canonades': 'tuberias tuberia red', 'xarxa': 'red', 'coquilla': 'aislamiento tuberia',
     'ventilacio': 'ventilacion', 'manteniment': 'mantenimiento', 'acs': 'agua caliente sanitaria', 'radiador': 'emisor radiador', 'terra radiant': 'suelo radiante',
-    'xemeneia': 'chimenea evacuacion', 'fums': 'productos combustion', 'rendiment': 'rendimiento eficiencia', 'kw': 'kw potencia',
+    'xemeneia': 'chimenea evacuacion', 'fums': 'productos combustion', 'rendiment': 'rendimiento eficiencia', 'kw': 'kw potencia', 'projecte': 'proyecto', 'memoria': 'memoria tecnica',
 }
 STOP = {'de', 'del', 'la', 'el', 'els', 'les', 'los', 'las', 'un', 'una', 'per', 'para', 'con', 'amb', 'i', 'y', 'a', 'en', 'que', 'al', 'es', 'o',
-        'quin', 'quina', 'quins', 'quines', 'qual', 'cual', 'com', 'como', 'cal', 'ha', 'han', 'pot', 'puc', 'he', 'fa', 'falta', 'necessito', 'posar'}
+        'quin', 'quina', 'quins', 'quines', 'qual', 'cual', 'com', 'como', 'cal', 'ha', 'han', 'pot', 'puc', 'he', 'fa', 'falta', 'necessito', 'posar', 'cal', 'partir', 'requereix', 'qual', 'puc'}
 
 # Títols. Una ITC només comença de veritat si poc després hi ha «1. OBJETO...» (així no ens enganyen l'índex ni les capçaleres de pàgina)
 ITC = re.compile(r'^(?:INSTRUCCI[ÓO]N T[ÉE]CNICA COMPLEMENTARIA\s+)?(ITC[‐-]BT[‐-](\d{2}))\b(.{0,120})$')
+# Al PDF del BOE el títol real d'una ITC és una línia que és NOMÉS «ITC-BT-NN», seguida del títol en MAJÚSCULES
+ITC_SOL = re.compile(r'^(?:INSTRUCCI[ÓO]N T[ÉE]CNICA COMPLEMENTARIA\s+)?(ITC[‐-]BT[‐-](\d{2}))\.?$')
 OBJECTE = re.compile(r'^1\.?\s+(OBJETO|CAMPO|[ÁA]MBITO|GENERALIDADES)', re.I)
 ART = re.compile(r'^(Art[íi]culo \d+\w*)\.\s+\S')
 IT = re.compile(r'^(IT \d(?:\.\d+){0,5})\.?\s+[A-ZÁÉÍÓÚÑ]')
 AP = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){1,4})\.?\s+[A-ZÁÉÍÓÚÑ][^.]{2,100}$|^(\d{1,2})\.?\s+[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,/()\-]{3,100}$')
+PART2 = re.compile(r'^(PARTE II\b|INSTRUCCIONES T[ÉE]CNICAS$|INSTRUCCI[ÓO]N T[ÉE]CNICA IT\.? ?1\b)', re.I)
 SOROLL = re.compile(r'^(BOLET[ÍI]N OFICIAL DEL ESTADO|LEGISLACI[ÓO]N CONSOLIDADA|P[áa]gina \d+|=== p[àa]gina)', re.I)
 
 def text_pdf(path):
@@ -58,11 +61,43 @@ def text_pdf(path):
         from pypdf import PdfReader
         return '\n'.join((p.extract_text() or '') for p in PdfReader(path).pages)
 
+def es_titol(l):
+    """Línia de títol: en majúscules (sense minúscules), prou llarga, no comença per número."""
+    return len(l) >= 10 and not re.search(r'[a-zà-ÿ]', l) and not l[0].isdigit() and sum(c.isalpha() for c in l) >= 8
+
+def canvis_titol(linies, norma):
+    """Genera (k, doc, ap) per a cada línia que obre un document (ITC / article / IT) o un apartat."""
+    num_itc, part2 = 0, False
+    for k, l in enumerate(linies):
+        if not l or SOROLL.match(l): continue
+        seg = next((x for x in linies[k + 1:k + 6] if x and not SOROLL.match(x)), '')
+        m = ITC_SOL.match(l) or ITC.match(l)
+        if m and norma == 'REBT':
+            n = int(m.group(2))
+            nou = n > num_itc and (num_itc == 0 or n <= num_itc + 20)
+            real = (ITC_SOL.match(l) and es_titol(seg)) or any(OBJECTE.match(x) for x in linies[k + 1:k + 14])
+            if nou and real:
+                num_itc = n; yield k, m.group(1).replace('‐', '-'), ''; continue
+        if norma == 'RITE' and PART2.match(l): part2 = True
+        if ART.match(l):
+            yield k, ART.match(l).group(1), ''; continue
+        mi = IT.match(l)
+        if mi and len(l) < 140 and not l.rstrip().endswith(('.', ',', ';')):
+            yield k, mi.group(1), ''; continue
+        ma = AP.match(l)
+        if ma:
+            num = ma.group(1) or ma.group(2)
+            # Al RITE, dins les IT els títols són «1.2.4.2.1 Aislamiento térmico...» (sense «IT»): el número és la IT
+            if norma == 'RITE' and ma.group(1) and num.split('.')[0] in '1234' and (part2 or num.count('.') >= 2):
+                part2 = True; yield k, 'IT ' + num, ''; continue
+            yield k, None, 'apartat ' + num + ' ' + re.sub(r'^[\d.\s]+', '', l)[:50].strip()
+
 def trossos(text, norma, mida=1400):
     """Parteix el text per ITC / IT / article / apartat i en trossos de ~mida caràcters. Cada tros porta la seva referència."""
     linies = [l.strip() for l in text.splitlines()]
+    canvis = {k: (d, a) for k, d, a in canvis_titol(linies, norma)}
     out, buf = [], []
-    doc, ap, num_itc = '', '', 0
+    doc, ap = '', ''
     def tanca():
         t = re.sub(r'[ \t]+', ' ', '\n'.join(buf)).strip()
         if len(t) > 80:
@@ -72,18 +107,23 @@ def trossos(text, norma, mida=1400):
         buf.clear()
     for k, l in enumerate(linies):
         if not l or SOROLL.match(l): continue
-        m = ITC.match(l)
-        if m and int(m.group(2)) > num_itc and any(OBJECTE.match(x) for x in linies[k + 1:k + 14]):
-            tanca(); doc, ap, num_itc = m.group(1).replace('‐', '-'), '', int(m.group(2))
-        elif ART.match(l):
-            tanca(); doc, ap = ART.match(l).group(1), ''
-        elif IT.match(l):
-            tanca(); doc, ap = IT.match(l).group(1), ''
-        elif AP.match(l):
-            tanca(); mm = AP.match(l); ap = 'apartat ' + (mm.group(1) or mm.group(2)) + ' ' + re.sub(r'^[\d.\s]+', '', l)[:50].strip()
+        if k in canvis:
+            tanca(); d, a = canvis[k]
+            if d is not None: doc = d
+            ap = a
         buf.append(l)
     tanca()
     return out
+
+def diagnostica(norma, max_linies=400):
+    """Llista els canvis de títol detectats al PDF real (per revisar que les ITC/IT queden ben etiquetades)."""
+    p = os.path.join(CARPETA, NORMES[norma]['fitxer'])
+    if not os.path.exists(p):
+        alt = sorted(f for f in os.listdir(CARPETA) if f.upper().startswith(norma) and f.lower().endswith('.pdf'))
+        p = os.path.join(CARPETA, alt[-1])
+    linies = [l.strip() for l in text_pdf(p).splitlines()]
+    for i, (k, d, a) in enumerate(canvis_titol(linies, norma)):
+        if d is not None and i < max_linies: print(f"{k:6d}  {d:22s} | {linies[k][:90]}")
 
 def indexa(db_path=DB):
     os.makedirs(CARPETA, exist_ok=True)
@@ -182,6 +222,7 @@ PROVES = [
     ('aïllament tèrmic de les canonades de calefacció', ['RITE, IT 1.2.4.2']),
     ('temperatura operativa i humitat relativa de confort', ['RITE, IT 1.1.4.1']),
     ('qualitat de l\'aire interior i ventilació', ['RITE, IT 1.1.4.2']),
+    ('potència tèrmica a partir de la qual cal projecte', ['RITE, Artículo 16']),
     ('manteniment i inspecció de les instal·lacions tèrmiques', ['RITE, IT 3', 'RITE, Artículo 2', 'RITE, Artículo 3']),
 ]
 
@@ -201,6 +242,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['--baixa']: baixa()
     elif a[:1] == ['--indexa']: indexa()
+    elif a[:1] == ['--diagnostica']: diagnostica((a[1:] or ['REBT'])[0].upper())
     elif a[:1] == ['--comprova']: sys.exit(0 if (lambda r: r[0] == r[1])(comprova()) else 1)
     elif a:
         for t in cerca(' '.join(a), 4): print(f"--- {t['ref']}\n{t['text'][:500]}\n")
