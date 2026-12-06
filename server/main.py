@@ -408,6 +408,33 @@ async def api_tarifes_afegeix(req: Request, u=Depends(cal_propietari)):
     flux.reinicia_cercador(u['id'])
     return {'ok': True, 'id': fid, 'articles': n}
 
+@app.post('/api/tarifes/importa')
+async def api_tarifes_importa(fitxer: UploadFile = File(...), marca: str = '', nom: str = '', u=Depends(cal_propietari)):
+    """Un sol pas: puja una tarifa (Excel, CSV, BC3 o PDF), detecta les columnes i la deixa cercable. Només per a aquesta empresa."""
+    from .rag import index as rindex, importa as imp
+    nomf = os.path.basename(fitxer.filename or 'tarifa').replace('..', '')
+    if not nomf.lower().endswith(('.csv', '.xlsx', '.xls', '.xlsm', '.bc3', '.pdf')): raise HTTPException(400, 'Format no admès (Excel, CSV, BC3 o PDF)')
+    dirp = _dir_fonts(u['id']); os.makedirs(dirp, exist_ok=True); path = os.path.join(dirp, nomf)
+    dades = await fitxer.read()
+    if len(dades) > 60 * 1024 * 1024: raise HTTPException(413, 'Fitxer massa gran')
+    open(path, 'wb').write(dades)
+    try: files = await asyncio.to_thread(imp.importa, path, marca)
+    except Exception as e: raise HTTPException(422, f'No he pogut llegir la tarifa: {str(e)[:120]}')
+    if not files: raise HTTPException(422, 'No hi he trobat cap article amb preu. Comprova que té columnes de descripció i preu.')
+    pc = os.path.join(dirp, 'fonts.json')
+    conf = json.load(open(pc, encoding='utf-8')) if os.path.exists(pc) else {'fonts': []}
+    fid = re.sub(r'[^a-z0-9_]', '_', nomf.rsplit('.', 1)[0].lower())
+    conf['fonts'] = [f for f in conf['fonts'] if f['id'] != fid] + [{'id': fid, 'nom': nom or marca or fid, 'fitxer': nomf, 'marca': marca, 'prioritat': 3, 'auto': True}]
+    json.dump(conf, open(pc, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    n = await asyncio.to_thread(rindex.construeix, os.path.join(dirp, 'cataleg.db'), dirp)
+    flux.reinicia_cercador(u['id'])
+    return {'ok': True, 'id': fid, 'articles_fitxer': len(files), 'articles_total': n, 'mostra': files[:3]}
+
+@app.get('/api/equivalents')
+def api_equivalents(q: str, u=Depends(cal_oficial)):
+    from .rag import importa as imp
+    return {'q': q, 'equivalents': imp.equivalents(flux.cercador(u['id']), q)}
+
 @app.delete('/api/tarifes/{fid}')
 async def api_tarifes_esborra(fid: str, u=Depends(cal_propietari)):
     from .rag import index as rindex

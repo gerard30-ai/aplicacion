@@ -17,6 +17,10 @@ def num(v):
 
 def llegeix(f, fonts=None):
     p = os.path.join(fonts or FONTS, f['fitxer'])
+    if f.get('auto'):   # importador únic: Excel/CSV/BC3/PDF amb columnes detectades
+        from .importa import a_csv, COLUMNES_NORM
+        f['columnes'] = COLUMNES_NORM
+        return pd.read_csv(a_csv(p, f.get('marca', ''))[0], dtype=str, keep_default_na=False)
     if p.lower().endswith('.pdf'):   # tarifa de fabricant en PDF: es converteix a taula (importa_pdf)
         from .importa_pdf import a_csv, COLUMNES
         f.setdefault('columnes', COLUMNES)
