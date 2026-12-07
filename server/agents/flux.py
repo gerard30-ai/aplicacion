@@ -159,7 +159,7 @@ def interpret(entrada, ex: Execucio):
     if nom:
         ex.log('interpret', f"Nom del pressupost: {nom[0]}")
         return {**entrada, 'accions': nom, 'resposta': '', 'via': 'regles'}
-    if re.search(r"(?i)\b(m[eé]s barat|m[eé]s econ[oò]mic|m[aá]s barato|m[aá]s econ[oó]mico|cheaper|alternativa)\b", ordre) and ordre.strip().endswith('?'):
+    if re.search(r"(?i)\b(barat[ao]s?|econ[oò]mic\w*|econ[oó]mico\w*|cheaper|alternativa)\b", ordre) and (ordre.strip().endswith('?') or re.search(r"(?i)\bhi ha\b|\bhay\b", ordre)):
         nota = _alternativa_barata(estat, ex)
         if nota:
             ex.log('interpret', 'Busco equivalents més barats a les tarifes')
@@ -181,6 +181,7 @@ def interpret(entrada, ex: Execucio):
                       sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
+        acc = [a for a in acc if not (a.get('op') == 'afegir' and re.match(r'^\s*\d+(?:[.,]\d+)?\s*[x×]\s', str(a.get('cerca', ''))))]   # el model ha repetit una línia de l'estat: no és material nou
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
             acc = []
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
@@ -469,8 +470,9 @@ def cerca(entrada, ex: Execucio):
                 if t_h: notes_var.append(t_h)
         except Exception: pass
         if tria is not None and re.search(r'(?i)carregador|cargador|wallbox', a.get('cerca', '')) and re.search(r'(?i)cotxe|coche|vehic|\bve\b', a.get('cerca', '') + ' ' + entrada.get('ordre', '')) and not re.search(r'(?i)kw|\d', a.get('cerca', '')):
-            notes_var.append({'es': f"He puesto {cands[tria]['descripcio']} sin que me hayas dicho la potencia. ¿7,4 kW monofásico o 11 kW trifásico? Dime y lo cambio."}
-                             .get(lang_ui, f"He posat {cands[tria]['descripcio']} sense que m'hagis dit la potència. 7,4 kW monofàsic o 11 kW trifàsic? Digue-m'ho i el canvio."))
+            notes_var.append({'es': "¿Qué potencia necesitas para el cargador del coche: 7,4 kW monofásico o 11 kW trifásico? Dímelo y lo pongo."}
+                             .get(lang_ui, "Quina potència necessites per al carregador del cotxe: 7,4 kW monofàsic o 11 kW trifàsic? Digue-m'ho i el poso."))
+            a['triat'] = tria = None; a['pregunta'] = True   # no tria cap marca sola: primer pregunta la potència
         sig = {normalitza(x) for x in re.findall(r'\b[A-Z]{2,4}\b', a.get('cerca', ''))} - MARQUES_NOMS
         if tria is not None and sig and len(cands) >= 3:
             ps = [c['pvp'] for c in cands if c.get('pvp')]
@@ -685,10 +687,10 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
         _cl = normalitza(' '.join(str(v) for v in (d.get('client') or [])))
         _adr = re.compile(r'^(carrer|c|calle|avinguda|avenida|av|pla[cç]a|plaza|passeig|paseo|cp|c\.p)\b|^\d{5}\b')
-        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None
+        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None and not a.get('pregunta')
                       and not (a.get('cerca') and (_adr.match(normalitza(a['cerca'])) or (len(normalitza(a['cerca'])) > 3 and normalitza(a['cerca']) in _cl)))]   # adreça o població del client no són material
         if no_trobats and len(no_trobats) == len([a for a in x['accions'] if a['op'] == 'afegir']) and not re.search(r'\d', ordre) \
-                and not re.search(r'(?i)\b(afegeix|afegir|posa|posar|necessit|fan falta|vull|treu|canvia|cambia|a[ñn]ade|pon|quita|add)\b', ordre):
+                and not re.search(r'(?i)\b(afegeix|afegir|posa|posar|necessit|fan falta|treu|canvia|cambia|a[ñn]ade|pon|quita|add)\b', ordre):
             no_trobats = []   # no era cap material (una frase, una explicació...): que l'agent conversador l'entengui, sense buscar preus
         fets = [f for f in (x.get('fets') or []) if str(f).strip()]
         resposta = text_resposta(fets, no_trobats, _clau(d) == _clau(estat0), idioma)
