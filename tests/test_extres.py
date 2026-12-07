@@ -44,3 +44,15 @@ def test_exemple_de_capitol_antic(tmp_path):
     c = exemples.exemple_per('canvi caldera', str(tmp_path))
     assert c and c['document'] == '330' and 'caldera' in exemples.text_exemple(c).lower()
     assert exemples.exemple_per('xemeneia exterior', str(tmp_path)) is None
+
+def test_alternativa_barata_determinista(monkeypatch):
+    from server.agents import flux
+    class C:
+        def cerca(self, q, n=10, **k):
+            return [{'descripcio': 'SCH INTER DIFER 40A 2P 30MA CLASE A IID', 'pvp': 131.62}, {'descripcio': 'KTC INTER DIFER 40A 2P 30MA CLASE A SPINM NL1-2-40-30ASI', 'pvp': 100.0},
+                    {'descripcio': 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASE A 6KA', 'pvp': 352.59}]
+    monkeypatch.setattr(flux, 'cercador', lambda e=None: C())
+    class Ex: usuari_id = 1
+    estat = {'capitols': [{'nom': 'Q', 'linies': [{'art': 'INTERRUPTOR DIFERENCIAL 2P 40A 30MA CLASE A 6KA', 'q': 1, 'p': 352.59}]}]}
+    t = flux._alternativa_barata(estat, Ex())
+    assert 'SCH INTER DIFER' in t and '131.62' in t and 'SPINM' not in t

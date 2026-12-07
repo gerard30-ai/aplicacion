@@ -145,7 +145,7 @@ def _alternativa_barata(estat, ex):
     if not caps: return ''
     l = caps[-1]['linies'][-1]; preu = l.get('p')
     if not preu: return ''
-    q = re.sub(r'^[A-Z]{2,4}\s+', '', l['art'])   # sense el prefix de marca
+    q = re.sub(r'(?i)\b\d+\s*ka\b|\b(?:industrial|serie|series)\b', ' ', re.sub(r'^[A-Z]{2,4}\s+', '', l['art']))   # sense el prefix de marca ni el poder de tall (6KA): no ha de filtrar equivalents
     try: cs = cercador(ex.usuari_id).cerca(q, n=60)
     except Exception: return ''
     ok = [c for c in cs if c.get('pvp') and c['pvp'] < preu * 0.95 and _mides_ok(q, c) and not re.search(r'(?i)superinm|spinm|\d+asi\b', c['descripcio']) and c['descripcio'] != l['art']]
@@ -163,7 +163,7 @@ def interpret(entrada, ex: Execucio):
         nota = _alternativa_barata(estat, ex)
         if nota:
             ex.log('interpret', 'Busco equivalents més barats a les tarifes')
-            return {**entrada, 'accions': [{'op': 'nota', 'text': nota}], 'resposta': '', 'via': 'regles'}
+            return {**entrada, 'accions': [{'op': 'nota', 'text': nota}], 'resposta': '', 'resposta_fixa': nota, 'via': 'regles'}
     ultima = ultima_resposta(entrada.get('pressupost_id'))
     resp = resposta_a_pregunta(ordre, ultima, estat)
     if resp:
@@ -709,6 +709,9 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
                 if k == 'titol' else {'ca': 'Fet: el client és {}.', 'es': 'Hecho: el cliente es {}.', 'en': 'Done: the client is {}.'}.get(idioma, 'Fet: el client és {}.').format(nom[0][k])
         else:
             r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0), context_empresa(config))
+        if x.get('resposta_fixa'): r2 = x['resposta_fixa']   # resposta calculada pel codi (equivalents reals): el model no la pot contradir
+        elif _clau(d) == _clau(estat0) and not nom and not PREGUNTA.search(ordre) and not ordre.strip().endswith('?') and not notes:
+            r2 = None   # l'ordre no ha canviat res: mai deixem que el model digui que ha afegit alguna cosa
         if r2:
             ex.log('revisor', 'Resposta redactada per l\'agent conversador')
             resposta = r2
