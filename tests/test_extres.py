@@ -37,3 +37,10 @@ def test_analitza_i_aplica_adjunt(tmp_path, monkeypatch):
     assert a.get('/api/configuracio').json()['empresa']['logo'].endswith('logo.png')
     d = a.post('/api/adjunts', files=[('fitxers', ('notes.pdf', b'%PDF-1.4 x'))]).json()['adjunts'][0]
     assert a.post(f"/api/adjunts/{d['id']}/analitza", json={'text': ''}).json()['accio'] is None
+
+def test_exemple_de_capitol_antic(tmp_path):
+    from server.rag import exemples
+    (tmp_path / 'historic_partides.csv').write_text("Partida,Import,Document,Contingut\nCANVI CALDERA MURAL,250,330,1 x caldera; 2 x clau pas\nPINTURA,100,331,1 x pintura\n", encoding='utf-8')
+    c = exemples.exemple_per('canvi caldera', str(tmp_path))
+    assert c and c['document'] == '330' and 'caldera' in exemples.text_exemple(c).lower()
+    assert exemples.exemple_per('xemeneia exterior', str(tmp_path)) is None

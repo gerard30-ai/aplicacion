@@ -461,6 +461,13 @@ def cerca(entrada, ex: Execucio):
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
         a['triat'] = tria
+        try:   # si la feina s'assembla a un capítol antic de l'empresa, ho proposa com a referència (no ho posa sol)
+            from ..rag import exemples as EXM
+            ex_h = EXM.exemple_per(a.get('cerca', ''), os.path.join(DADES, 'usuaris', str(ex.usuari_id), 'fonts')) or EXM.exemple_per(a.get('cerca', ''))
+            if ex_h and not a.get('silenci'):
+                t_h = EXM.text_exemple(ex_h)
+                if t_h: notes_var.append(t_h)
+        except Exception: pass
         if tria is not None and re.search(r'(?i)carregador|cargador|wallbox', a.get('cerca', '')) and re.search(r'(?i)cotxe|coche|vehic|\bve\b', a.get('cerca', '') + ' ' + entrada.get('ordre', '')) and not re.search(r'(?i)kw|\d', a.get('cerca', '')):
             notes_var.append({'es': f"He puesto {cands[tria]['descripcio']} sin que me hayas dicho la potencia. ¿7,4 kW monofásico o 11 kW trifásico? Dime y lo cambio."}
                              .get(lang_ui, f"He posat {cands[tria]['descripcio']} sense que m'hagis dit la potència. 7,4 kW monofàsic o 11 kW trifàsic? Digue-m'ho i el canvio."))
