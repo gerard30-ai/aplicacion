@@ -129,3 +129,13 @@ def test_clona_no_confon_base_de_descripcio_amb_total(tmp_path):
     with pdfplumber.open(out) as pdf: t = '\n'.join(pg.extract_text() or '' for pg in pdf.pages)
     for vell in ('DESAIGUA', 'UNX', 'ANTIGA', '807,50'): assert vell not in t, vell
     for nou in ('NOU', 'PAGA', '12,10'): assert nou in t, nou
+
+
+def test_clona_iva_en_percentatge_i_condicions_amples(tmp_path):
+    ex = str(tmp_path / 'ex.pdf'); _exemple(ex); p = clona.analitza(ex)
+    V = {'num': '1', 'data': '1/1/2026', 'client': ['X'], 'titol': 'T', 'tarifes': {'iva': 21},
+         'capitols': [{'nom': 'CUINA', 'linies': [{'art': 'A', 'q': 1, 'p': 85.0}]}], 'condicions': ['Validesa 30 dies.']}
+    out = str(tmp_path / 'o.pdf'); clona.genera(p, ex, V, out)
+    import pdfplumber
+    with pdfplumber.open(out) as pdf: t = '\n'.join(pg.extract_text() or '' for pg in pdf.pages)
+    assert '102,85' in t and '17,85' in t and '1.785' not in t and 'Validesa 30 dies.' in t

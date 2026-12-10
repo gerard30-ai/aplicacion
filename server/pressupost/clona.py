@@ -139,7 +139,7 @@ def _analitza_pag(path, idx=0, peu_nomes=False):
     perfil['trobat'].append('totals: ' + ', '.join(tot) if tot else 'cap total reconegut')
     top_tots = min([t['ytop'] for t in tot.values()] + [H * .85])
     body_bottom = min(top_tots, cond['top'] if cond else H) - 4
-    if not tot and not cond: body_bottom = H - 62   # exemple de diverses pàgines: aquesta pàgina és tot cos fins al peu
+    if not tot and not cond: body_bottom = H - 50   # exemple de diverses pàgines: aquesta pàgina és tot cos fins al peu
     if not peu_nomes:   # (continuació d'un exemple de diverses pàgines: només volem els totals i les condicions)
         cos = [w for w in cos_tot if w['top'] < body_bottom and w['bottom'] <= body_bottom + 1]
         ls_body = _linies(cos)
@@ -279,7 +279,7 @@ def genera(perfil, exemple_pdf, V, sortida):
             if l.get('desc'):
                 for d in _gira(pdfmetrics, l['desc'], el['font'], el['size'] - .5, x_art_max - ax): files.append(('desc', d, None))
         files.append(('buit', '', None))
-    base = r2(base); pct = (V.get('tarifes') or {}).get('iva'); pct = .21 if pct is None else pct; iva = r2(base * pct)
+    base = r2(base); pct = (V.get('tarifes') or {}).get('iva'); pct = .21 if pct is None else float(pct); pct = pct / 100 if pct > 1 else pct; iva = r2(base * pct)
     valors = {'base': base, 'brut': base, 'dte': 0.0, 'iva': iva, 'pct': round(pct * 100, 2), 'total': r2(base + iva)}
     # --- paginació ---
     capacitat = max(1, int((cos['bottom'] - cos['top']) / pas))
@@ -338,6 +338,7 @@ def genera(perfil, exemple_pdf, V, sortida):
             off = 0.0
             if perfil.get('pag_peu') is not None and perfil.get('peu_top') is not None:   # el peu era a una altra pàgina de l'exemple: va just després del cos
                 off = (y + pas) - perfil['peu_top']
+                c.setFillColorRGB(1, 1, 1); c.rect(15, 62, W - 30, max(0, H - 62 - (y - pas * .6)) , fill=1, stroke=0)   # tapa les verticals de columnes sota el cos
             for k, t in perfil.get('totals', {}).items():
                 v = fmt(valors.get(k, 0)); y1 = t['y'] - 1.5 + off
                 if t['esq']: txt(c, t['x0'], y1, v, t['estil'])
@@ -347,9 +348,11 @@ def genera(perfil, exemple_pdf, V, sortida):
                     txt(c, (t['x0'] + ample if t['esq'] else t['x1']) + 3, y1, '€', t['estil'])
             if 'condicions' in perfil:
                 k = perfil['condicions']; i = 0
+                kx = k['x']; ampl = max(k['caixa'][2] - k['caixa'][0], W - kx - 30)
+                if ampl < 200: kx = min(kx, 40); ampl = W - kx - 40
                 for cnd in V.get('condicions') or []:
-                    for part in _gira(pdfmetrics, cnd, k['estil']['font'], k['estil']['size'], W - k['x'] - 30):
-                        if i < 3 * k['max']: txt(c, k['x'], k['y0'] - 1.5 + off + i * k['pas'], part, k['estil']); i += 1
+                    for part in _gira(pdfmetrics, cnd, k['estil']['font'], k['estil']['size'], ampl):
+                        if i < 3 * k['max']: txt(c, kx, k['y0'] - 1.5 + off + i * k['pas'], part, k['estil']); i += 1
         c.showPage()
     sortida_c.save()
     return sortida
