@@ -370,6 +370,11 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|recambio|electronic'),
     (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'panel|modulo|fotovolt|trina|jinko|solar'),
     (r'\bpanell?s?\b.*\d{3}\s*wp?\b|\b\d{3}\s*wp\b', r'panel|modulo|fotovolt|trina|jinko|solar|wp'), (r'string', r'string|fotovolt|solar|\bdc\b'), (r'rociador|ruixador|ducha de mano', r'rociador|ducha|ruixador'),
+    (r'resist[eè]ncia', r'termo|calentador|escalfador|acumulador|inmersion|blindada|calefactor|2200|1500|2000'),
+    (r'\bfocus\b|\bfocos\b', r'foco|proyector|led|luminaria|carril|downlight'),
+    (r'quadre.*m[oò]duls|cuadro.*m[oó]dulos', r'caja|armario|envolvente|pns|pnf|mod'),
+    (r'teclat|teclado|obreportes|abrepuertas|control d.acc[eé]s|control de acceso', r'teclado|abrepuertas|abridor|acceso|cerradura|pulsador|lector'),
+    (r'[àa]node|anodo', r'anodo'), (r'gu10|dicroica', r'gu10|dicroic|lampara|bombilla'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),
@@ -553,7 +558,7 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acceso|teclado', 4, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
     if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
@@ -571,6 +576,7 @@ def ma_obra_auto(entrada, ex):
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
                 hh = max(3.0, ho * q) if pat.startswith('radiador') else ho * q
+                if pat.startswith('panel'): hh, ha, q = 16.0, 16.0, 1   # instal·lació FV: 1–2 jornades de parella, no per panell
                 if pat.startswith('aerot'):   # aerotèrmia sola (instal·lació completa) o només dipòsit d'ACS amb aerotèrmia
                     acs = bool(re.search(r'(?i)\bacs\b|\b\d{3}\s*l\b|dip[oò]sit|termo', ordre)); hh, ha = (8.0 * q, 0) if acs else (30.0, 20.0)
                 if pat in (r'conducte|cd\b', r'split|aire|climatitz|ksti'): clim = max(clim, hh); climj = max(climj, ha * q)   # equips de clima: el més gran, no la suma
