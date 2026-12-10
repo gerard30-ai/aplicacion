@@ -341,6 +341,8 @@ def tradueix_cerca(q, ctx=''):
         q = (q[:mk.start()] + cod + q[mk.end():])
         if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
+    if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
+    if re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
@@ -461,6 +463,8 @@ def cerca(entrada, ex: Execucio):
         if cands and re.search(r'(?i)\bsplit\b', a.get('cerca', '')) and not re.search(r'(?i)interior|exterior', a.get('cerca', '')):   # l'equip complet, no només una unitat
             complet = [c for c in cands if not re.search(r'(?i)\b(ud\.?|unidad|unitat)\s+(interior|exterior)|\b(interior|exterior)\b', c.get('descripcio', ''))]
             cands = complet or cands
+        if cands and re.search(r'(?i)ventilador', a.get('cerca', '')) and re.search(r'(?i)sostre|techo', a.get('cerca', '')):
+            cands = [c for c in cands if re.search(r'(?i)techo|sostre', c.get('descripcio', '')) and not re.search(r'(?i)caldera|recambio|sime', c.get('descripcio', ''))]
         pw = re.findall(r'(?i)(\d{3,4})\s*w\b', a.get('cerca', ''))
         if cands and pw:   # la potència demanada és un filtre: ±10 %, si no la més propera per sobre
             want = float(pw[0]); cw = lambda c: [float(x) for x in re.findall(r'(?i)(\d{3,4})\s*w\b', c.get('descripcio', ''))]
@@ -469,7 +473,7 @@ def cerca(entrada, ex: Execucio):
                 sup = sorted((c for c in cands if cw(c) and max(cw(c)) >= want), key=lambda c: min(x for x in cw(c) if x >= want))
                 ok = sup[:1]
                 if ok: notes_var.append(f"No tinc el radiador de {want:g} W exacte; he posat {ok[0]['descripcio']}.")
-            cands = ok or cands
+            cands = ok   # mai una potència menor: si no n'hi ha, «preu a confirmar»
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
@@ -542,14 +546,15 @@ def ma_obra_auto(entrada, ex):
                 ofi = max(ofi, ho * q); aj = max(aj, ha * q); break
     if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
     if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
-        pts = met = 0.0
+        pts = met = aig = 0.0
         for a in acc:
             if a['op'] != 'afegir' or not a.get('linia'): continue
             t = normalitza(a['linia'].get('art', '')); q = float(a.get('quantitat') or 1)
             if re.search(r'enchufe|interruptor|conmutador|base |punto|foco|downlight|plafon|luminaria|lampara|grifo|inodoro|lavabo', t) and not re.search(r'diferencial|magneto|automatico', t): pts += q
+            elif re.search(r'inox|multicapa|\bpex\b|cobre|pressman|presspress|premsat', t) and re.search(r'tubo|tuberia', t): aig += q
             elif re.search(r'tubo|cable|manguera|canal', t): met += q
-        if pts + met / 10 < 2: return acc
-        ofi = max(2.0, round((0.5 * pts + met / 25) * 2) / 2)
+        if pts + met / 10 + aig < 2: return acc
+        ofi = max(2.0, round((0.5 * pts + met / 25 + 0.28 * aig) * 2) / 2); met += aig
         return acc + [{'op': 'ma_obra', 'oficial': ofi}, {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial ({pts:g} punts i {met:g} m). Digue'm les teves hores i les canvio."}]
     mo = {'op': 'ma_obra', 'oficial': ofi, **({'ajudant': aj} if aj else {})}
     nota = {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial" + (f" i {aj:g} h d'ajudant" if aj else '') + ". Digue'm les teves hores i les canvio."}
