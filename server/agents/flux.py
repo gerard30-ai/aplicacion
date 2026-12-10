@@ -336,6 +336,15 @@ MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'c
 EXCLOU = {'desnudo', 'armado', 'solar', 'rvfv', 'fotovoltaico', 'oem'}
 MAQ_FORTES = {'inverter', 'unidad', 'ud', 'vrv', 'fancoil', 'caldera', 'aerotermia', 'frigorias', 'btu'}
 
+def _vol_linia(a, entrada):
+    """Un article que no trobem: línia «preu a confirmar» si sembla material (família coneguda, o frase curta d'una ordre de feina), no una adreça ni el client."""
+    c = a.get('cerca', '')
+    if any(re.search(pq, c, re.I) for pq, _ in FAMILIES): return True
+    if a.get('fix') or len(c.split()) > 6 or not re.search(r'[a-zà-ú]{4}', c, re.I): return False
+    if re.match(r'(?i)^(carrer|c/|calle|avinguda|avenida|pla[cç]a|passeig|cp\b|\d{5})', c.strip()): return False
+    if normalitza(c) in normalitza(' '.join(str(v) for v in ((entrada.get('estat') or {}).get('client') or []))): return False
+    return bool(re.search(r'(?i)\b(afegeix|posa|pon|canvia|canviar|instal|munta|reparar|fica|necessit|cal)', entrada.get('ordre', '')))
+
 def tradueix_cerca(q, ctx=''):
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
     if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
@@ -560,7 +569,7 @@ def cerca(entrada, ex: Execucio):
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
         if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|rentaplats|lavavajillas|rentadora|lavadora|forn\\b|horno|campana|nevera|frigor[ií]fic|inducci|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
-        if tria is None and not a.get('pregunta') and not a.get('sense_preu') and any(re.search(pq, a.get('cerca', ''), re.I) for pq, _ in FAMILIES) and len(a.get('cerca', '')) > 4:
+        if tria is None and not a.get('pregunta') and not a.get('sense_preu') and len(a.get('cerca', '')) > 4 and _vol_linia(a, entrada):
             a['sense_preu'] = True   # una família concreta (interfon, FV, vàlvula antigel...) que no és al catàleg
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
