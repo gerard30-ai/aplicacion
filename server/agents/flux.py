@@ -262,6 +262,12 @@ def regles(ordre):
         q_ = _n(ml.group(1)); acc.append({'op': 'afegir', 'cerca': 'tira led', 'quantitat': q_, 'unitat': 'm'})
         if ml.group(2): acc.append({'op': 'afegir', 'cerca': 'perfil aluminio led', 'quantitat': q_, 'unitat': 'm'})
         o = o.replace(ml.group(0), ' ')
+    if re.search(r'^[^:\d]{0,60}[^:]*:\s*\S', o) and re.search(r'\d', o.split(':', 1)[1]) and not re.search(r'\d\s*:\s*\d', o):
+        o = o.split(':', 1)[1]   # «Reparar 2 termos: canviar 2 resistències…»: l'encapçalament és context, no material
+    mk2 = re.search(r"(?i)\bkit\s+(\w+)\s+amb\s+(\d+)\s+tel[eè]fons?[^,.;]*", o)
+    if mk2:   # «kit Xenia amb 2 telèfons»: el kit (1) i els telèfons (2) són dues línies
+        acc.append({'op': 'afegir', 'cerca': f'kit interfon {mk2.group(1)}', 'quantitat': 1}); acc.append({'op': 'afegir', 'cerca': 'telèfon interfon', 'quantitat': float(mk2.group(2))})
+        o = o.replace(mk2.group(0), ' ')
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
@@ -308,6 +314,7 @@ def regles(ordre):
         if mm: acc.append({'op': 'quantitat', 'quin': mm.group(1), 'quantitat': _n(mm.group(2))}); continue
         mm = re.match(r"(?:subcontracta|pladur|pintor|fuster|paleta|guixaire)\b(.*?)" + NUM + r"\s*(?:€|euros?)", t, re.I)
         if mm: acc.append({'op': 'subcontracta', 'text': t[:mm.start(2)].strip(), 'cost': _n(mm.group(2))}); continue
+        t = re.sub(r"(?i)^(?:canviar|canvia|substituir|substitueix|cambiar|reposa|repos)\s+(?=\d)", '', t)
         mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
         if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1)), **({'unitat': 'm'} if re.match(r'(?i)(m|metres?|metros?|ml)$', mm.group(2) or '') else {})}); continue
         t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
@@ -375,6 +382,7 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'quadre.*m[oò]duls|cuadro.*m[oó]dulos', r'caja|armario|envolvente|pns|pnf|mod'),
     (r'teclat|teclado|obreportes|abrepuertas|control d.acc[eé]s|control de acceso', r'teclado|abrepuertas|abridor|acceso|cerradura|pulsador|lector'),
     (r'[àa]node|anodo', r'anodo'), (r'gu10|dicroica', r'gu10|dicroic|lampara|bombilla'),
+    (r'contrabrid', r'termo|calentador|escalfador|acumulador'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),
