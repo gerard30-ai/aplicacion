@@ -42,3 +42,6 @@ AZURE_OPENAI_RAONAMENT = os.environ.get('AZURE_OPENAI_RAONAMENT', '')      # mod
 SMTP_HOST = os.environ.get('SMTP_HOST', ''); SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
 SMTP_USER = os.environ.get('SMTP_USER', ''); SMTP_PASS = os.environ.get('SMTP_PASS', '')
 CONTACTE_DESTI = os.environ.get('CONTACTE_DESTI', '')
+
+# Multiusuari: id de l'usuari propietari de les fonts privades (base de preus, partides, històric). Buit = ús local, sense filtre.
+PROPIETARI_ID = os.environ.get('PROPIETARI_ID', '').strip()

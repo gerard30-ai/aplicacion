@@ -11,3 +11,11 @@ Això ho fa una persona amb accés al compte del proveïdor; el codi ja ho té t
 7. **Còpies:** cron diari `0 3 * * * cd /ruta && python scripts/backup.py /copies` i sincronitzar `/copies` amb un disc o Blob Storage a part (la còpia al mateix servidor no serveix si cau).
 8. **Alertes:** monitor extern (UptimeRobot o Azure Monitor) sobre `/healthz` amb avís per correu. A Azure, una alerta de pressupost; l'app a més té límit mensual de crides d'IA per empresa (`LIMIT_IA_MES`).
 9. **Actualitzar:** `git pull && docker compose up -d --build` (la base de dades es migra sola).
+
+
+## Pilot amb altres instal·ladors (multiusuari)
+
+1. **Privacitat.** Posa `PROPIETARI_ID=<id de l'usuari propietari>` al `.env` del servidor. Les fonts del catàleg comú amb `"privada": true` a `dades/fonts/fonts.json` (la teva base de preus, partides Salfon…) i tots els `historic_*` només les veu el propietari. Els altres usuaris veuen les tarifes públiques de fabricants i el que pugin ells al seu espai. Cada usuari només veu els seus pressupostos, clients i configuració.
+2. **No pugis mai al servidor** factures, descomptes, el catàleg Saltoki ni els pressupostos antics si no ho has decidit tu: és a `dades/` (fora del repositori).
+3. **Instal·lar al mòbil.** Obre l'adreça https de l'app al mòbil. Android (Chrome): menú ⋮ → «Instal·la l'aplicació». iPhone (Safari): botó Compartir → «Afegeix a la pantalla d'inici». Cal https perquè el micròfon funcioni.
+4. **Crear els usuaris del pilot** des del panell admin (`/admin`), amb contrasenya aleatòria; cada un puja el seu pressupost d'exemple a Ajustos per copiar-ne el format.

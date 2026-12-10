@@ -22,6 +22,32 @@ def reinicia_cercador(empresa=None):
     if empresa is None: _cercador = None; _privats.clear()
     else: _privats.pop(empresa, None)
 
+def _fonts_privades():
+    """Ids de les fonts del catàleg comú marcades com a privades (fonts.json: «privada»: true; els històrics ho són sempre)."""
+    try:
+        conf = json.load(open(os.path.join(DADES, 'fonts', 'fonts.json'), encoding='utf-8'))
+        return {f['id'] for f in conf.get('fonts', []) if f.get('privada') or str(f['id']).startswith('historic')}
+    except Exception: return set()
+
+def es_propietari(empresa):
+    pid = _cfg.PROPIETARI_ID
+    return (not pid) or str(empresa) == pid
+
+class FiltrePrivades:
+    """Catàleg comú sense les fonts privades del propietari: és el que veuen les altres empreses."""
+    def __init__(self, base): self.base = base
+    def cerca(self, q, n=10, **kw):
+        priv = _fonts_privades()
+        return [d for d in self.base.cerca(q, n=n * 3 + 20, **kw) if d.get('font') not in priv][:n]
+    def per_ref(self, refs):
+        priv = _fonts_privades()
+        for r in refs:
+            d = self.base.per_ref([r])
+            if d and d.get('font') not in priv: return d
+        return None
+    def fonts(self): return [f for f in self.base.fonts() if (f.get('id') if isinstance(f, dict) else None) not in _fonts_privades()]
+    def recarrega(self): self.base.recarrega()
+
 class CercadorEmpresa:
     """Tarifes pròpies de l'empresa (privades) + base comuna de lectura. Les pròpies passen primer."""
     def __init__(self, comu, privat): self.comu, self.privat = comu, privat
@@ -39,7 +65,8 @@ def cercador(empresa=None):
     if empresa is None: return _cercador
     if empresa not in _privats:
         dbp = os.path.join(DADES, 'usuaris', str(empresa), 'fonts', 'cataleg.db')
-        _privats[empresa] = CercadorEmpresa(_cercador, Cercador(dbp)) if os.path.exists(dbp) else _cercador
+        comu = _cercador if es_propietari(empresa) else FiltrePrivades(_cercador)   # les fonts privades del propietari no surten a ningú més
+        _privats[empresa] = CercadorEmpresa(comu, Cercador(dbp)) if os.path.exists(dbp) else comu
     return _privats[empresa]
 
 # ------------------------------------------------------------------ INTÈRPRET
@@ -556,7 +583,7 @@ def cerca(entrada, ex: Execucio):
         a['triat'] = tria
         try:   # si la feina s'assembla a un capítol antic de l'empresa, ho proposa com a referència (no ho posa sol)
             from ..rag import exemples as EXM
-            ex_h = EXM.exemple_per(a.get('cerca', ''), os.path.join(DADES, 'usuaris', str(ex.usuari_id), 'fonts')) or EXM.exemple_per(a.get('cerca', ''))
+            ex_h = EXM.exemple_per(a.get('cerca', ''), os.path.join(DADES, 'usuaris', str(ex.usuari_id), 'fonts')) or (EXM.exemple_per(a.get('cerca', '')) if es_propietari(ex.usuari_id) else None)
             if ex_h and not a.get('silenci'):
                 t_h = EXM.text_exemple(ex_h)
                 if t_h: notes_var.append(t_h)

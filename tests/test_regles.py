@@ -137,3 +137,16 @@ def test_families_i_fv_no_son_quadre():
     assert flux._encaixa('kit Xenia 2 telefons', {'descripcio': 'KIT VIDEOPORTERO XENIA 2 TELEFONOS'})
     assert not flux._encaixa('valvula antigel', {'descripcio': 'VALVULA CLIP CLAP SIFON'})
     assert rebt.detecta('9 panells de 515 W, inversor híbrid, quadre de proteccions d\'string') is None
+
+
+def test_fonts_privades_no_surten_a_altres_empreses(monkeypatch):
+    from server.agents import flux
+    class Base:
+        def cerca(self, q, n=10, **kw): return [{'font': 'base_pvp', 'descripcio': 'ARTICLE PRIVAT', 'puntuacio': 5}, {'font': 'saltoki', 'descripcio': 'ARTICLE COMU', 'puntuacio': 4}]
+        def per_ref(self, refs): return {'font': 'historic_articles', 'descripcio': 'X'}
+        def fonts(self): return []
+    monkeypatch.setattr(flux, '_fonts_privades', lambda: {'base_pvp', 'historic_articles'})
+    monkeypatch.setattr(flux._cfg, 'PROPIETARI_ID', '1')
+    f = flux.FiltrePrivades(Base())
+    assert [d['descripcio'] for d in f.cerca('x')] == ['ARTICLE COMU'] and f.per_ref(['a']) is None
+    assert flux.es_propietari(1) and not flux.es_propietari(2)
