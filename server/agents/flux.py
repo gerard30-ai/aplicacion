@@ -575,7 +575,9 @@ def ma_obra_auto(entrada, ex):
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
     if re.search(r'(?i)placa de control|recanvi|recambio|averia|avaria|reparar|repara\b', ordre) and not re.search(r'(?i)instal|munta', ordre):
-        return acc + [{'op': 'ma_obra', 'oficial': 1.0}, {'op': 'nota', 'text': "He suposat 1 h d'oficial per a la reparació. Digue'm les teves hores."}]
+        mu = re.search(r'(?i)\b(\d+)\s*(?:termos?|calderes?|splits?|aparells?|equips?|bombes?)', ordre)
+        h_rep = 2.0 * float(mu.group(1)) if mu else 1.0
+        return acc + [{'op': 'ma_obra', 'oficial': h_rep}, {'op': 'nota', 'text': f"He suposat {h_rep:g} h d'oficial per a la reparació. Digue'm les teves hores."}]
     ofi = aj = clim = climj = 0.0; usat = set()
     cfg = (entrada.get('config') or {}).get('hores_feina') or {}
     for a in acc:
