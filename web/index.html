@@ -4,11 +4,12 @@
 .hero{padding:96px 0 60px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
 .hero h1{font-size:clamp(38px,5.4vw,64px);font-weight:700}.hero p{font-size:19px;color:var(--mut);max-width:520px}
 .grad{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.bombolla{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 8px 30px #0000000d;white-space:nowrap}
+.bombolla{position:absolute;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 8px 30px #0000000d;white-space:nowrap}
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.passos .num{font-size:13px;color:var(--acc);font-weight:600}
 .graella{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.graella h3{font-size:18px}
 section{padding:60px 0}section>.wrap>h2{font-size:34px;margin-bottom:28px}
-.cta{text-align:center;padding:70px 24px;border-radius:24px;background:radial-gradient(circle at 50% 0,#dbeafe,#fff 70%);border:1px solid var(--line)}
+.cta{text-align:center;padding:70px 24px;border-radius:24px;background:radial-gradient(circle at 50% 0,#dbeafe,#fff 70%);border:1px solid var(--line);color:#18181b}.cta .mut{color:#52525b}.cta .btn{background:#18181b;color:#fff;border-color:#18181b}
+html[data-tema=fosc] .cta{background:radial-gradient(circle at 50% 0,#1e3a8a,#1c1c1b 70%);color:#ecebe8}html[data-tema=fosc] .cta .mut{color:#c7c6c1}html[data-tema=fosc] .cta .btn{background:#ecebe8;color:#1c1c1b;border-color:#ecebe8}
 @media(max-width:860px){.hero,.passos,.graella{grid-template-columns:1fr}.hero{padding-top:56px}}
 </style></head><body>
 <nav class="top"><div class="wrap"><a class="marca" href="/"><i></i><span data-marca></span></a><div class="enll"><a class="amaga" href="/#com">Com funciona</a><a class="amaga" href="/#avantatges">Avantatges</a><a href="/contacte">Contacte</a><a class="btn pet" href="/login">Entrar</a></div></div></nav>

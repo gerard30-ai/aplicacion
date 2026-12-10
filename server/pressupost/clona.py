@@ -57,19 +57,28 @@ def _estil(w, chars):
     return {'font': base14(w.get('fontname')), 'size': round(w['size'], 1), 'color': _color(w, chars)}
 
 def analitza(path):
-    """Retorna el perfil del format. Si l'exemple té diverses pàgines, tria la que té el peu de totals (si no, la 1a)."""
+    """Retorna el perfil del format. Exemple de diverses pàgines: la taula i els estils surten de la pàgina amb capçalera de taula,
+    i els totals i les condicions de la pàgina on són (la continuació no té capçalera)."""
     import pdfplumber
     with pdfplumber.open(path) as pdf: n = len(pdf.pages)
-    millor = None
+    base = None
     for i in range(min(n, 4)):
         try: pf = _analitza_pag(path, i)
         except Exception: continue
-        punts = (2 if pf.get('totals') else 0) + (1 if pf.get('condicions') else 0) + (0 if pf.get('error') else 1)
-        if millor is None or punts > millor[0]: millor = (punts, pf)
-        if pf.get('totals') and not pf.get('error'): break
-    return millor[1] if millor else _analitza_pag(path, 0)
+        if not pf.get('error'): base = pf; break
+    if base is None: return _analitza_pag(path, 0)
+    if not base.get('totals'):   # el peu és a una altra pàgina de l'exemple
+        for i in range(base['pag_idx'] + 1, min(n, 5)):
+            try: pe = _analitza_pag(path, i, peu_nomes=True)
+            except Exception: continue
+            if pe.get('totals'):
+                base['totals'] = pe['totals']; base['pag_peu'] = i
+                base['peu_top'] = min([t['caixa'][1] for t in pe['totals'].values()] + ([pe['condicions']['caixa'][1]] if pe.get('condicions') else []))
+                if pe.get('condicions') and not base.get('condicions'): base['condicions'] = pe['condicions']
+                base['trobat'].append(f"totals i condicions a la pàgina {i + 1} de l'exemple"); break
+    return base
 
-def _analitza_pag(path, idx=0):
+def _analitza_pag(path, idx=0, peu_nomes=False):
     import pdfplumber
     with pdfplumber.open(path) as pdf:
         pg = pdf.pages[idx]; W, H = float(pg.width), float(pg.height)
@@ -86,9 +95,11 @@ def _analitza_pag(path, idx=0):
     if cap:
         tops = Counter(round(w['top']) for ws in cap.values() for w in ws)
         fila = max(tops, key=lambda t: (sum(1 for k, ws in cap.items() if any(abs(round(w['top']) - t) < 3 for w in ws)), -t))
+    if peu_nomes: fila, cols, cap_bottom = 0, {}, 0.0
     if fila is None: perfil['error'] = "No he trobat la capçalera de la taula (Article, Quantitat, Preu, Import)."; return perfil
-    cols = {k: [w for w in ws if abs(round(w['top']) - fila) < 3][0] for k, ws in cap.items() if any(abs(round(w['top']) - fila) < 3 for w in ws)}
-    cap_bottom = max(w['bottom'] for w in cols.values())
+    if not peu_nomes:
+        cols = {k: [w for w in ws if abs(round(w['top']) - fila) < 3][0] for k, ws in cap.items() if any(abs(round(w['top']) - fila) < 3 for w in ws)}
+        cap_bottom = max(w['bottom'] for w in cols.values())
     perfil['trobat'].append('capçalera de la taula: ' + ', '.join(cols))
     # --- zones: capçalera de pàgina (damunt la taula), cos, peu ---
     dalt = [w for w in words if w['bottom'] <= cap_bottom - 1 and w['top'] < fila - 1]
@@ -97,8 +108,8 @@ def _analitza_pag(path, idx=0):
     KW = re.compile(r'^(brut|bruto|base|iva|i\.v\.a\.?|total|dto\.?|dte\.?|descompte|descuento)$', re.I)
     cond = next((w for w in words if low(w['text']) in ('condicions', 'condiciones') and w['top'] > cap_bottom), None)
     tot = {}
-    nums_b = [w for w in cos_tot if w['top'] > H * .45 and re.fullmatch(r'-?\d{1,3}(?:\.\d{3})*,\d{2}', w['text']) and w['x0'] > 20]
-    kws = [w for w in cos_tot if w['top'] > H * .45 and KW.match(w['text'])]
+    nums_b = [w for w in cos_tot if w['top'] > (0 if peu_nomes else H * .45) and re.fullmatch(r'-?\d{1,3}(?:\.\d{3})*,\d{2}', w['text']) and w['x0'] > 20]
+    kws = [w for w in cos_tot if w['top'] > (0 if peu_nomes else H * .45) and KW.match(w['text'])]
     def clau_de(w):
         t = w['text'].lower().strip('.')
         if t.startswith('br'): return 'brut'
@@ -123,68 +134,69 @@ def _analitza_pag(path, idx=0):
     top_tots = min([t['ytop'] for t in tot.values()] + [H * .85])
     body_bottom = min(top_tots, cond['top'] if cond else H) - 4
     if not tot and not cond: body_bottom = H - 62   # exemple de diverses pàgines: aquesta pàgina és tot cos fins al peu
-    cos = [w for w in cos_tot if w['top'] < body_bottom and w['bottom'] <= body_bottom + 1]
-    ls_body = _linies(cos)
-    if not ls_body: perfil['error'] = "No hi veig cap línia d'exemple dins la taula."; return perfil
-    # columnes numèriques: número -> columna de capçalera més propera (pel centre), cantó dret = x1 mitjà
-    numcols = {k: w for k, w in cols.items() if k != 'art'}
-    cx = lambda w: (w['x0'] + w['x1']) / 2
-    dret, deci = defaultdict(list), defaultdict(list)
-    for w in cos:
-        if NUM.match(w['text']) and numcols:
-            k = min(numcols, key=lambda c: abs(cx(numcols[c]) - cx(w)))
-            if abs(cx(numcols[k]) - cx(w)) < 70: dret[k].append(w['x1']); deci[k].append(len(w['text'].split(',')[1]) if ',' in w['text'] else 0)
-    art_x = min(w['x0'] for w in cos)
-    perfil['columnes'] = {k: {'x1': round(statistics.median(v), 1), 'dec': Counter(deci[k]).most_common(1)[0][0]} for k, v in dret.items()}
-    perfil['art_x'] = round(art_x, 1)
-    # estils de capítol (negreta amb import a la dreta) i de línia
-    def estil_linia(l): return _estil(max(l['w'], key=lambda w: len(w['text'])), chars)
-    cap_ls = [l for l in ls_body if 'bold' in (l['w'][0].get('fontname') or '').lower() and l['x0'] < art_x + 6]
-    lin_ls = [l for l in ls_body if l not in cap_ls and any(NUM.match(w['text']) for w in l['w'])]
-    perfil['estil_capitol'] = estil_linia(cap_ls[0]) if cap_ls else {**estil_linia(ls_body[0]), 'font': base14('Helvetica-Bold')}
-    perfil['estil_linia'] = estil_linia(lin_ls[0]) if lin_ls else estil_linia(ls_body[-1])
-    # estil de les cel·les numèriques de línia (pot ser cursiva)
-    nw = [w for l in lin_ls for w in l['w'] if NUM.match(w['text'])]
-    perfil['estil_num'] = _estil(nw[0], chars) if nw else perfil['estil_linia']
-    nw_c = [w for l in cap_ls for w in l['w'] if NUM.match(w['text'])]
-    perfil['estil_import_cap'] = _estil(nw_c[0], chars) if nw_c else perfil['estil_capitol']
-    tops = [l['top'] for l in lin_ls]
-    perfil['pas_linia'] = round(statistics.median([b - a for a, b in zip(tops, tops[1:]) if 4 < b - a < 30]) if len(tops) > 1 else perfil['estil_linia']['size'] * 1.3, 2)
-    perfil['mask_cos'] = [_caixa([w], .8) for w in cos]
-    perfil['cos'] = {'top': round(ls_body[0]['top'] - 1, 1), 'bottom': round(body_bottom, 1)}
-    perfil['trobat'].append(f"{len(ls_body)} línies d'exemple (pas {perfil['pas_linia']} pt)")
-    # --- camps variables de la capçalera de pàgina ---
-    camps = {}
-    ls_dalt = _linies(dalt)
-    for i, l in enumerate(ls_dalt):   # número: «Pressupost Nº 327»
-        t = [low(w['text']) for w in l['w']]
-        if any(x in ('pressupost', 'presupuesto', 'factura') for x in t):
-            idx = next((j for j, x in enumerate(t) if x in ('nº', 'n°', 'num', 'núm', 'num.') ), None)
-            if idx is not None and idx + 1 < len(l['w']):
-                w = l['w'][idx + 1]; camps['num'] = {'caixa': _caixa([w]), 'estil': _estil(w, chars), 'x': w['x0'], 'y': w['bottom']}
-    for w in dalt:   # data
-        if DATA.match(w['text']): camps['data'] = {'caixa': _caixa([w]), 'estil': _estil(w, chars), 'x': w['x0'], 'y': w['bottom']}
-    for lab, clau in (('n.i.f.', 'nif'), ('telèfons', 'telefons'), ('telèfon', 'telefons'), ('teléfonos', 'telefons'), ('tel.', 'telefons')):   # etiqueta: valor
-        for l in ls_dalt:
-            ws = l['w']; t = [low(w['text']) for w in ws]
-            if lab in t and t.index(lab) < len(ws) - 1 and clau not in camps:
-                resta = [w for w in ws[t.index(lab) + 1:] if w['x0'] > ws[t.index(lab)]['x1']]
-                if resta: camps[clau] = {'caixa': _caixa(resta), 'estil': _estil(resta[0], chars), 'x': resta[0]['x0'], 'y': resta[0]['bottom']}
-    # bloc del client: línies de la dreta (meitat dreta), sota el número i la data, damunt el títol
-    usats = {id(w) for c in camps.values() for w in []}
-    dreta = [l for l in ls_dalt if l['x0'] > W * .42 and not any(x in ('pressupost', 'presupuesto', 'factura') for x in (low(w['text']) for w in l['w']))
-             and not any(DATA.match(w['text']) for w in l['w'])]
-    # títol: la línia amb la lletra més gran, centrada, a prop de la capçalera
-    gran = [l for l in ls_dalt if l['top'] > H * .15 and max(w['size'] for w in l['w']) >= perfil['estil_linia']['size'] + 2.5
-            and abs((l['x0'] + l['x1']) / 2 - W / 2) < W * .2 and l['top'] > fila - 70]
-    if gran:
-        l = gran[-1]; camps['titol'] = {'caixa': _caixa(l['w'], 1.5), 'estil': _estil(l['w'][0], chars), 'centre': (l['x0'] + l['x1']) / 2, 'y': l['bottom']}
-        dreta = [d for d in dreta if d is not l]
-    if dreta:
-        pas = statistics.median([b['top'] - a['top'] for a, b in zip(dreta, dreta[1:])]) if len(dreta) > 1 else 12
-        camps['client'] = {'caixa': _caixa([w for l in dreta for w in l['w']], 1.5), 'estil': _estil(dreta[0]['w'][0], chars),
-                           'x': min(l['x0'] for l in dreta), 'y0': dreta[0]['bottom'], 'pas': round(pas, 2), 'n': len(dreta)}
-    perfil['camps'] = camps; perfil['trobat'].append('camps: ' + ', '.join(camps))
+    if not peu_nomes:   # (continuació d'un exemple de diverses pàgines: només volem els totals i les condicions)
+        cos = [w for w in cos_tot if w['top'] < body_bottom and w['bottom'] <= body_bottom + 1]
+        ls_body = _linies(cos)
+        if not ls_body: perfil['error'] = "No hi veig cap línia d'exemple dins la taula."; return perfil
+        # columnes numèriques: número -> columna de capçalera més propera (pel centre), cantó dret = x1 mitjà
+        numcols = {k: w for k, w in cols.items() if k != 'art'}
+        cx = lambda w: (w['x0'] + w['x1']) / 2
+        dret, deci = defaultdict(list), defaultdict(list)
+        for w in cos:
+            if NUM.match(w['text']) and numcols:
+                k = min(numcols, key=lambda c: abs(cx(numcols[c]) - cx(w)))
+                if abs(cx(numcols[k]) - cx(w)) < 70: dret[k].append(w['x1']); deci[k].append(len(w['text'].split(',')[1]) if ',' in w['text'] else 0)
+        art_x = min(w['x0'] for w in cos)
+        perfil['columnes'] = {k: {'x1': round(statistics.median(v), 1), 'dec': Counter(deci[k]).most_common(1)[0][0]} for k, v in dret.items()}
+        perfil['art_x'] = round(art_x, 1)
+        # estils de capítol (negreta amb import a la dreta) i de línia
+        def estil_linia(l): return _estil(max(l['w'], key=lambda w: len(w['text'])), chars)
+        cap_ls = [l for l in ls_body if 'bold' in (l['w'][0].get('fontname') or '').lower() and l['x0'] < art_x + 6]
+        lin_ls = [l for l in ls_body if l not in cap_ls and any(NUM.match(w['text']) for w in l['w'])]
+        perfil['estil_capitol'] = estil_linia(cap_ls[0]) if cap_ls else {**estil_linia(ls_body[0]), 'font': base14('Helvetica-Bold')}
+        perfil['estil_linia'] = estil_linia(lin_ls[0]) if lin_ls else estil_linia(ls_body[-1])
+        # estil de les cel·les numèriques de línia (pot ser cursiva)
+        nw = [w for l in lin_ls for w in l['w'] if NUM.match(w['text'])]
+        perfil['estil_num'] = _estil(nw[0], chars) if nw else perfil['estil_linia']
+        nw_c = [w for l in cap_ls for w in l['w'] if NUM.match(w['text'])]
+        perfil['estil_import_cap'] = _estil(nw_c[0], chars) if nw_c else perfil['estil_capitol']
+        tops = [l['top'] for l in lin_ls]
+        perfil['pas_linia'] = round(statistics.median([b - a for a, b in zip(tops, tops[1:]) if 4 < b - a < 30]) if len(tops) > 1 else perfil['estil_linia']['size'] * 1.3, 2)
+        perfil['mask_cos'] = [_caixa([w], .8) for w in cos]
+        perfil['cos'] = {'top': round(ls_body[0]['top'] - 1, 1), 'bottom': round(body_bottom, 1)}
+        perfil['trobat'].append(f"{len(ls_body)} línies d'exemple (pas {perfil['pas_linia']} pt)")
+        # --- camps variables de la capçalera de pàgina ---
+        camps = {}
+        ls_dalt = _linies(dalt)
+        for i, l in enumerate(ls_dalt):   # número: «Pressupost Nº 327»
+            t = [low(w['text']) for w in l['w']]
+            if any(x in ('pressupost', 'presupuesto', 'factura') for x in t):
+                idx = next((j for j, x in enumerate(t) if x in ('nº', 'n°', 'num', 'núm', 'num.') ), None)
+                if idx is not None and idx + 1 < len(l['w']):
+                    w = l['w'][idx + 1]; camps['num'] = {'caixa': _caixa([w]), 'estil': _estil(w, chars), 'x': w['x0'], 'y': w['bottom']}
+        for w in dalt:   # data
+            if DATA.match(w['text']): camps['data'] = {'caixa': _caixa([w]), 'estil': _estil(w, chars), 'x': w['x0'], 'y': w['bottom']}
+        for lab, clau in (('n.i.f.', 'nif'), ('telèfons', 'telefons'), ('telèfon', 'telefons'), ('teléfonos', 'telefons'), ('tel.', 'telefons')):   # etiqueta: valor
+            for l in ls_dalt:
+                ws = l['w']; t = [low(w['text']) for w in ws]
+                if lab in t and t.index(lab) < len(ws) - 1 and clau not in camps:
+                    resta = [w for w in ws[t.index(lab) + 1:] if w['x0'] > ws[t.index(lab)]['x1']]
+                    if resta: camps[clau] = {'caixa': _caixa(resta), 'estil': _estil(resta[0], chars), 'x': resta[0]['x0'], 'y': resta[0]['bottom']}
+        # bloc del client: línies de la dreta (meitat dreta), sota el número i la data, damunt el títol
+        usats = {id(w) for c in camps.values() for w in []}
+        dreta = [l for l in ls_dalt if l['x0'] > W * .42 and not any(x in ('pressupost', 'presupuesto', 'factura') for x in (low(w['text']) for w in l['w']))
+                 and not any(DATA.match(w['text']) for w in l['w'])]
+        # títol: la línia amb la lletra més gran, centrada, a prop de la capçalera
+        gran = [l for l in ls_dalt if l['top'] > H * .15 and max(w['size'] for w in l['w']) >= perfil['estil_linia']['size'] + 2.5
+                and abs((l['x0'] + l['x1']) / 2 - W / 2) < W * .2 and l['top'] > fila - 70]
+        if gran:
+            l = gran[-1]; camps['titol'] = {'caixa': _caixa(l['w'], 1.5), 'estil': _estil(l['w'][0], chars), 'centre': (l['x0'] + l['x1']) / 2, 'y': l['bottom']}
+            dreta = [d for d in dreta if d is not l]
+        if dreta:
+            pas = statistics.median([b['top'] - a['top'] for a, b in zip(dreta, dreta[1:])]) if len(dreta) > 1 else 12
+            camps['client'] = {'caixa': _caixa([w for l in dreta for w in l['w']], 1.5), 'estil': _estil(dreta[0]['w'][0], chars),
+                               'x': min(l['x0'] for l in dreta), 'y0': dreta[0]['bottom'], 'pas': round(pas, 2), 'n': len(dreta)}
+        perfil['camps'] = camps; perfil['trobat'].append('camps: ' + ', '.join(camps))
     # --- totals ---
     perfil['totals'] = {k: {'caixa': _caixa([v['w']] + ([v['euro']] if v['euro'] else []), 1.2), 'x0': v['w']['x0'], 'x1': v['w']['x1'], 'y': v['w']['bottom'], 'esq': v['esq'],
                             'euro': bool(v['euro']), 'estil': _estil(v['w'], chars), 'dec': 2} for k, v in tot.items()}
@@ -317,8 +329,11 @@ def genera(perfil, exemple_pdf, V, sortida):
             y += pas
         # 4) totals i condicions (a l'última pàgina)
         if n == len(pagines) - 1:
+            off = 0.0
+            if perfil.get('pag_peu') is not None and perfil.get('peu_top') is not None:   # el peu era a una altra pàgina de l'exemple: va just després del cos
+                off = (y + pas) - perfil['peu_top']
             for k, t in perfil.get('totals', {}).items():
-                v = fmt(valors.get(k, 0)); y1 = t['y'] - 1.5
+                v = fmt(valors.get(k, 0)); y1 = t['y'] - 1.5 + off
                 if t['esq']: txt(c, t['x0'], y1, v, t['estil'])
                 else: txt(c, t['x1'], y1, v, t['estil'], dreta=True)
                 if t['euro']:
@@ -328,7 +343,7 @@ def genera(perfil, exemple_pdf, V, sortida):
                 k = perfil['condicions']; i = 0
                 for cnd in V.get('condicions') or []:
                     for part in _gira(pdfmetrics, cnd, k['estil']['font'], k['estil']['size'], W - k['x'] - 30):
-                        if i < 3 * k['max']: txt(c, k['x'], k['y0'] - 1.5 + i * k['pas'], part, k['estil']); i += 1
+                        if i < 3 * k['max']: txt(c, k['x'], k['y0'] - 1.5 + off + i * k['pas'], part, k['estil']); i += 1
         c.showPage()
     sortida_c.save()
     return sortida
