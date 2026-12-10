@@ -59,6 +59,7 @@ def detecta(ordre):
     """Torna {'tipus', 'extres', 'muntatge'} si l'ordre demana un quadre d'habitatge; si no, None."""
     o = ordre.lower()
     if not PATRO.search(o): return None
+    if re.search(r'fotovolt|panell|panel(?:es)? solar|plaques? solars|inversor|string|\bmc4\b', o): return None   # una instal·lació FV no és el quadre d\'habitatge
     if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci", o): return None
     extres = [c for p, c in EXTRES if re.search(p, o)]
     elevada = bool(re.search(r'elevad|elevat', o)) or any(c in extres for c in ('C8', 'C9', 'C10', 'C11', 'C6', 'C7'))

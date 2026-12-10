@@ -363,6 +363,16 @@ def _pols(txt):
     m = POLS.search(str(txt).lower())
     return (m.group(1) + ('n' if m.group(2) else '')) if m else None
 
+FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coincident no basta per canviar de família
+    (r'interfon|porter|videoporter|xenia|videointerfon', r'porter|interfon|videoporter|xenia|telefon|videointerfon'),
+    (r'v[aà]lvula antigel|antihielo|antigel', r'antihielo|anticongel|antigel'),
+    (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|control|recambio'),
+    (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'panel|modulo|fotovolt|trina|jinko|solar'),
+    (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
+    (r'aixeta temporitzada|grifo temporizado', r'tempor'),
+    (r'colzes?|codos?', r'codo|colze|curva'),
+    (r'tub (?:d\')?inox|tubo inox', r'inox|acero'),
+]
 def _encaixa(q, c):
     """Una màquina (split, caldera...) només val si la petició la demana: «conducte 40x20» no és un «split de conductes».
     L'article ha de contenir la paraula principal de la petició (la primera que no és marca, número ni paraula genèrica).
@@ -373,7 +383,10 @@ def _encaixa(q, c):
     if qp and cp and qp != cp: return False
     qc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', q); cc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', c.get('descripcio', ''))
     if qc and cc and qc.group(1).lower() != cc.group(1).lower(): return False   # classe A no és classe AC       # «1P+N» no és «2P»: els pols han de coincidir
-    desc = set(normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or '')).split())
+    dtxt = normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or ''))
+    for pq, pd in FAMILIES:
+        if re.search(pq, str(q), re.I) and not re.search(pd, dtxt): return False
+    desc = set(dtxt.split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
     qn = normalitza(q).split()
     if primera in MAQUINES and primera not in qn:
@@ -536,12 +549,14 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
     if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
+    if re.search(r'(?i)placa de control|recanvi|recambio|averia|avaria|reparar|repara\b', ordre) and not re.search(r'(?i)instal|munta', ordre):
+        return acc + [{'op': 'ma_obra', 'oficial': 1.0}, {'op': 'nota', 'text': "He suposat 1 h d'oficial per a la reparació. Digue'm les teves hores."}]
     ofi = aj = clim = climj = 0.0; usat = set()
     cfg = (entrada.get('config') or {}).get('hores_feina') or {}
     for a in acc:

@@ -128,3 +128,12 @@ def test_suports_split_amb_context_i_unitat_metres():
     assert 'soportes' in flux.tradueix_cerca('suports de paret', "split de paret amb suports")
     a = flux.regles('10 metres de línia frigorífica')
     assert a[0].get('unitat') == 'm'
+
+
+def test_families_i_fv_no_son_quadre():
+    from server.agents import flux
+    from server.normativa import rebt
+    assert not flux._encaixa('kit Xenia 2 telefons', {'descripcio': 'SCHNEIDER KIT CARGA PESADA 2 SOPORTES 400 KG'})
+    assert flux._encaixa('kit Xenia 2 telefons', {'descripcio': 'KIT VIDEOPORTERO XENIA 2 TELEFONOS'})
+    assert not flux._encaixa('valvula antigel', {'descripcio': 'VALVULA CLIP CLAP SIFON'})
+    assert rebt.detecta('9 panells de 515 W, inversor híbrid, quadre de proteccions d\'string') is None
