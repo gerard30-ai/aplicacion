@@ -121,3 +121,10 @@ def test_ma_obra_automatica_en_split():
     acc = flux.ma_obra_auto(e, None)
     mo = [x for x in acc if x['op'] == 'ma_obra'][0]; assert mo['oficial'] >= 6
     e['estat'] = {'ma_obra': {'oficial': 3}}; assert not [x for x in flux.ma_obra_auto(e, None) if x['op'] == 'ma_obra']
+
+
+def test_suports_split_amb_context_i_unitat_metres():
+    from server.agents import flux
+    assert 'soportes' in flux.tradueix_cerca('suports de paret', "split de paret amb suports")
+    a = flux.regles('10 metres de línia frigorífica')
+    assert a[0].get('unitat') == 'm'

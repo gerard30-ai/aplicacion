@@ -276,9 +276,9 @@ def regles(ordre):
             acc[-1]['poblacio'] = t; continue   # «carrer Major 12, Vilassar»: la població va amb l'adreça
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|fes-lo|fes-la)", t): continue
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
-        if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", t) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
-            marca_t = next((m for m in MARQUES_NOMS if m in t.lower()), '')
-            acc.append({'op': 'afegir', 'cerca': f"{'conductes' if re.search('(?i)conducte', t) else 'split paret'} {marca_t} {mk.group(1)} kW".replace('  ', ' '), 'quantitat': 1}); continue
+        if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", ordre) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
+            marca_t = next((m for m in MARQUES_NOMS if m in ordre.lower()), '')
+            acc.append({'op': 'afegir', 'cerca': f"{'conductes' if re.search('(?i)conducte', ordre) else 'split paret'} {marca_t} {mk.group(1)} kW".replace('  ', ' '), 'quantitat': 1}); continue
         if ma:   # una adreça no és material
             acc.append({'op': 'client', 'adreca': ma.group(1).strip(), **({'poblacio': ma.group(2).strip()} if ma.group(2) else {})}); continue
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|el|un|l')?\s*(?:el |un )?(?:pressupost|presupuesto|ppto)", t): continue
@@ -302,7 +302,7 @@ def regles(ordre):
         mm = re.match(r"(?:subcontracta|pladur|pintor|fuster|paleta|guixaire)\b(.*?)" + NUM + r"\s*(?:€|euros?)", t, re.I)
         if mm: acc.append({'op': 'subcontracta', 'text': t[:mm.start(2)].strip(), 'cost': _n(mm.group(2))}); continue
         mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
-        if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1))}); continue
+        if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1)), **({'unitat': 'm'} if re.match(r'(?i)(m|metres?|metros?|ml)$', mm.group(2) or '') else {})}); continue
         t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
         if len(t2) >= 3 and not re.fullmatch(r"(afegeix|afegir|posa|pon|añade|treu|també|tambien|i|y)", t2, re.I):
             acc.append({'op': 'afegir', 'cerca': t2, 'quantitat': 1})
@@ -322,7 +322,7 @@ MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'c
 EXCLOU = {'desnudo', 'armado', 'solar', 'rvfv', 'fotovoltaico', 'oem'}
 MAQ_FORTES = {'inverter', 'unidad', 'ud', 'vrv', 'fancoil', 'caldera', 'aerotermia', 'frigorias', 'btu'}
 
-def tradueix_cerca(q):
+def tradueix_cerca(q, ctx=''):
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
     if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
         q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable RV-K', q)
@@ -342,6 +342,7 @@ def tradueix_cerca(q):
         if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
+    elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bcable\b', q) and re.search(r'(?i)\b(split|aire|unitat|m[aà]quina|climatitz\w*)\b', q) and not re.search(r'\d', q): q = 'cable RZ1-K 3G2,5'
     if re.search(r'(?i)\bcgp\b', q) and not re.search(r'\d{3}', q):
@@ -442,7 +443,7 @@ def cerca(entrada, ex: Execucio):
     notes_var = []
     for a in accions:
         if a['op'] != 'afegir' or a.get('fix'): continue
-        a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip())   # «EFAPEL, Quadre, 100A» -> paraules soltes
+        a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip(), entrada.get('ordre', ''))   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         # la marca preferida només serveix per ordenar: si l'usuari no l'ha dit, no ha de filtrar (un cable no és EFAPEL ni CHINT)
         dita = set(normalitza(entrada.get('ordre', '')).split())
@@ -454,6 +455,9 @@ def cerca(entrada, ex: Execucio):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
         propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
+        if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article
+            a['cerca'] = re.sub(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', ' ', a['cerca']).strip()
+            cands = [c for c in cercador(ex.usuari_id).cerca(a['cerca'], n=6, prefereix=marques) if _encaixa(a['cerca'], c)][:6]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
@@ -520,8 +524,8 @@ def ma_obra_auto(entrada, ex):
             if re.search(pat, txt) and pat not in usat:
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 6))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
-                ofi += ho * q; aj += ha * q; break
-    if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 2
+                ofi = max(ofi, ho * q); aj = max(aj, ha * q); break
+    if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
     if not usat: return acc
     mo = {'op': 'ma_obra', 'oficial': ofi, **({'ajudant': aj} if aj else {})}
     nota = {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial" + (f" i {aj:g} h d'ajudant" if aj else '') + ". Digue'm les teves hores i les canvio."}
@@ -536,7 +540,11 @@ def calcula(entrada, ex: Execucio):
             es_article = c.get('tipus') != 'partida' and c.get('components') is None
             a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': M.preu_venda(c['pvp'], entrada.get('config')) if es_article else c['pvp'],
                           'ref': c.get('ref') or c.get('codi'), 'font': c['font'], 'categoria': c.get('categoria')}
-            if es_article and c['pvp'] is not None and a['linia']['p'] != c['pvp']: a['linia']['pvp'] = c['pvp']
+            mr = re.search(r'(?i)\b(?:rollo|bobina|rotllo|couronne)\b[^0-9]{0,6}(\d+)\s*m\b|\b(\d+)\s*m\s+(?:rollo|bobina)', c['descripcio'])
+            if es_article and a.get('unitat') == 'm' and mr and c.get('pvp'):   # demanen metres i l'article es ven per rotlle: preu per metre
+                lg = float(mr.group(1) or mr.group(2))
+                if lg > 1: a['linia']['p'] = round(a['linia']['p'] / lg, 4); a['linia']['art'] = c['descripcio'] + f' (per metre, rotlle de {lg:g} m)'
+            if es_article and c['pvp'] is not None and a['linia']['p'] != c['pvp'] and not (a.get('unitat') == 'm' and mr): a['linia']['pvp'] = c['pvp']
             if c.get('tipus') == 'partida' and c.get('hores'):
                 a['linia']['hores_ofi_u'] = c['hores']
             if c.get('components') is not None:   # partida pròpia: el detall intern mostra què porta
