@@ -231,6 +231,11 @@ def combina(model, regl, demana_partida=False):
         out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
     if any(a.get('op') == 'afegir' and re.search(r'(?i)tira\s*leds?', a.get('cerca', '')) for a in out):   # la tira LED porta el seu perfil si s'ha demanat
         out += [a for a in regl if a.get('op') == 'afegir' and a.get('cerca', '').startswith('perfil aluminio led') and not any('perfil' in (x.get('cerca') or '') for x in out if x.get('op') == 'afegir')]
+    for a in out:   # el model a vegades multiplica la quantitat per la llargada («8 tubs de 3 metres» -> 24): mana el número dit per l'usuari
+        if a.get('op') != 'afegir' or not a.get('cerca'): continue
+        arrel = normalitza(a['cerca']).split()[:1]
+        r = next((x for x in regl if x.get('op') == 'afegir' and arrel and normalitza(x.get('cerca', '')).split()[:1] == arrel and x.get('unitat') != 'm'), None)
+        if r and r.get('quantitat') and a.get('quantitat') != r['quantitat'] and a.get('unitat') != 'm': a['quantitat'] = r['quantitat']
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir']   # el que demana l'usuari amb quantitat es manté
@@ -428,6 +433,7 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'teclat|teclado|obreportes|abrepuertas|control d.acc[eé]s|control de acceso', r'teclado|abrepuertas|abridor|acceso|cerradura|pulsador|lector'),
     (r'[àa]node|anodo', r'anodo'), (r'gu10|dicroica', r'gu10|dicroic|lampara|bombilla'),
     (r'contrabrid', r'termo|calentador|escalfador|acumulador'),
+    (r'abra[cç]adores?|abrazaderas?', r'abrazadera|brida|collar|soporte'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),

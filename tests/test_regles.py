@@ -160,3 +160,11 @@ def test_catalog_public_sense_descomptes(monkeypatch):
     monkeypatch.setattr(flux, '_fonts_privades', lambda: set())
     f = flux.FiltrePrivades(Base())
     assert f.cerca('x')[0]['extra'] == {} and f.cerca('x')[0]['pvp'] == 10 and f.per_ref(['a'])['extra'] == {}
+
+
+def test_extraccio_quantitats_de_l_usuari_manen():
+    from server.agents import flux
+    o = "Extracció: extractor en línia per conducte de 200, regulador de velocitat, 8 tubs de PVC de 125 de 3 metres, 9 colzes de 125, 15 abraçadores de 125 i 5 metres de circuit de 2,5"
+    model = [{'op': 'afegir', 'cerca': 'tubs PVC 125 3 metres', 'quantitat': 24}]
+    acc = flux.combina(model, flux.regles(o))
+    assert [a['quantitat'] for a in acc if a['op'] == 'afegir' and 'tubs' in a['cerca']] == [8.0]
