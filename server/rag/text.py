@@ -30,6 +30,7 @@ SINONIMS = {
     "pinta": "peine", "portalampades": "portalamparas", "portalampara": "portalamparas", "detector": "detector movimiento presencia",
     "font": "fuente alimentacion driver", "escaire": "escuadra", "enllac": "racor enlace", "maniguets": "manguito",
     "tovalloler": "toallero secatoallas", "suport": "soporte", "condensats": "condensados", "nu": "desnudo", "alumini": "aluminio",
+    "panell": "panel", "panells": "panel", "mc4": "mc4 conector staubli", "inversor": "inversor", "fotovoltaic": "fotovoltaico fv",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}

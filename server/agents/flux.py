@@ -350,6 +350,7 @@ def tradueix_cerca(q, ctx=''):
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
     if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
     if re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
+    if re.search(r'(?i)tel[eè]fons?\b', q) and re.search(r'(?i)interfon|xenia|porter|videoporter', ctx): q = 'telefono interfon xenia'
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
