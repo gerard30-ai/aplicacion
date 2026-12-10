@@ -178,7 +178,7 @@ def interpret(entrada, ex: Execucio):
         except Exception: hist = []
         txt = llm.xat(hist + [{'role': 'user', 'content': f"ESTAT ACTUAL:\n{M.resum(estat)}\n" + (f"FALTA: {', '.join(sense)}\n" if sense else '')
                         + (f"\nÚLTIMA PREGUNTA DE L'ASSISTENT: {ultima}\n" if ultima else '') + f"\nORDRE: {ordre}"}],
-                      sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
+                      sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, temperatura=0, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
         acc = [a for a in acc if not (a.get('op') == 'afegir' and re.match(r'^\s*\d+(?:[.,]\d+)?\s*[x×]\s', str(a.get('cerca', ''))))]   # el model ha repetit una línia de l'estat: no és material nou
@@ -518,7 +518,7 @@ def cerca(entrada, ex: Execucio):
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
                 r = json.loads(re.search(r'\{.*\}', llm.xat([{'role': 'user', 'content': f"Petició: {a['cerca']}\n{llista}"}],
-                                                           sistema=SIST_TRIA, json_mode=True), re.S).group(0))
+                                                           sistema=SIST_TRIA, json_mode=True, temperatura=0), re.S).group(0))
                 if 1 <= int(r.get('index', 0)) <= len(cands): tria = int(r['index']) - 1
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
