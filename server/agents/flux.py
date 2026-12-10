@@ -485,6 +485,9 @@ def cerca(entrada, ex: Execucio):
             if pref and tria != barat and (cands[tria].get('pvp') or 0) > 1.15 * (cands[barat].get('pvp') or 1e9):   # la marca preferida de l'instal·lador MANA; si hi ha un equivalent molt més barat només ho avisa
                 notes_var.append({'es': f"Para «{a['cerca']}» tu marca preferida cuesta {cands[tria]['pvp']:.2f} € y hay {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He puesto la tuya; dime si prefieres la barata."}
                                  .get(lang_ui, f"Per a «{a['cerca']}» la teva marca preferida costa {cands[tria]['pvp']:.2f} € i hi ha {cands[barat]['descripcio']} a {cands[barat]['pvp']:.2f} €. He posat la teva; digue'm si prefereixes la barata."))
+        elif len(cands) > 1 and re.search(r'(?i)\bsplit\b', a.get('cerca', '')) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS):
+            tria = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)   # sense marca: la gamma econòmica
+            notes_var.append(f"No has dit marca: he posat el més econòmic, {cands[tria]['descripcio']} ({cands[tria].get('pvp') or 0:.2f} €). Digue'm una marca si en vols una altra.")
         elif len(cands) > 1 and entrada.get('via') == 'model':
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
@@ -513,7 +516,7 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
-        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|xarxa|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
+        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|xarxa|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
@@ -538,7 +541,16 @@ def ma_obra_auto(entrada, ex):
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
                 ofi = max(ofi, ho * q); aj = max(aj, ha * q); break
     if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
-    if not usat: return acc
+    if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
+        pts = met = 0.0
+        for a in acc:
+            if a['op'] != 'afegir' or not a.get('linia'): continue
+            t = normalitza(a['linia'].get('art', '')); q = float(a.get('quantitat') or 1)
+            if re.search(r'enchufe|interruptor|conmutador|base |punto|foco|downlight|plafon|luminaria|lampara|grifo|inodoro|lavabo', t) and not re.search(r'diferencial|magneto|automatico', t): pts += q
+            elif re.search(r'tubo|cable|manguera|canal', t): met += q
+        if pts + met / 10 < 2: return acc
+        ofi = max(2.0, round((0.5 * pts + met / 25) * 2) / 2)
+        return acc + [{'op': 'ma_obra', 'oficial': ofi}, {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial ({pts:g} punts i {met:g} m). Digue'm les teves hores i les canvio."}]
     mo = {'op': 'ma_obra', 'oficial': ofi, **({'ajudant': aj} if aj else {})}
     nota = {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial" + (f" i {aj:g} h d'ajudant" if aj else '') + ". Digue'm les teves hores i les canvio."}
     return acc + [mo, nota]
