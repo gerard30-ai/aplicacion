@@ -38,7 +38,7 @@ class FiltrePrivades:
     def __init__(self, base): self.base = base
     def cerca(self, q, n=10, **kw):
         priv = _fonts_privades()
-        return [d for d in self.base.cerca(q, n=n * 3 + 20, **kw) if d.get('font') not in priv][:n]
+        return [d for d in self.base.cerca(q, n=n, excloure_fonts=tuple(priv), **kw) if d.get('font') not in priv][:n]
     def per_ref(self, refs):
         priv = _fonts_privades()
         for r in refs:
