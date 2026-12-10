@@ -264,6 +264,11 @@ def regles(ordre):
         o = o.replace(ml.group(0), ' ')
     if re.search(r'^[^:\d]{0,60}[^:]*:\s*\S', o) and re.search(r'\d', o.split(':', 1)[1]) and not re.search(r'\d\s*:\s*\d', o):
         o = o.split(':', 1)[1]   # «Reparar 2 termos: canviar 2 resistències…»: l'encapçalament és context, no material
+    mcp = re.search(r"(?i)\bcircuit\w*\s+(?:per\s+(?:a\s+)?|de\s+|d')\s*(?:les?\s+|la\s+|els\s+)?(?:plaques?|placa|vitro|inducci[oó])(?:\s+de\s+cuina)?", o)
+    if mcp:   # circuit de plaques de cuina: PIA 2P 25 A + cable 6 mm² + tub + base 25 A (12 m per defecte)
+        acc += [{'op': 'afegir', 'cerca': 'interruptor automatic 2P 25A', 'quantitat': 1}, {'op': 'afegir', 'cerca': 'cable 6 mm', 'quantitat': 12, 'unitat': 'm'},
+                {'op': 'afegir', 'cerca': 'tub corrugat 25', 'quantitat': 12, 'unitat': 'm'}, {'op': 'afegir', 'cerca': 'base enchufe 25A 2P+T', 'quantitat': 1}]
+        o = o.replace(mcp.group(0), ' ')
     mk2 = re.search(r"(?i)\bkit\s+(\w+)\s+amb\s+(\d+)\s+tel[eè]fons?[^,.;]*", o)
     if mk2:   # «kit Xenia amb 2 telèfons»: el kit (1) i els telèfons (2) són dues línies
         acc.append({'op': 'afegir', 'cerca': f'kit interfon {mk2.group(1)}', 'quantitat': 1}); acc.append({'op': 'afegir', 'cerca': 'telèfon interfon', 'quantitat': float(mk2.group(2))})
@@ -343,7 +348,8 @@ def _vol_linia(a, entrada):
     if a.get('fix') or len(c.split()) > 6 or not re.search(r'[a-zà-ú]{4}', c, re.I): return False
     if re.match(r'(?i)^(carrer|c/|calle|avinguda|avenida|pla[cç]a|passeig|cp\b|\d{5})', c.strip()): return False
     if normalitza(c) in normalitza(' '.join(str(v) for v in ((entrada.get('estat') or {}).get('client') or []))): return False
-    return bool(re.search(r'(?i)\b(afegeix|posa|pon|canvia|canviar|instal|munta|reparar|fica|necessit|cal)', entrada.get('ordre', '')))
+    o_ = entrada.get('ordre', '')
+    return bool(re.search(r'(?i)\b(afegeix|posa|pon|canvia|canviar|instal|munta|reparar|fica|necessit|cal)', o_)) or (len(o_.split()) <= 8 and bool(re.search(r'\d', o_)))
 
 def tradueix_cerca(q, ctx=''):
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
