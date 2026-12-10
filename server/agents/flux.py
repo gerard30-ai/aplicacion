@@ -366,8 +366,9 @@ def _pols(txt):
 FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coincident no basta per canviar de família
     (r'interfon|porter|videoporter|xenia|videointerfon', r'porter|interfon|videoporter|xenia|telefon|videointerfon'),
     (r'v[aà]lvula antigel|antihielo|antigel', r'antihielo|anticongel|antigel'),
-    (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|control|recambio'),
+    (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|recambio|electronic'),
     (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'panel|modulo|fotovolt|trina|jinko|solar'),
+    (r'\bpanell?s?\b.*\d{3}\s*wp?\b|\b\d{3}\s*wp\b', r'panel|modulo|fotovolt|trina|jinko|solar|wp'), (r'string', r'string|fotovolt|solar|\bdc\b'), (r'rociador|ruixador|ducha de mano', r'rociador|ducha|ruixador'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),
