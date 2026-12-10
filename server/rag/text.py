@@ -8,7 +8,7 @@ def sense_accents(s: str) -> str:
 SINONIMS = {
     "endoll": "enchufe schuko", "endolls": "enchufe schuko", "enchufe": "enchufe schuko",
     "linia": "circuito linea", "circuit": "circuito", "circuits": "circuito", "enllumenat": "alumbrado",
-    "interruptor": "interruptor", "commutador": "conmutador", "conmutador": "conmutador", "creuament": "cruce",
+    "interruptor": "interruptor", "commutador": "conmutador", "conmutador": "conmutador", 
     "mecanisme": "mecanismo", "marc": "marco", "tecla": "tecla", "tapa": "tapa",
     "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
     "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
@@ -31,6 +31,7 @@ SINONIMS = {
     "font": "fuente alimentacion driver", "escaire": "escuadra", "enllac": "racor enlace", "maniguets": "manguito",
     "tovalloler": "toallero secatoallas", "suport": "soporte", "condensats": "condensados", "nu": "desnudo", "alumini": "aluminio",
     "panell": "panel", "panells": "panel", "mc4": "mc4 conector staubli", "inversor": "inversor", "fotovoltaic": "fotovoltaico fv",
+    "suspes": "suspendido", "suspesa": "suspendido", "encastada": "empotrada", "encastat": "empotrado", "moble": "mueble", "reixeta": "rejilla", "seguretat": "seguridad", "creuament": "cruce cruzamiento", "flexible": "flexible",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}

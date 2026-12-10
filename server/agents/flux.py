@@ -411,6 +411,7 @@ def tradueix_cerca(q, ctx=''):
     if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
     if re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
     if re.search(r'(?i)tel[eè]fons?\b', q) and re.search(r'(?i)interfon|xenia|porter|videoporter', ctx): q = 'telefono interfon xenia'
+    if re.search(r'(?i)tub flexible|tubo flexible', q) and re.search(r'(?i)extractor|ventila|extracci|bany', ctx + ' ' + q): q = re.sub(r'(?i)tub flexible', 'conducto flexible aluminio', q)
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
@@ -437,6 +438,8 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'[àa]node|anodo', r'anodo'), (r'gu10|dicroica', r'gu10|dicroic|lampara|bombilla'),
     (r'contrabrid', r'termo|calentador|escalfador|acumulador'),
     (r'abra[cç]adores?|abrazaderas?', r'abrazadera|brida|collar|soporte'),
+    (r'rejilla|reixeta', r'rejilla|reixeta|persiana'), (r'v[aà]lvula de seguretat|valvula de seguridad', r'seguridad'),
+    (r'cisterna encastada|cisterna empotrada', r'empotrad|encastad'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),
@@ -456,6 +459,8 @@ def _encaixa(q, c):
     for pq, pd in FAMILIES:
         if re.search(pq, str(q), re.I) and not re.search(pd, dtxt): return False
     if re.search(r'\b(kv|mcset|sm6|contactores|media tension)\b|\bkv\b|sm6', dtxt) and not re.search(r'(?i)\bkv\b|mcset|sm6|contactor|mitja tensi', str(q)): return False   # aparellatge de mitja tensió només si es demana
+    if re.search(r'\bno suspendido\b', dtxt) and re.search(r'(?i)suspes|suspend', str(q)): return False
+    if re.search(r'\bpaquete de \d|\bpack de \d|\bcaja de \d{2}', dtxt) and not re.search(r'(?i)paquet|pack|caixa de', str(q)): return False   # un article venut en paquet no és «1 unitat»
     if re.search(r'iluminacion portatil|portatil', dtxt) and not re.search(r'(?i)port[aà]til', str(q)): return False
     desc = set(dtxt.split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
