@@ -110,6 +110,12 @@ def _analitza_pag(path, idx=0, peu_nomes=False):
     tot = {}
     nums_b = [w for w in cos_tot if w['top'] > (0 if peu_nomes else H * .45) and re.fullmatch(r'-?\d{1,3}(?:\.\d{3})*,\d{2}', w['text']) and w['x0'] > 20]
     kws = [w for w in cos_tot if w['top'] > (0 if peu_nomes else H * .45) and KW.match(w['text'])]
+    # «BASE» dins d'una descripció (UNX ML BASE CONTINUA 85,00) no és l'etiqueta d'un total: descarta si té text alfabètic enganxat a l'esquerra o a la dreta
+    def _enganxat(k):
+        return any(x is not k and abs(x['top'] - k['top']) < 3 and re.search(r'[A-Za-zÀ-ÿ]{2,}', x['text'])
+                   and (0 <= k['x0'] - x['x1'] < 6 or (0 <= x['x0'] - k['x1'] < 6 and not re.match(r'^(imponible|imposable|total|bruta?o?|general|factura)', x['text'], re.I)))
+                   for x in cos_tot)
+    kws = [k for k in kws if not _enganxat(k)]
     def clau_de(w):
         t = w['text'].lower().strip('.')
         if t.startswith('br'): return 'brut'
@@ -162,7 +168,7 @@ def _analitza_pag(path, idx=0, peu_nomes=False):
         perfil['estil_import_cap'] = _estil(nw_c[0], chars) if nw_c else perfil['estil_capitol']
         tops = [l['top'] for l in lin_ls]
         perfil['pas_linia'] = round(statistics.median([b - a for a, b in zip(tops, tops[1:]) if 4 < b - a < 30]) if len(tops) > 1 else perfil['estil_linia']['size'] * 1.3, 2)
-        perfil['mask_cos'] = [_caixa([w], .8) for w in cos]
+        perfil['mask_cos'] = [_caixa([w], 1.8) for w in cos]
         perfil['cos'] = {'top': round(ls_body[0]['top'] - 1, 1), 'bottom': round(body_bottom, 1)}
         perfil['trobat'].append(f"{len(ls_body)} línies d'exemple (pas {perfil['pas_linia']} pt)")
         # --- camps variables de la capçalera de pàgina ---

@@ -108,3 +108,24 @@ def test_clona_exemple_de_dues_pagines(tmp_path):
         assert bo in t, (bo, t)
     for vell in ('ANTIC', 'CONDICIO ANTIGA'):
         assert vell not in t, vell
+
+
+def test_clona_no_confon_base_de_descripcio_amb_total(tmp_path):
+    ex = str(tmp_path / 'ex.pdf'); c = canvas.Canvas(ex, pagesize=(595, 842))
+    c.setFont('Helvetica-Bold', 9); c.drawString(40, 700, 'Pressupost'); c.drawString(95, 700, 'Nº'); c.drawString(110, 700, '100')
+    c.setFont('Helvetica-Bold', 8)
+    for x, t in ((60, 'Article'), (340, 'Quantitat'), (410, 'Preu'), (500, 'Import')): c.drawString(x, 630, t)
+    c.setFont('Helvetica', 8)
+    for i, t in enumerate(['DESAIGUA DE LA MAQUINA', 'UNX ML BASE CONTINUA', 'UNX ML TAPA', 'UNX ANGULO PLANO'] * 8):
+        y = 610 - 10 * i; c.drawString(24, y, t); c.drawRightString(380, y, '85,00'); c.drawRightString(443, y, '9,50'); c.drawRightString(545, y, '807,50')
+    c.setFont('Helvetica-Bold', 8); c.drawString(24, 150, 'CONDICIONS'); c.setFont('Helvetica', 8); c.drawString(24, 138, 'CONDICIO ANTIGA')
+    for x, t in ((60, 'Base Imposable'), (260, 'IVA'), (480, 'Total')): c.drawString(x, 80, t)
+    c.drawString(60, 66, '100,00'); c.drawString(260, 66, '21,00'); c.drawString(480, 60, '121,00'); c.save()
+    p = clona.analitza(ex); assert p.get('ok'), p
+    assert {'base', 'iva', 'total'} <= set(p['totals']) and 'condicions' in p
+    V = {'num': '9', 'data': '1/1/2026', 'client': ['X'], 'titol': 'T', 'capitols': [{'nom': 'CAP', 'linies': [{'art': 'NOU', 'q': 1, 'p': 10.0}]}], 'condicions': ['PAGA']}
+    out = str(tmp_path / 'o.pdf'); clona.genera(p, ex, V, out)
+    import pdfplumber
+    with pdfplumber.open(out) as pdf: t = '\n'.join(pg.extract_text() or '' for pg in pdf.pages)
+    for vell in ('DESAIGUA', 'UNX', 'ANTIGA', '807,50'): assert vell not in t, vell
+    for nou in ('NOU', 'PAGA', '12,10'): assert nou in t, nou
