@@ -236,6 +236,9 @@ def combina(model, regl, demana_partida=False):
         arrel = normalitza(a['cerca']).split()[:1]
         r = next((x for x in regl if x.get('op') == 'afegir' and arrel and normalitza(x.get('cerca', '')).split()[:1] == arrel and x.get('unitat') != 'm'), None)
         if r and r.get('quantitat') and a.get('quantitat') != r['quantitat'] and a.get('unitat') != 'm': a['quantitat'] = r['quantitat']
+    rp = [a for a in regl if a.get('recepta')]
+    if rp:   # recepta curta (circuit de plaques): mana sobre el que hagi inventat el model per a la mateixa frase
+        out = [a for a in out if not (a.get('op') == 'afegir' and re.search(r'(?i)circuit|plaques?|placa|vitro|inducci', a.get('cerca', '')))] + rp
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir']   # el que demana l'usuari amb quantitat es manté
@@ -301,8 +304,8 @@ def regles(ordre):
         o = o.split(':', 1)[1]   # «Reparar 2 termos: canviar 2 resistències…»: l'encapçalament és context, no material
     mcp = re.search(r"(?i)\bcircuit\w*\s+(?:per\s+(?:a\s+)?|de\s+|d')\s*(?:les?\s+|la\s+|els\s+)?(?:plaques?|placa|vitro|inducci[oó])(?:\s+de\s+cuina)?", o)
     if mcp:   # circuit de plaques de cuina: PIA 2P 25 A + cable 6 mm² + tub + base 25 A (12 m per defecte)
-        acc += [{'op': 'afegir', 'cerca': 'interruptor automatic 2P 25A', 'quantitat': 1}, {'op': 'afegir', 'cerca': 'cable 6 mm', 'quantitat': 12, 'unitat': 'm'},
-                {'op': 'afegir', 'cerca': 'tub corrugat 25', 'quantitat': 12, 'unitat': 'm'}, {'op': 'afegir', 'cerca': 'base enchufe 25A 2P+T', 'quantitat': 1}]
+        acc += [{'op': 'afegir', 'cerca': 'interruptor automatic 2P 25A', 'quantitat': 1, 'recepta': 'plaques'}, {'op': 'afegir', 'cerca': 'cable 6 mm', 'quantitat': 12, 'unitat': 'm', 'recepta': 'plaques'},
+                {'op': 'afegir', 'cerca': 'tub corrugat 25', 'quantitat': 12, 'unitat': 'm', 'recepta': 'plaques'}, {'op': 'afegir', 'cerca': 'base enchufe 25A 2P+T', 'quantitat': 1, 'recepta': 'plaques'}]
         o = o.replace(mcp.group(0), ' ')
     mk2 = re.search(r"(?i)\bkit\s+(\w+)\s+amb\s+(\d+)\s+tel[eè]fons?[^,.;]*", o)
     if mk2:   # «kit Xenia amb 2 telèfons»: el kit (1) i els telèfons (2) són dues línies

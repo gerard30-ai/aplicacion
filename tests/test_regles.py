@@ -168,3 +168,10 @@ def test_extraccio_quantitats_de_l_usuari_manen():
     model = [{'op': 'afegir', 'cerca': 'tubs PVC 125 3 metres', 'quantitat': 24}]
     acc = flux.combina(model, flux.regles(o))
     assert [a['quantitat'] for a in acc if a['op'] == 'afegir' and 'tubs' in a['cerca']] == [8.0]
+
+
+def test_circuit_de_plaques_mana_sobre_el_model():
+    from server.agents import flux
+    o = "afegeix-hi un circuit per la plaques de cuina"
+    acc = flux.combina([{'op': 'afegir', 'cerca': 'circuit plaques cuina', 'quantitat': 1}], flux.regles(o))
+    assert len([a for a in acc if a['op'] == 'afegir']) == 4
