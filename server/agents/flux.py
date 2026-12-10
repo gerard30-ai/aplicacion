@@ -370,7 +370,7 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|recambio|electronic'),
     (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'panel|modulo|fotovolt|trina|jinko|solar'),
     (r'\bpanell?s?\b.*\d{3}\s*wp?\b|\b\d{3}\s*wp\b', r'panel|modulo|fotovolt|trina|jinko|solar|wp'), (r'string', r'string|fotovolt|solar|\bdc\b'), (r'rociador|ruixador|ducha de mano', r'rociador|ducha|ruixador'),
-    (r'resist[eè]ncia', r'termo|calentador|escalfador|acumulador|inmersion|blindada|calefactor|2200|1500|2000'),
+    (r'resist[eè]nci', r'termo|calentador|escalfador|acumulador|inmersion|blindada|calefactor|2200|1500|2000'),
     (r'\bfocus\b|\bfocos\b', r'foco|proyector|led|luminaria|carril|downlight'),
     (r'quadre.*m[oò]duls|cuadro.*m[oó]dulos', r'caja|armario|envolvente|pns|pnf|mod'),
     (r'teclat|teclado|obreportes|abrepuertas|control d.acc[eé]s|control de acceso', r'teclado|abrepuertas|abridor|acceso|cerradura|pulsador|lector'),
@@ -393,6 +393,7 @@ def _encaixa(q, c):
     dtxt = normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or ''))
     for pq, pd in FAMILIES:
         if re.search(pq, str(q), re.I) and not re.search(pd, dtxt): return False
+    if re.search(r'iluminacion portatil|portatil', dtxt) and not re.search(r'(?i)port[aà]til', str(q)): return False
     desc = set(dtxt.split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
     qn = normalitza(q).split()
@@ -558,7 +559,7 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acceso|teclado', 4, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
     if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
