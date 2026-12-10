@@ -78,6 +78,17 @@ def analitza(path):
                 base['trobat'].append(f"totals i condicions a la pàgina {i + 1} de l'exemple"); break
     return base
 
+def _etiqueta(k, ws):
+    """Text de l'etiqueta d'un total («% IVA», «Base Imposable»...) amb la posició de la seva primera paraula."""
+    mat = [w for w in ws if abs(w['top'] - k['top']) < 2.5 and k['x0'] - 12 <= w['x0'] <= k['x1'] + 70
+           and (re.search(r'[A-Za-zÀ-ÿ%]', w['text'])) and w is not k]
+    tots = sorted(mat + [k], key=lambda w: w['x0'])
+    # talla en el primer forat gran
+    out = [tots[0]]
+    for w in tots[1:]:
+        if w['x0'] - out[-1]['x1'] < 8: out.append(w)
+    return {'text': ' '.join(w['text'] for w in out), 'x': out[0]['x0'], 'y': out[0]['bottom']}
+
 def _analitza_pag(path, idx=0, peu_nomes=False):
     import pdfplumber
     with pdfplumber.open(path) as pdf:
@@ -135,7 +146,7 @@ def _analitza_pag(path, idx=0, peu_nomes=False):
             if cl in tot: continue
             seg = [x for x in cos_tot if x['text'] == '€' and abs(x['top'] - w['top']) < 3 and 0 <= x['x0'] - w['x1'] < 8]
             esq = abs(w['x0'] - (k['x0'] if not mateixa else w['x0'])) < 10
-            tot[cl] = {'y': w['top'], 'ytop': k['top'], 'w': w, 'euro': seg[0] if seg else None, 'esq': (not mateixa) and abs(w['x0'] - k['x0']) < 14}
+            tot[cl] = {'k': k, 'y': w['top'], 'ytop': k['top'], 'w': w, 'euro': seg[0] if seg else None, 'esq': (not mateixa) and abs(w['x0'] - k['x0']) < 14}
     perfil['trobat'].append('totals: ' + ', '.join(tot) if tot else 'cap total reconegut')
     top_tots = min([t['ytop'] for t in tot.values()] + [H * .85])
     body_bottom = min(top_tots, cond['top'] if cond else H) - 4
@@ -205,7 +216,8 @@ def _analitza_pag(path, idx=0, peu_nomes=False):
         perfil['camps'] = camps; perfil['trobat'].append('camps: ' + ', '.join(camps))
     # --- totals ---
     perfil['totals'] = {k: {'caixa': _caixa([v['w']] + ([v['euro']] if v['euro'] else []), 1.2), 'x0': v['w']['x0'], 'x1': v['w']['x1'], 'y': v['w']['bottom'], 'esq': v['esq'],
-                            'euro': bool(v['euro']), 'estil': _estil(v['w'], chars), 'dec': 2} for k, v in tot.items()}
+                            'euro': bool(v['euro']), 'estil': _estil(v['w'], chars), 'dec': 2,
+                            'etiq': _etiqueta(v['k'], cos_tot), 'etiq_estil': _estil(v['k'], chars)} for k, v in tot.items()}
     # --- condicions ---
     if cond:
         resta = [w for w in words if w['top'] > cond['bottom'] - 2 and w['top'] < H - 20 and w['x0'] < W * .8 and w not in tot.values() and not any(w is t['w'] for t in tot.values())]
@@ -338,11 +350,12 @@ def genera(perfil, exemple_pdf, V, sortida):
             off = 0.0
             if perfil.get('pag_peu') is not None and perfil.get('peu_top') is not None:   # el peu era a una altra pàgina de l'exemple: va just després del cos
                 off = (y + pas) - perfil['peu_top']
-                c.setFillColorRGB(1, 1, 1); c.rect(15, 62, W - 30, max(0, H - 62 - (y - pas * .6)) , fill=1, stroke=0)   # tapa les verticals de columnes sota el cos
+                c.setFillColorRGB(1, 1, 1); c.rect(15, 40, W - 30, max(0, H - 40 - (y - pas * .6)) , fill=1, stroke=0)   # tapa les verticals de columnes sota el cos
             for k, t in perfil.get('totals', {}).items():
                 v = fmt(valors.get(k, 0)); y1 = t['y'] - 1.5 + off
                 if t['esq']: txt(c, t['x0'], y1, v, t['estil'])
                 else: txt(c, t['x1'], y1, v, t['estil'], dreta=True)
+                if off and t.get('etiq'): txt(c, t['etiq']['x'], t['etiq']['y'] - 1.5 + off, t['etiq']['text'], t['etiq_estil'])
                 if t['euro']:
                     ample = pdfmetrics.stringWidth(v, t['estil']['font'], t['estil']['size'])
                     txt(c, (t['x0'] + ample if t['esq'] else t['x1']) + 3, y1, '€', t['estil'])
@@ -350,7 +363,9 @@ def genera(perfil, exemple_pdf, V, sortida):
                 k = perfil['condicions']; i = 0
                 kx = k['x']; ampl = max(k['caixa'][2] - k['caixa'][0], W - kx - 30)
                 if ampl < 200: kx = min(kx, 40); ampl = W - kx - 40
-                for cnd in V.get('condicions') or []:
+                cnds = V.get('condicions') or []
+                if isinstance(cnds, str): cnds = [cnds]
+                for cnd in cnds:
                     for part in _gira(pdfmetrics, cnd, k['estil']['font'], k['estil']['size'], ampl):
                         if i < 3 * k['max']: txt(c, kx, k['y0'] - 1.5 + off + i * k['pas'], part, k['estil']); i += 1
         c.showPage()

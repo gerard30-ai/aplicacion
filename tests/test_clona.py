@@ -139,3 +139,13 @@ def test_clona_iva_en_percentatge_i_condicions_amples(tmp_path):
     import pdfplumber
     with pdfplumber.open(out) as pdf: t = '\n'.join(pg.extract_text() or '' for pg in pdf.pages)
     assert '102,85' in t and '17,85' in t and '1.785' not in t and 'Validesa 30 dies.' in t
+
+
+def test_condicions_com_a_text_i_etiquetes_de_totals_a_pag2(tmp_path):
+    ex = str(tmp_path / 'ex.pdf'); _exemple_2pag(ex); p = clona.analitza(ex)
+    V = {'num': '1', 'data': '1/1/2026', 'client': ['X'], 'titol': 'T', 'tarifes': {'iva': 21},
+         'capitols': [{'nom': 'CUINA', 'linies': [{'art': 'A', 'q': 1, 'p': 85.0}]}], 'condicions': 'Validesa 30 dies.'}
+    out = str(tmp_path / 'o.pdf'); clona.genera(p, ex, V, out)
+    import pdfplumber
+    with pdfplumber.open(out) as pdf: t = '\n'.join(pg.extract_text() or '' for pg in pdf.pages)
+    assert 'Validesa 30 dies.' in t and '102,85' in t and 'Base Imposable' in t
