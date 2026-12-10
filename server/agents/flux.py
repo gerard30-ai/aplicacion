@@ -255,6 +255,11 @@ def regles(ordre):
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     if mo:
         acc.append({'op': 'ma_obra', **mo}); o = re.sub(r"(?i)\b(?:la |el )?m[aà] d'obra\s*(?::|s[oó]n|[eé]s)?|\b(?:tancats?|tancat)\b|\bpreu tancat\b", ' ', o)
+    ml = re.search(r"(?i)\btira\s+led\w*[^,.;]*?[, ]\s*(\d+(?:[.,]\d+)?)\s*(?:m|metres?)\b([^,.;]*\bperfil\b[^,.;]*)?", o)
+    if ml:
+        q_ = _n(ml.group(1)); acc.append({'op': 'afegir', 'cerca': 'tira led', 'quantitat': q_, 'unitat': 'm'})
+        if ml.group(2): acc.append({'op': 'afegir', 'cerca': 'perfil aluminio led', 'quantitat': q_, 'unitat': 'm'})
+        o = o.replace(ml.group(0), ' ')
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
@@ -464,11 +469,12 @@ def cerca(entrada, ex: Execucio):
             complet = [c for c in cands if not re.search(r'(?i)\b(ud\.?|unidad|unitat)\s+(interior|exterior)|\b(interior|exterior)\b', c.get('descripcio', ''))]
             cands = complet or cands
         if cands and re.search(r'(?i)ventilador', a.get('cerca', '')) and re.search(r'(?i)sostre|techo', a.get('cerca', '')):
-            cands = [c for c in cands if re.search(r'(?i)techo|sostre', c.get('descripcio', '')) and not re.search(r'(?i)caldera|recambio|sime', c.get('descripcio', ''))]
-        pw = re.findall(r'(?i)(\d{3,4})\s*w\b', a.get('cerca', ''))
+            cands = [c for c in cands if re.search(r'(?i)techo|sostre', c.get('descripcio', '')) and not re.search(r'(?i)caldera|recambio|sime|industrial|grandes superf|hvls', c.get('descripcio', ''))]
+            if re.search(r'(?i)wifi|wi-fi', entrada.get('ordre', '')): cands = [c for c in cands if re.search(r'(?i)wifi|wi-fi', c.get('descripcio', ''))]
+        pw = re.findall(r'(?i)(\d[.]?\d{3}|\d{3})\s*w\b', a.get('cerca', ''))
         if cands and pw:   # la potència demanada és un filtre: ±10 %, si no la més propera per sobre
-            want = float(pw[0]); cw = lambda c: [float(x) for x in re.findall(r'(?i)(\d{3,4})\s*w\b', c.get('descripcio', ''))]
-            ok = [c for c in cands if cw(c) and any(abs(x - want) <= .1 * want for x in cw(c))]
+            want = float(pw[0].replace('.', '')); cw = lambda c: [float(x) for x in re.findall(r'(?i)(\d{3,4})\s*w\b', c.get('descripcio', ''))]
+            ok = [c for c in cands if cw(c) and any(abs(x - want) <= .02 * want for x in cw(c))]
             if not ok:
                 sup = sorted((c for c in cands if cw(c) and max(cw(c)) >= want), key=lambda c: min(x for x in cw(c) if x >= want))
                 ok = sup[:1]
@@ -528,22 +534,26 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador', 5, 0), (r'ventilador', 1.5, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador', 0.75, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
     if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
-    ofi = aj = 0.0; usat = set()
+    ofi = aj = clim = climj = 0.0; usat = set()
     cfg = (entrada.get('config') or {}).get('hores_feina') or {}
     for a in acc:
         if a['op'] != 'afegir' or not (a.get('linia') or a.get('sense_preu')) or a.get('fix'): continue
         txt = normalitza((a.get('linia') or {}).get('art', '') + ' ' + a.get('cerca', ''))
         for pat, ho, ha in HORES_FEINA:
             if re.search(pat, txt) and pat not in usat:
-                usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 6))
+                usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
-                ofi = max(ofi, ho * q); aj = max(aj, ha * q); break
+                hh = max(3.0, ho * q) if pat == 'radiador' else ho * q
+                if pat in (r'conducte|cd\b', r'split|aire|climatitz|ksti'): clim = max(clim, hh); climj = max(climj, ha * q)   # equips de clima: el més gran, no la suma
+                else: ofi += hh; aj += ha * q
+                break
+    ofi += clim; aj += climj
     if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
     if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
         pts = met = aig = 0.0
