@@ -401,6 +401,7 @@ def _encaixa(q, c):
     dtxt = normalitza(c.get('descripcio', '') + ' ' + (c.get('categoria') or ''))
     for pq, pd in FAMILIES:
         if re.search(pq, str(q), re.I) and not re.search(pd, dtxt): return False
+    if re.search(r'\b(kv|mcset|sm6|contactores|media tension)\b|\bkv\b|sm6', dtxt) and not re.search(r'(?i)\bkv\b|mcset|sm6|contactor|mitja tensi', str(q)): return False   # aparellatge de mitja tensió només si es demana
     if re.search(r'iluminacion portatil|portatil', dtxt) and not re.search(r'(?i)port[aà]til', str(q)): return False
     desc = set(dtxt.split())
     primera = (normalitza(c.get('descripcio', '')).split() or [''])[0]
@@ -491,7 +492,7 @@ def cerca(entrada, ex: Execucio):
         _n = normalitza(a.get('cerca', '')).split()
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
-        propies = PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', ''))   # partides de l'empresa primer
+        propies = [c for c in PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', '')) if all(not re.search(pq, a.get('cerca', ''), re.I) or re.search(pd, normalitza(c.get('descripcio', '')), re.I) for pq, pd in FAMILIES)]   # partides de l'empresa primer
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
         if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article
             a['cerca'] = re.sub(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', ' ', a['cerca']).strip()
