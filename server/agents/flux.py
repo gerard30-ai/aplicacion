@@ -244,7 +244,7 @@ def regles(ordre):
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
     mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
     if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
-    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
+    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
     if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
     if re.search(r"(?i)\b(finan[cç]|financiaci)", o):
         return acc + [{'op': 'financiacio', 'activa': not re.search(r"(?i)\b(treu|quita|sense|sin|elimina|esborra)\b", o)}]
@@ -542,7 +542,7 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
-        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
+        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|rentaplats|lavavajillas|rentadora|lavadora|forn\\b|horno|campana|nevera|frigor[ií]fic|inducci|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None and not a.get('pregunta') and not a.get('sense_preu') and any(re.search(pq, a.get('cerca', ''), re.I) for pq, _ in FAMILIES) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # una família concreta (interfon, FV, vàlvula antigel...) que no és al catàleg
