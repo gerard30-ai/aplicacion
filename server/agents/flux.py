@@ -487,7 +487,7 @@ def cerca(entrada, ex: Execucio):
             cands = [c for c in cands if re.search(r'(?i)techo|sostre', c.get('descripcio', '')) and not re.search(r'(?i)caldera|recambio|sime|industrial|grandes superf|hvls', c.get('descripcio', ''))]
             if re.search(r'(?i)wifi|wi-fi', entrada.get('ordre', '')): cands = [c for c in cands if re.search(r'(?i)wifi|wi-fi', c.get('descripcio', ''))]
         pw = re.findall(r'(?i)(\d[.]?\d{3}|\d{3})\s*w\b', a.get('cerca', ''))
-        if cands and pw:   # la potència demanada és un filtre: ±10 %, si no la més propera per sobre
+        if cands and pw and re.search(r'(?i)radiador|emisor|termic|calefac|acumulador', a.get('cerca', '')):   # la potència demanada és un filtre: ±10 %, si no la més propera per sobre
             want = float(pw[0].replace('.', '')); cw = lambda c: [float(x) for x in re.findall(r'(?i)(\d{3,4})\s*w\b', c.get('descripcio', ''))]
             ok = [c for c in cands if cw(c) and any(abs(x - want) <= .02 * want for x in cw(c))]
             if not ok:
@@ -543,6 +543,8 @@ def cerca(entrada, ex: Execucio):
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
         if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
+        if tria is None and not a.get('pregunta') and not a.get('sense_preu') and any(re.search(pq, a.get('cerca', ''), re.I) for pq, _ in FAMILIES) and len(a.get('cerca', '')) > 4:
+            a['sense_preu'] = True   # una família concreta (interfon, FV, vàlvula antigel...) que no és al catàleg
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
@@ -567,8 +569,10 @@ def ma_obra_auto(entrada, ex):
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
                 hh = max(3.0, ho * q) if pat.startswith('radiador') else ho * q
+                if pat.startswith('aerot'):   # aerotèrmia sola (instal·lació completa) o només dipòsit d'ACS amb aerotèrmia
+                    acs = bool(re.search(r'(?i)\bacs\b|\b\d{3}\s*l\b|dip[oò]sit|termo', ordre)); hh, ha = (8.0 * q, 0) if acs else (30.0, 20.0)
                 if pat in (r'conducte|cd\b', r'split|aire|climatitz|ksti'): clim = max(clim, hh); climj = max(climj, ha * q)   # equips de clima: el més gran, no la suma
-                else: ofi += hh; aj += ha * q
+                else: ofi += hh; aj += ha * (1 if pat.startswith('aerot') else q)
                 break
     ofi += clim; aj += climj
     if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
