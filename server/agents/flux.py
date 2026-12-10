@@ -38,12 +38,15 @@ class FiltrePrivades:
     def __init__(self, base): self.base = base
     def cerca(self, q, n=10, **kw):
         priv = _fonts_privades()
-        return [d for d in self.base.cerca(q, n=n, excloure_fonts=tuple(priv), **kw) if d.get('font') not in priv][:n]
+        return [self._net(d) for d in self.base.cerca(q, n=n, excloure_fonts=tuple(priv), **kw) if d.get('font') not in priv][:n]
+    @staticmethod
+    def _net(d):   # el preu net / descompte del propietari no surt mai: només el PVP públic
+        d = dict(d); d['extra'] = {}; return d
     def per_ref(self, refs):
         priv = _fonts_privades()
         for r in refs:
             d = self.base.per_ref([r])
-            if d and d.get('font') not in priv: return d
+            if d and d.get('font') not in priv: return self._net(d)
         return None
     def fonts(self): return [f for f in self.base.fonts() if (f.get('id') if isinstance(f, dict) else None) not in _fonts_privades()]
     def recarrega(self): self.base.recarrega()

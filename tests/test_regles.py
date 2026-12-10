@@ -150,3 +150,13 @@ def test_fonts_privades_no_surten_a_altres_empreses(monkeypatch):
     f = flux.FiltrePrivades(Base())
     assert [d['descripcio'] for d in f.cerca('x')] == ['ARTICLE COMU'] and f.per_ref(['a']) is None
     assert flux.es_propietari(1) and not flux.es_propietari(2)
+
+
+def test_catalog_public_sense_descomptes(monkeypatch):
+    from server.agents import flux
+    class Base:
+        def cerca(self, q, n=10, **kw): return [{'font': 'saltoki', 'descripcio': 'X', 'pvp': 10, 'extra': {'net': '4,5'}}]
+        def per_ref(self, refs): return {'font': 'saltoki', 'descripcio': 'X', 'pvp': 10, 'extra': {'net': '4,5'}}
+    monkeypatch.setattr(flux, '_fonts_privades', lambda: set())
+    f = flux.FiltrePrivades(Base())
+    assert f.cerca('x')[0]['extra'] == {} and f.cerca('x')[0]['pvp'] == 10 and f.per_ref(['a'])['extra'] == {}
