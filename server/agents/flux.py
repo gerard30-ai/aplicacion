@@ -268,12 +268,17 @@ def regles(ordre):
         return acc + [qd] + extra
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
+        if re.search(r"(?i)\d\s*kw", ordre) and re.search(r"(?i)\b(desmunt\w*|muntar|monta\w*|canvi d'aire|canviar l'aire|cambio de aire)\b", t) and not re.search(r"(?i)\d\s*kw", t): continue   # descripció de la feina: l'equip ve amb els kW
         if len(t) < 3 or SALUTACIO.fullmatch(t) or re.fullmatch(r"(?i)(?:[eé]s|es|per a|per al|per|de|d')?\s*[,.:]*", t): continue
         ma = re.match(r"(?i)^((?:carrer|c/|calle|avinguda|avenida|avda\.?|av\.|pla[cç]a|plaza|passeig|paseo|carretera|ctra\.?|cam[ií]|ronda|urbanitzaci[oó])\s+[^,]+?)(?:\s+(?:de|a|d')\s*([A-ZÀ-Ú][\wÀ-ú' ]+))?$", t)
         ma = re.match(r"(?i)^((?:carrer|c/|calle|avinguda|avenida|avda\.?|av\.|pla[cç]a|plaza|passeig|paseo|carretera|ctra\.?|cam[ií]|ronda|urbanitzaci[oó])\s+[^,]+?)(?:\s+(?:de|a|d')\s*([A-ZÀ-Ú][\wÀ-ú' ]+))?$", t)
         if acc and acc[-1].get('op') == 'client' and acc[-1].get('adreca') and not acc[-1].get('poblacio') and re.fullmatch(r"[A-ZÀ-Ú][\wÀ-ú']+(?: [A-ZÀ-Ú][\wÀ-ú']+)*", t):
             acc[-1]['poblacio'] = t; continue   # «carrer Major 12, Vilassar»: la població va amb l'adreça
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|fes-lo|fes-la)", t): continue
+        mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
+        if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", t) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
+            marca_t = next((m for m in MARQUES_NOMS if m in t.lower()), '')
+            acc.append({'op': 'afegir', 'cerca': f"{'conductes' if re.search('(?i)conducte', t) else 'split paret'} {marca_t} {mk.group(1)} kW".replace('  ', ' '), 'quantitat': 1}); continue
         if ma:   # una adreça no és material
             acc.append({'op': 'client', 'adreca': ma.group(1).strip(), **({'poblacio': ma.group(2).strip()} if ma.group(2) else {})}); continue
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|el|un|l')?\s*(?:el |un )?(?:pressupost|presupuesto|ppto)", t): continue
@@ -328,6 +333,17 @@ def tradueix_cerca(q):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
     if re.search(r'(?i)\b(endoll|enchufe|base|presa)\b.*\b25\s*(a|amp)', q) and not re.search(r'(?i)industrial|clavija|mobil|móvil', q):
         q = 'base enchufe 25A 2P+T'                       # l'endoll del forn: base 2P+T, no una clavilla industrial
+    # --- climatització: com ho diu l'instal·lador -> com surt al catàleg ---
+    clima = re.search(r'(?i)\b(split|aire|climatitz\w*|m[aà]quina|maquina|unitat|conducte\w*)\b', q)
+    mk = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*kw\b', q)
+    if clima and mk:   # kW -> codi de model del fabricant (3,5 kW = «35», 7,1 kW = «71»)
+        cod = str(int(round(float(mk.group(1).replace(',', '.')) * 10)))
+        q = (q[:mk.start()] + cod + q[mk.end():])
+        if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
+        else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
+    if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
+    elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
+    elif re.search(r'(?i)\bcable\b', q) and re.search(r'(?i)\b(split|aire|unitat|m[aà]quina|climatitz\w*)\b', q) and not re.search(r'\d', q): q = 'cable RZ1-K 3G2,5'
     if re.search(r'(?i)\bcgp\b', q) and not re.search(r'\d{3}', q):
         q = re.sub(r'(?i)\bcahors\b', '', q).strip() + ' 100'   # una CGP d'habitatge és de 100 A (no la de 630 A)
     return q
@@ -481,13 +497,40 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
+        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
+            a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
 
 # ------------------------------------------------------------------ CALCULISTA
+HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador', 5, 0), (r'ventilador', 1.5, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+def ma_obra_auto(entrada, ex):
+    acc = entrada['accions']
+    if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
+    ordre = entrada.get('ordre', '')
+    if MO_PARAULES.search(ordre): return acc
+    ofi = aj = 0.0; usat = set()
+    cfg = (entrada.get('config') or {}).get('hores_feina') or {}
+    for a in acc:
+        if a['op'] != 'afegir' or not (a.get('linia') or a.get('sense_preu')) or a.get('fix'): continue
+        txt = normalitza((a.get('linia') or {}).get('art', '') + ' ' + a.get('cerca', ''))
+        for pat, ho, ha in HORES_FEINA:
+            if re.search(pat, txt) and pat not in usat:
+                usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 6))
+                ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
+                ofi += ho * q; aj += ha * q; break
+    if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 2
+    if not usat: return acc
+    mo = {'op': 'ma_obra', 'oficial': ofi, **({'ajudant': aj} if aj else {})}
+    nota = {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial" + (f" i {aj:g} h d'ajudant" if aj else '') + ". Digue'm les teves hores i les canvio."}
+    return acc + [mo, nota]
+
 def calcula(entrada, ex: Execucio):
     for a in entrada['accions']:
+        if a['op'] == 'afegir' and a.get('sense_preu') and a.get('triat') is None:
+            a['linia'] = {'art': a.get('cerca', '').strip().upper() + ' (PREU A CONFIRMAR)', 'q': a.get('quantitat') or 1, 'p': 0.0}
         if a['op'] == 'afegir' and a.get('triat') is not None:
             c = a['candidats'][a['triat']]
             es_article = c.get('tipus') != 'partida' and c.get('components') is None
@@ -501,7 +544,10 @@ def calcula(entrada, ex: Execucio):
                     f" + {c.get('hores_oficial') or 0:g} h oficial + {c.get('hores_ajudant') or 0:g} h ajudant"
         if a['op'] == 'subcontracta':
             a['linia'] = {'art': (a.get('text') or 'SUBCONTRACTA').upper(), 'q': 1, 'sub': a.get('cost') or 0}
-    return entrada
+    pend = [a['cerca'] for a in entrada['accions'] if a.get('sense_preu')]
+    accs = ma_obra_auto(entrada, ex)
+    if pend: accs = accs + [{'op': 'nota', 'text': "No tinc preu a les tarifes per a " + ', '.join(f'«{c}»' for c in pend) + ": ho he posat com a «preu a confirmar» (0 €). Digue'm el preu i l'actualitzo."}]
+    return {**entrada, 'accions': accs}
 
 # ------------------------------------------------------------------ REDACTOR
 PARTIDES = [  # (paraules de la categoria, nom ca, nom es)
@@ -687,7 +733,7 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
              (json.dumps(d, ensure_ascii=False), d['client'][0], d.get('titol') or d.get('obra'), t['base'], pressupost_id))
         _cl = normalitza(' '.join(str(v) for v in (d.get('client') or [])))
         _adr = re.compile(r'^(carrer|c|calle|avinguda|avenida|av|pla[cç]a|plaza|passeig|paseo|cp|c\.p)\b|^\d{5}\b')
-        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None and not a.get('pregunta')
+        no_trobats = [a.get('cerca') for a in x['accions'] if a['op'] == 'afegir' and a.get('triat') is None and not a.get('pregunta') and not a.get('sense_preu')
                       and not (a.get('cerca') and (_adr.match(normalitza(a['cerca'])) or (len(normalitza(a['cerca'])) > 3 and normalitza(a['cerca']) in _cl)))]   # adreça o població del client no són material
         if no_trobats and len(no_trobats) == len([a for a in x['accions'] if a['op'] == 'afegir']) and not re.search(r'\d', ordre) \
                 and not re.search(r'(?i)\b(afegeix|afegir|posa|posar|necessit|fan falta|treu|canvia|cambia|a[ñn]ade|pon|quita|add)\b', ordre):

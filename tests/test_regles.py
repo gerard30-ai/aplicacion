@@ -102,3 +102,22 @@ def test_faltes_i_client_natural():
     assert r[0]['op'] == 'quadre' and 'C9' in r[0]['extres']
     assert flux.regles("el ppto del carles prats") == [{'op': 'client', 'nom': 'Carles Prats'}]
     assert flux.regles("pressupost de reforma de bany")[0]['op'] == 'titol'
+
+
+def test_clima_com_parla_l_installador():
+    from server.agents import flux
+    a = flux.regles("canvi d'aire condicionat: desmuntar el vell i muntar un split Kosner de 3,5 kW")
+    c = [x for x in a if x['op'] == 'afegir'][0]['cerca']
+    t = flux.tradueix_cerca(c); assert '35' in t and 'kw' not in t.lower() and 'kosner' in t.lower()
+    assert '71' in flux.tradueix_cerca('màquina de conductes Kosner de 7,1 kW')
+    assert flux.tradueix_cerca('línia frigorífica 5 m') == 'tuberia doble aislada'
+    assert 'soportes' in flux.tradueix_cerca("suports de paret de l'split")
+    assert 'RZ1-K' in flux.tradueix_cerca("cable per a l'split")
+
+
+def test_ma_obra_automatica_en_split():
+    from server.agents import flux
+    e = {'ordre': "canvi d'aire", 'estat': {}, 'config': {}, 'accions': [{'op': 'afegir', 'cerca': 'split kosner 35', 'quantitat': 1, 'linia': {'art': 'SPLIT PARED KOSNER KSTI 12N/35', 'q': 1, 'p': 400}}]}
+    acc = flux.ma_obra_auto(e, None)
+    mo = [x for x in acc if x['op'] == 'ma_obra'][0]; assert mo['oficial'] >= 6
+    e['estat'] = {'ma_obra': {'oficial': 3}}; assert not [x for x in flux.ma_obra_auto(e, None) if x['op'] == 'ma_obra']
