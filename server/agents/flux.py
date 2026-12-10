@@ -458,6 +458,18 @@ def cerca(entrada, ex: Execucio):
         if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article
             a['cerca'] = re.sub(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', ' ', a['cerca']).strip()
             cands = [c for c in cercador(ex.usuari_id).cerca(a['cerca'], n=6, prefereix=marques) if _encaixa(a['cerca'], c)][:6]
+        if cands and re.search(r'(?i)\bsplit\b', a.get('cerca', '')) and not re.search(r'(?i)interior|exterior', a.get('cerca', '')):   # l'equip complet, no només una unitat
+            complet = [c for c in cands if not re.search(r'(?i)\b(ud\.?|unidad|unitat)\s+(interior|exterior)|\b(interior|exterior)\b', c.get('descripcio', ''))]
+            cands = complet or cands
+        pw = re.findall(r'(?i)(\d{3,4})\s*w\b', a.get('cerca', ''))
+        if cands and pw:   # la potència demanada és un filtre: ±10 %, si no la més propera per sobre
+            want = float(pw[0]); cw = lambda c: [float(x) for x in re.findall(r'(?i)(\d{3,4})\s*w\b', c.get('descripcio', ''))]
+            ok = [c for c in cands if cw(c) and any(abs(x - want) <= .1 * want for x in cw(c))]
+            if not ok:
+                sup = sorted((c for c in cands if cw(c) and max(cw(c)) >= want), key=lambda c: min(x for x in cw(c) if x >= want))
+                ok = sup[:1]
+                if ok: notes_var.append(f"No tinc el radiador de {want:g} W exacte; he posat {ok[0]['descripcio']}.")
+            cands = ok or cands
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
@@ -501,7 +513,7 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
-        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
+        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|xarxa|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
@@ -541,10 +553,10 @@ def calcula(entrada, ex: Execucio):
             a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': M.preu_venda(c['pvp'], entrada.get('config')) if es_article else c['pvp'],
                           'ref': c.get('ref') or c.get('codi'), 'font': c['font'], 'categoria': c.get('categoria')}
             mr = re.search(r'(?i)\b(?:rollo|bobina|rotllo|couronne)\b[^0-9]{0,6}(\d+)\s*m\b|\b(\d+)\s*m\s+(?:rollo|bobina)', c['descripcio'])
-            if es_article and a.get('unitat') == 'm' and mr and c.get('pvp'):   # demanen metres i l'article es ven per rotlle: preu per metre
+            if es_article and mr and c.get('pvp') and (a.get('unitat') == 'm' or re.search(r'(?<![\d.,])' + f"{a.get('quantitat') or 1:g}" + r'\s*(?:m|ml|metres?|metros?)\b', entrada.get('ordre', ''), re.I)):   # demanen metres i l'article es ven per rotlle: preu per metre
                 lg = float(mr.group(1) or mr.group(2))
                 if lg > 1: a['linia']['p'] = round(a['linia']['p'] / lg, 4); a['linia']['art'] = c['descripcio'] + f' (per metre, rotlle de {lg:g} m)'
-            if es_article and c['pvp'] is not None and a['linia']['p'] != c['pvp'] and not (a.get('unitat') == 'm' and mr): a['linia']['pvp'] = c['pvp']
+            if es_article and c['pvp'] is not None and a['linia']['p'] != c['pvp'] and not (mr and 'metre,' in a['linia']['art']): a['linia']['pvp'] = c['pvp']
             if c.get('tipus') == 'partida' and c.get('hores'):
                 a['linia']['hores_ofi_u'] = c['hores']
             if c.get('components') is not None:   # partida pròpia: el detall intern mostra què porta
