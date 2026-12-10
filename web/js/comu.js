@@ -17,3 +17,5 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const eur = n => n == null ? '—' : Number(n).toLocaleString('ca-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 async function surt() { await api('/api/logout', {method: 'POST'}); location.href = '/'; }
 document.querySelectorAll('[data-marca]').forEach(e => e.textContent = MARCA);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -65,6 +65,11 @@ def cal_admin(u=Depends(cal_usuari)):
 
 def pagina(nom): return FileResponse(os.path.join(WEB, nom))
 
+@app.get('/sw.js')
+def service_worker():   # a l'arrel perquè pugui controlar tota l'app
+    return FileResponse(os.path.join(WEB, 'pwa', 'sw.js'), media_type='application/javascript')
+
+
 # ---------- pàgines públiques ----------
 @app.get('/favicon.ico')
 def favicon():
