@@ -199,6 +199,8 @@ def combina(model, regl, demana_partida=False):
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
     if not any(a.get('op') == 'afegir' for a in out):
         out += [a for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
+    if any(a.get('op') == 'afegir' and re.search(r'(?i)tira\s*leds?', a.get('cerca', '')) for a in out):   # la tira LED porta el seu perfil si s'ha demanat
+        out += [a for a in regl if a.get('op') == 'afegir' and a.get('cerca', '').startswith('perfil aluminio led') and not any('perfil' in (x.get('cerca') or '') for x in out if x.get('op') == 'afegir')]
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir']   # el que demana l'usuari amb quantitat es manté
@@ -526,7 +528,7 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
-        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|split|ventilador|xarxa|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
+        if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
@@ -534,7 +536,7 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador', 0.75, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
+    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'ventilador', 1.75, 0), (r'caldera|termo|escalfador|calentador', 5, 0)]
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
     if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
@@ -549,7 +551,7 @@ def ma_obra_auto(entrada, ex):
             if re.search(pat, txt) and pat not in usat:
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
-                hh = max(3.0, ho * q) if pat == 'radiador' else ho * q
+                hh = max(3.0, ho * q) if pat.startswith('radiador') else ho * q
                 if pat in (r'conducte|cd\b', r'split|aire|climatitz|ksti'): clim = max(clim, hh); climj = max(climj, ha * q)   # equips de clima: el més gran, no la suma
                 else: ofi += hh; aj += ha * q
                 break
