@@ -446,6 +446,7 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'abra[cç]adores?|abrazaderas?', r'abrazadera|brida|collar|soporte'),
     (r'rejilla|reixeta', r'rejilla|reixeta|persiana'), (r'v[aà]lvula de seguretat|valvula de seguridad', r'seguridad'),
     (r'cisterna encastada|cisterna empotrada', r'empotrad|encastad'),
+    (r'grifo.*lavabo|aixeta.*lavabo|lavabo.*grifo', r'lavabo|bidet|lavamanos'),
     (r'inversor', r'inversor'), (r'\bmc4\b', r'mc4|staubli|conector'),
     (r'aixeta temporitzada|grifo temporizado', r'tempor'),
     (r'colzes?|codos?', r'codo|colze|curva'),
@@ -547,8 +548,16 @@ def cerca(entrada, ex: Execucio):
     accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui)
     accions = expandeix_quadre(accions, lang_p, ex, lang_ui)
     notes_var = []
+    nous = []
+    for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
+        m_ = re.match(r"(?i)^(.+?)\s+amb\s+(cisterna|moble|mampara)\b\s*(.*)$", str(a.get('cerca', ''))) if a.get('op') == 'afegir' and not a.get('fix') else None
+        if m_: nous += [{**a, 'cerca': m_.group(1).strip()}, {**a, 'cerca': (m_.group(2) + ' ' + m_.group(3)).strip()}]
+        else: nous.append(a)
+    accions = nous
     for a in accions:
         if a['op'] != 'afegir' or a.get('fix'): continue
+        if re.search(r'(?i)latiguillo|flexo|flexible', a.get('cerca', '')) and re.search(r'(?i)termo|calentador|escalfador', entrada.get('ordre', '')) and (a.get('quantitat') or 1) == 1:
+            a['quantitat'] = 2   # un termo porta dos latiguillos (entrada i sortida)
         a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip(), entrada.get('ordre', ''))   # «EFAPEL, Quadre, 100A» -> paraules soltes
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         # la marca preferida només serveix per ordenar: si l'usuari no l'ha dit, no ha de filtrar (un cable no és EFAPEL ni CHINT)
@@ -606,6 +615,8 @@ def cerca(entrada, ex: Execucio):
                 if 1 <= int(r.get('index', 0)) <= len(cands): tria = int(r['index']) - 1
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
+        if cands and tria is not None and re.search(r'(?i)^\s*v[aà]lvula de seguretat|^\s*valvula seguridad', a.get('cerca', '')):
+            tria = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)   # peça genèrica: la més econòmica
         a['triat'] = tria
         try:   # si la feina s'assembla a un capítol antic de l'empresa, ho proposa com a referència (no ho posa sol)
             from ..rag import exemples as EXM
