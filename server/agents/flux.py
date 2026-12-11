@@ -459,6 +459,8 @@ def _encaixa(q, c):
     for pq, pd in FAMILIES:
         if re.search(pq, str(q), re.I) and not re.search(pd, dtxt): return False
     if re.search(r'\b(kv|mcset|sm6|contactores|media tension)\b|\bkv\b|sm6', dtxt) and not re.search(r'(?i)\bkv\b|mcset|sm6|contactor|mitja tensi', str(q)): return False   # aparellatge de mitja tensió només si es demana
+    if re.search(r'\bcg\d+|\bc2v\b|levas|rotativo|camara', dtxt) and not re.search(r'(?i)\bcg\d|c2v|levas|rotatiu|c[aà]mera', str(q)): return False   # commutador industrial no és de paret
+    if re.search(r'cocina|fregadero|bajo ventana', dtxt) and re.search(r'(?i)lavabo|rentamans|dutxa|ducha|bany', str(q)): return False   # aixeta de cuina no és de lavabo
     if re.search(r'\bno suspendido\b', dtxt) and re.search(r'(?i)suspes|suspend', str(q)): return False
     if re.search(r'\bpaquete de \d|\bpack de \d|\bcaja de \d{2}', dtxt) and not re.search(r'(?i)paquet|pack|caixa de', str(q)): return False   # un article venut en paquet no és «1 unitat»
     if re.search(r'iluminacion portatil|portatil', dtxt) and not re.search(r'(?i)port[aà]til', str(q)): return False
@@ -551,6 +553,7 @@ def cerca(entrada, ex: Execucio):
         _n = normalitza(a.get('cerca', '')).split()
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
+        if re.search(r'(?i)inodor|vater|\bwc\b', a.get('cerca', '')) and re.search(r'(?i)susp[eè]s|suspend', entrada.get('ordre', '')) and not re.search(r'(?i)susp', a['cerca']): a['cerca'] += ' suspès'
         propies = [c for c in PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', '')) if all(not re.search(pq, a.get('cerca', ''), re.I) or re.search(pd, normalitza(c.get('descripcio', '')), re.I) for pq, pd in FAMILIES)]   # partides de l'empresa primer
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
         if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article
@@ -679,7 +682,7 @@ def calcula(entrada, ex: Execucio):
             es_article = c.get('tipus') != 'partida' and c.get('components') is None
             a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': M.preu_venda(c['pvp'], entrada.get('config')) if es_article else c['pvp'],
                           'ref': c.get('ref') or c.get('codi'), 'font': c['font'], 'categoria': c.get('categoria')}
-            mr = re.search(r'(?i)\b(?:rollo|bobina|rotllo|couronne)\b[^0-9]{0,6}(\d+)\s*m\b|\b(\d+)\s*m\s+(?:rollo|bobina)', c['descripcio'])
+            mr = re.search(r'(?i)\b(?:rollo|bobina|rotllo|couronne|caja|caja de|caixa)\b[^0-9]{0,8}(\d+)\s*m\b|\b(\d+)\s*m\s+(?:rollo|bobina)', c['descripcio'])
             if es_article and mr and c.get('pvp') and (a.get('unitat') == 'm' or re.search(r'(?<![\d.,])' + f"{a.get('quantitat') or 1:g}" + r'\s*(?:m|ml|metres?|metros?)\b', entrada.get('ordre', ''), re.I)):   # demanen metres i l'article es ven per rotlle: preu per metre
                 lg = float(mr.group(1) or mr.group(2))
                 if lg > 1: a['linia']['p'] = round(a['linia']['p'] / lg, 4); a['linia']['art'] = c['descripcio'] + f' (per metre, rotlle de {lg:g} m)'
