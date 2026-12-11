@@ -690,7 +690,7 @@ def ma_obra_auto(entrada, ex):
                 else: ofi += hh; aj += ha * (1 if pat.startswith('aerot') else q)
                 break
     ofi += clim; aj += climj
-    if usat and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5
+    if usat and not usat <= {r'split|aire|climatitz|ksti'} and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5   # split: 240 €/u (6 h) tant si és nou com si és canvi (criteri de Gerard)
     if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
         pts = met = aig = 0.0
         for a in acc:
