@@ -311,6 +311,7 @@ def regles(ordre):
     if mk2:   # «kit Xenia amb 2 telèfons»: el kit (1) i els telèfons (2) són dues línies
         acc.append({'op': 'afegir', 'cerca': f'kit interfon {mk2.group(1)}', 'quantitat': 1}); acc.append({'op': 'afegir', 'cerca': 'telèfon interfon', 'quantitat': float(mk2.group(2))})
         o = o.replace(mk2.group(0), ' ')
+    o = re.sub(r"(?i)\s+amb\s+(cisterna|moble|mampara)\b", r', \1', o)   # «inodor suspès amb cisterna»: dues peces
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
@@ -412,6 +413,11 @@ def tradueix_cerca(q, ctx=''):
     if re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
     if re.search(r'(?i)tel[eè]fons?\b', q) and re.search(r'(?i)interfon|xenia|porter|videoporter', ctx): q = 'telefono interfon xenia'
     if re.search(r'(?i)tub flexible|tubo flexible', q) and re.search(r'(?i)extractor|ventila|extracci|bany', ctx + ' ' + q): q = re.sub(r'(?i)tub flexible', 'conducto flexible aluminio', q)
+    qn_ = normalitza(q)   # mecanismes d'habitatge sense especificar: la sèrie Efapel (la que fan servir), no aparellatge industrial
+    if re.fullmatch(r'(interruptors?|commutadors?|conmutadors?|interruptors? commutadors?|creuaments?|cruzamientos?|pulsadors?|polsadors?)', qn_):
+        base = 'conmutador' if 'commut' in qn_ or 'conmut' in qn_ else 'cruzamiento' if ('creu' in qn_ or 'cruz' in qn_) else 'pulsador' if ('puls' in qn_ or 'pols' in qn_) else 'interruptor'
+        q = f'{base} efapel logus'
+    if re.fullmatch(r'(?i)aixet(?:a|es) (?:monocomandament )?(?:de |del )?(?:lavabo|rentamans)', q.strip()) or re.fullmatch(r'(?i)aixet(?:a|es) monocomandament', q.strip()): q = 'grifo monomando lavabo'
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'

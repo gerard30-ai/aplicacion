@@ -32,6 +32,7 @@ SINONIMS = {
     "tovalloler": "toallero secatoallas", "suport": "soporte", "condensats": "condensados", "nu": "desnudo", "alumini": "aluminio",
     "panell": "panel", "panells": "panel", "mc4": "mc4 conector staubli", "inversor": "inversor", "fotovoltaic": "fotovoltaico fv",
     "suspes": "suspendido", "suspesa": "suspendido", "encastada": "empotrada", "encastat": "empotrado", "moble": "mueble", "reixeta": "rejilla", "seguretat": "seguridad", "creuament": "cruce cruzamiento", "flexible": "flexible",
+    "monocomandament": "monomando", "monocomandaments": "monomando", "monomando": "monomando", "bidet": "bidet",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}
