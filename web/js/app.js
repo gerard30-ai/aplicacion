@@ -5,6 +5,7 @@ clip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 posaIcones(); tradueix();
 let EMP = {}; api('/api/configuracio').then(c => EMP = c.empresa || {}).catch(() => {});
 api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut();
+  if (u.rol_empresa && u.rol_empresa !== 'propietari') { const sp = document.getElementById('secPreus'); if (sp) sp.style.display = 'none'; }
   if (u.rol_empresa === 'ajudant') { document.querySelectorAll('[data-p]').forEach(b => { if (b.dataset.p !== 'parts') b.style.display = 'none'; }); pagina('parts'); } }).catch(() => location.href = '/login');
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
 document.body.classList.add('sense-panell');

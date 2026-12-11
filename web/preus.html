@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4f46e5"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>Els meus preus</title>
+<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+:root{--bg:#faf9f6;--fg:#262624;--mut:#6f6e69;--line:#d6d3ca;--line2:#bfbcb2;--hover:#e9e7e0;--input:#fff;--paper:#fff;--accent:#2f6fe4;--ok:#1f8a4c}
+html[data-tema=fosc]{--bg:#1f1f1d;--fg:#ecebe6;--mut:#a09e97;--line:#3c3b37;--line2:#55534d;--hover:#2b2a27;--input:#2a2927;--paper:#262624;--accent:#6f9dfa;--ok:#4fc07f}
+body{min-height:100vh;background:var(--bg);color:var(--fg);font-size:18px}
+.dalt{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;gap:10px}
+main{max-width:720px;margin:0 auto;padding:10px 20px 140px}
+h1{font-family:ui-serif,Georgia,serif;font-weight:400;font-size:36px;margin:6px 0 6px}
+h2{font-size:21px;margin:0 0 4px}
+.desc{color:var(--mut);margin:0 0 16px;font-size:16.5px}
+.bloc{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:18px}
+.fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--line)}.fila:last-child{border-bottom:0}
+.fila b{flex:1;font-weight:500}.fila span{color:var(--mut);min-width:44px}
+input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--fg);width:120px;text-align:right}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);background:none;color:var(--fg);border-radius:999px;padding:14px 26px;font:inherit;font-size:18px;cursor:pointer}
+.bt:hover{background:var(--hover)}.bt.ple{background:var(--fg);color:var(--bg);border-color:var(--fg)}.bt:disabled{opacity:.5}
+.zona{border:2px dashed var(--line2);border-radius:16px;padding:28px;text-align:center;cursor:pointer;margin-top:8px}.zona:hover,.zona.sobre{border-color:var(--accent)}
+.prop{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1.5px solid var(--line)}.prop p{flex:1;margin:0}.prop small{display:block;color:var(--mut);font-size:14.5px;margin-top:3px}
+.prop .bt{padding:10px 18px;font-size:17px}.prop .si.on{background:var(--ok);border-color:var(--ok);color:#fff}.prop .no.on{background:var(--fg);color:var(--bg)}
+.peu{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:14px 20px;display:flex;justify-content:center;gap:12px}
+@media(max-width:560px){h1{font-size:29px}.fila{flex-wrap:wrap}input{width:100px}}
+</style></head><body>
+<div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><a class="bt" href="/app" id="tornar">← Tornar</a></div>
+<main>
+ <h1 id="t_titol">Els meus preus</h1>
+ <p class="desc" id="t_desc">Com cobres tu. L'app ho fa servir a cada pressupost. Si un valor el deixes en blanc, s'agafa el normal.</p>
+
+ <div class="bloc"><h2 id="t_apren">Aprèn-ho dels meus pressupostos</h2>
+  <p class="desc" id="t_apren_d">Puja 10 o 20 pressupostos o factures antics en PDF. Els llegeixo i et dic què he vist. Tu només dius sí o no.</p>
+  <label class="zona" id="zona"><input type="file" id="fitxers" accept=".pdf,.txt" multiple hidden><span id="t_zona" style="font-size:18px">Toca aquí per triar els PDF</span></label>
+  <div id="propostes"></div>
+  <div id="aplicaBox" style="display:none;margin-top:14px;text-align:right"><button class="bt ple" id="aplica">Posa el que he dit que sí</button></div>
+ </div>
+
+ <div class="bloc"><h2 id="t_hora">Quant cobres per hora?</h2>
+  <div class="fila"><b id="t_ofi">Oficial</b><input id="preu_oficial" type="number" step="0.5" min="0" inputmode="decimal"><span>€/h</span></div>
+  <div class="fila"><b id="t_aju">Ajudant</b><input id="preu_ajudant" type="number" step="0.5" min="0" inputmode="decimal"><span>€/h</span></div>
+  <div class="fila"><b id="t_par">Parella (dues persones)</b><input id="preu_parella" type="number" step="0.5" min="0" inputmode="decimal"><span>€/h</span></div>
+ </div>
+
+ <div class="bloc"><h2 id="t_mat">El material</h2>
+  <p class="desc" id="t_mat_d">0 = a preu de tarifa. 10 = un 10 % més car. −5 = un 5 % més barat.</p>
+  <div class="fila"><b id="t_tot">Tot el material</b><input id="recarrec_material" type="number" step="1" inputmode="decimal"><span>%</span></div>
+  <p class="desc" style="margin:14px 0 0" id="t_fam_d">Si alguna cosa la cobres diferent, posa-ho aquí. En blanc = com tot el material.</p>
+  <div id="families"></div>
+ </div>
+
+ <div class="bloc"><h2 id="t_hores">Hores de cada feina</h2>
+  <p class="desc" id="t_hores_d">Hores d'oficial per cada aparell. En gris, el que posa l'app si no hi poses res.</p>
+  <div id="feines"></div>
+  <div class="fila"><b id="t_placa">Placa solar (hores de parella per placa)</b><input id="hores_placa" type="number" step="0.1" min="0" inputmode="decimal"><span>h</span></div>
+ </div>
+</main>
+<div class="peu"><button class="bt ple" id="desa">Desa</button></div>
+<script src="/static/js/comu.js"></script><script src="/static/js/preus.js"></script>
+</body></html>

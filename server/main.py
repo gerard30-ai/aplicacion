@@ -245,6 +245,91 @@ async def api_config_format(fitxer: UploadFile = File(...), tipus: str = 'pressu
 def api_config_format_treu(tipus: str = 'pressupost', u=Depends(cal_propietari)):
     cfg = config_usuari(u['id']); cfg.setdefault('empresa', {}).pop('format_factura_pdf' if tipus == 'factura' else 'format_pdf', None); desa_config(u['id'], cfg); return {'ok': True}
 
+# ---------- API: els meus preus (preu per hora, % per família, hores per feina) i calibrador ----------
+from .pressupost import calibra as calibra_mod, receptes as receptes_mod
+
+def _preus(cfg):
+    fam = cfg.get('recarrec_families') or {}; hf = cfg.get('hores_feina') or {}
+    defecte = {pat: (ho, ha) for pat, ho, ha in flux.HORES_FEINA}
+    feines = []
+    for fid, nom, pat in calibra_mod.FEINES:
+        v = hf.get(pat) if isinstance(hf.get(pat), dict) else {}
+        feines.append({'id': fid, 'nom': nom, 'hores': v.get('oficial'), 'defecte': defecte.get(pat, (None,))[0]})
+    fv = receptes_mod.conf(cfg, 'fv', receptes_mod.FV)
+    return {'preu_oficial': cfg.get('preu_oficial', M.OFICIAL), 'preu_ajudant': cfg.get('preu_ajudant', M.AJUDANT),
+            'preu_parella': cfg.get('preu_parella', M.PARELLA), 'recarrec_material': cfg.get('recarrec_material') or 0,
+            'families': [{'id': fid, 'nom': nom, 'pct': fam.get(pat)} for fid, nom, pat in calibra_mod.FAMILIES],
+            'feines': feines, 'hores_placa': fv.get('hores_parella_per_placa'), 'hores_placa_defecte': receptes_mod.FV['hores_parella_per_placa']}
+
+@app.get('/preus')
+def preus_pg(req: Request):
+    u = usuari_actual(req)
+    if not u: return RedirectResponse('/login')
+    return pagina('preus.html')
+
+@app.get('/api/preus')
+def api_preus(u=Depends(cal_propietari)): return _preus(config_usuari(u['id']))
+
+@app.put('/api/preus')
+async def api_preus_desa(req: Request, u=Depends(cal_propietari)):
+    d = await req.json(); cfg = config_usuari(u['id'])
+    def num(v, lo, hi):
+        try: v = float(v)
+        except (TypeError, ValueError): return None
+        return v if lo <= v <= hi else None
+    for k, lo, hi in (('preu_oficial', 0, 500), ('preu_ajudant', 0, 500), ('preu_parella', 0, 1000), ('recarrec_material', -90, 300)):
+        if k in d:
+            v = num(d[k], lo, hi)
+            if v is not None: cfg[k] = v
+    if isinstance(d.get('families'), dict):
+        fam = dict(cfg.get('recarrec_families') or {})
+        for fid, nom, pat in calibra_mod.FAMILIES:
+            if fid in d['families']:
+                v = num(d['families'][fid], -90, 300)
+                if v is None: fam.pop(pat, None)
+                else: fam[pat] = v
+        cfg['recarrec_families'] = fam
+    if isinstance(d.get('feines'), dict):
+        hf = dict(cfg.get('hores_feina') or {})
+        for fid, nom, pat in calibra_mod.FEINES:
+            if fid in d['feines']:
+                v = num(d['feines'][fid], 0, 200)
+                if v is None: hf.pop(pat, None)
+                else: hf[pat] = {**(hf.get(pat) if isinstance(hf.get(pat), dict) else {}), 'oficial': v}
+        cfg['hores_feina'] = hf
+    if 'hores_placa' in d:
+        v = num(d['hores_placa'], 0, 50); rc = dict(cfg.get('receptes') or {}); fv = dict(rc.get('fv') or {})
+        if v is None: fv.pop('hores_parella_per_placa', None)
+        else: fv['hores_parella_per_placa'] = v
+        rc['fv'] = fv; cfg['receptes'] = rc
+    desa_config(u['id'], cfg)
+    return _preus(cfg)
+
+@app.post('/api/preus/calibra')
+async def api_preus_calibra(fitxers: list[UploadFile] = File(...), u=Depends(cal_propietari)):
+    """Llegeix pressupostos antics (PDF/text) i proposa preus. Els fitxers no es guarden."""
+    textos = []
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in fitxers[:60]:
+            nom = os.path.basename(f.filename or 'fitxer').replace('..', '')
+            if not nom.lower().endswith(('.pdf', '.txt')): continue
+            dades = await f.read()
+            if len(dades) > 20 * 1024 * 1024: continue
+            path = os.path.join(tmp, nom); open(path, 'wb').write(dades)
+            t = await asyncio.to_thread(estil_mod.text_fitxer, path)
+            if t.strip(): textos.append(t)
+    if not textos: raise HTTPException(400, "No he pogut llegir cap pressupost. Puja'ls en PDF.")
+    from .rag.search import Cercador
+    cfg = config_usuari(u['id'])
+    return await asyncio.to_thread(calibra_mod.analitza, textos, flux.FiltrePrivades(Cercador()), cfg)
+
+@app.post('/api/preus/aplica')
+async def api_preus_aplica(req: Request, u=Depends(cal_propietari)):
+    d = await req.json(); cfg = calibra_mod.aplica(config_usuari(u['id']), d.get('propostes') or [])
+    desa_config(u['id'], cfg)
+    return _preus(cfg)
+
 @app.post('/api/configuracio/acaba')
 def api_config_acaba(u=Depends(cal_propietari)):
     db.q("UPDATE usuaris SET configurat=1 WHERE id=?", (u['id'],)); return {'ok': True}
