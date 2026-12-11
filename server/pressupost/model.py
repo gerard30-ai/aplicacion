@@ -29,11 +29,16 @@ def iva(d):
     v = (d.get('tarifes') or {}).get('iva')
     return 0.21 if v is None else v
 
-def preu_venda(pvp, cfg):
-    """Preu de venda d'un article de tarifa: PVP amb el recàrrec (o descompte) que l'empresa ha triat a les preguntes d'inici."""
+def preu_venda(pvp, cfg, desc=''):
+    """Preu de venda d'un article de tarifa: PVP amb el recàrrec (o descompte) que l'empresa ha triat a les preguntes d'inici.
+    config['recarrec_families'] = {'caldera': -3, ...}: % propi per família (paraula o patró dins la descripció); mana sobre el general."""
     if pvp is None: return None
     try: r = float((cfg or {}).get('recarrec_material') or 0)
     except (TypeError, ValueError): r = 0
+    for pat, pct in ((cfg or {}).get('recarrec_families') or {}).items():
+        try:
+            if desc and re.search(pat, desc, re.I): r = float(pct); break
+        except (re.error, TypeError, ValueError): pass
     return r2(pvp * (1 + r / 100)) if r else pvp
 
 def descompte_compra(l, desc):
