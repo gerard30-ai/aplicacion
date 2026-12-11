@@ -335,6 +335,10 @@ def regles(ordre):
         if acc and acc[-1].get('op') == 'client' and acc[-1].get('adreca') and not acc[-1].get('poblacio') and re.fullmatch(r"[A-ZÀ-Ú][\wÀ-ú']+(?: [A-ZÀ-Ú][\wÀ-ú']+)*", t):
             acc[-1]['poblacio'] = t; continue   # «carrer Major 12, Vilassar»: la població va amb l'adreça
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|fes-lo|fes-la)", t): continue
+        mt = re.match(r"([^:\d]{3,50}):\s*(.+)$", t)   # «Reforma de lavabo: inodor...»: el que va abans dels dos punts és el nom de la feina
+        if mt and len(mt.group(1).split()) <= 6 and not re.search(r"(?i)pressupost|presupuesto|ppto|\bper a\b|\bpara\b|\bper\b", mt.group(1)) and not MATERIAL_PARAULES.search(mt.group(1)):
+            if not any(a.get('op') == 'titol' for a in acc): acc.append({'op': 'titol', 'titol': mt.group(1).strip()})
+            t = mt.group(2).strip()
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
         if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", ordre) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
             marca_t = next((m for m in MARQUES_NOMS if m in ordre.lower()), '')
@@ -564,6 +568,7 @@ def cerca(entrada, ex: Execucio):
     from ..pressupost import receptes as RC   # petit material que sempre hi va (FV per plaques, accessoris d'inox), ajustable per empresa
     accions, _ = RC.expandeix_fv(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
+    accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
@@ -609,7 +614,7 @@ def cerca(entrada, ex: Execucio):
                 ok = sup[:1]
                 if ok: notes_var.append(f"No tinc el radiador de {want:g} W exacte; he posat {ok[0]['descripcio']}.")
             cands = ok   # mai una potència menor: si no n'hi ha, «preu a confirmar»
-        if a.get('recepta') in ('fv', 'inox'):   # peça de recepta: ha de ser exactament la peça (si no hi és a les tarifes, no es posa)
+        if a.get('recepta') in ('fv', 'inox', *RC.AIGUA):   # peça de recepta: ha de ser exactament la peça (si no hi és a les tarifes, no es posa)
             claus = [w[:5] for w in normalitza(a.get('cerca', '')).split() if len(w) >= 4 and not w[0].isdigit()]
             cands = [c for c in cands if all(k in normalitza(c.get('descripcio', '')) for k in claus)]
             if not cands: a['omet'] = True; continue
@@ -702,6 +707,10 @@ def ma_obra_auto(entrada, ex):
                 else: ofi += hh; aj += ha * (1 if pat.startswith('aerot') else q)
                 break
     ofi += clim; aj += climj
+    from ..pressupost import receptes as RC
+    h_aigua, feines_aigua = RC.hores_aigua(acc, ordre, entrada.get('config'))
+    if h_aigua:
+        ofi += h_aigua; usat.add('aigua')
     if usat and not usat <= {r'split|aire|climatitz|ksti'} and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5   # split: 240 €/u (6 h) tant si és nou com si és canvi (criteri de Gerard)
     if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
         pts = met = aig = 0.0

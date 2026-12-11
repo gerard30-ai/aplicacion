@@ -71,3 +71,108 @@ def expandeix_inox(accions, ordre, cfg):
         out.append({'op': 'afegir', 'cerca': f'codo 90 prensar inox{diam}', 'quantitat': max(1, math.ceil(m * r['colzes_per_metre'])), 'silenci': True, 'recepta': 'inox'})
         out.append({'op': 'afegir', 'cerca': f'abrazadera simple inox{diam}', 'quantitat': max(1, math.ceil(m * r['abracadores_per_metre'])), 'silenci': True, 'recepta': 'inox'})
     return out
+
+# ---------- lampisteria: feines d'aigua típiques ----------
+# 'activa': patró sobre l'ordre; 'elements': material que hi va sempre ('q': fix, 'pX' per peça/punt, 'mX' per metre;
+# 'si': només si l'ordre ho diu; 'si_no': no si l'ordre ja ho diu); hores d'oficial: fixes + per peça + per metre.
+AIGUA = {
+    'bany': {'treu': r'monotub', 'treu_si_no': r'radiador|calefacci', 'activa': r"reforma (de|del) (bany|lavabo|banyo|ba[ñn]o|aseo)|(bany|ba[ñn]o|lavabo|aseo) (complet|completo|sencer|nou|nuevo)|(instal.laci[oó]|instalaci[oó]n) d.aigua (del|de) (bany|lavabo)",
+             'hores_fixes': 2, 'hores_per_peca': 2.0, 'peces': r'inodor|\bwc\b|v[aà]ter|taza|lavabo|lavamans|\bpica\b|dutxa|ducha|plat\b|plato|banyera|ba[ñn]era|bidet|columna|mampara|moble|mueble',
+             'punts': r'inodor|\bwc\b|v[aà]ter|taza|lavabo|lavamans|\bpica\b|plat (de )?dutxa|plato (de )?ducha|banyera|ba[ñn]era|bidet',
+             'elements': [
+                 {'cerca': 'tubo multicapa 20', 'q': 'p3', 'si_no': r'multicapa|\bppr\b|coure|cobre|pert'},
+                 {'cerca': 'codo multicapa 20', 'q': 'p1', 'si_no': r'multicapa|\bppr\b|coure|cobre|pert'},
+                 {'cerca': 'valvula escuadra 1/2 3/8', 'q': 'p1', 'si_no': r'escuadra|escaire'},
+                 {'cerca': 'latiguillo 3/8 30', 'q': 'p1', 'si_no': r'latiguill|flexible'},
+                 {'cerca': 'valvula desague lavabo clic', 'q': 1, 'si': r'lavabo|lavamans', 'si_no': r'v[aà]lvula de desg|desag[uü]e|click|clic'},
+                 {'cerca': 'sifon botella lavabo', 'q': 1, 'si': r'lavabo|lavamans', 'si_no': r'sif[oó]'},
+             ]},
+    'fuita': {'treu': r'monotub', 'treu_si_no': r'radiador|calefacci', 'activa': r"\bfuit(a|es)\b|\bfugas?\b|p[eè]rdua d.aigua|p[eé]rdida de agua", 'metres_defecte': 8, 'hores_fixes': 3, 'hores_per_metre': 0.15,
+              'elements': [
+                  {'cerca': 'tubo multicapa 20', 'q': 'm1', 'si_no': r'multicapa|\bppr\b|coure|cobre'},
+                  {'cerca': 'manguito multicapa 20', 'q': 2, 'si_no': r'maniguet|manguito', 'substitueix': r'^(els |les )?(accessoris|accesorios)'},
+                  {'cerca': 'codo multicapa 20', 'q': 'm0.12', 'si_no': r'colze|codo'},
+              ]},
+    'cuina': {'treu': r'monotub', 'treu_si_no': r'radiador|calefacci', 'activa': r"(cuina|cocina)\b.*\b(aigua|agua|aixeta|grifo|pica|fregadero|rentaplats|lavavajillas)|(aixeta|grifo|pica|fregadero)\b.*\b(cuina|cocina)",
+              'hores_fixes': 2,
+              'elements': [
+                  {'cerca': 'valvula escuadra 1/2 3/8', 'q': 2, 'si_no': r'escuadra|escaire'},
+                  {'cerca': 'latiguillo 3/8 30', 'q': 2, 'si_no': r'latiguill|flexible'},
+                  {'cerca': 'sifon fregadero', 'q': 1, 'si_no': r'sif[oó]'},
+              ]},
+    'termo': {'activa': r'\btermo\b', 'no_si': r'resist[eè]ncia|[aà]node|anodo|brida|reparar|repara\b|aerot',
+              'elements': [
+                  {'cerca': 'valvula seguridad termo', 'q': 1, 'si_no': r'v[aà]lvula de segur|valvula seguridad|seguretat'},
+                  {'cerca': 'latiguillo 3/8 30', 'q': 2, 'si_no': r'latiguill|flexible'},
+              ]},
+    'escalfador': {'activa': r'(escalfador|calentador)\b.*\bgas|\bgas\b.*(escalfador|calentador)', 'no_si': r'reparar|repara\b',
+                   'elements': [
+                       {'cerca': 'llave gas', 'q': 1, 'si_no': r'clau de gas|llave de gas|llave gas'},
+                       {'cerca': 'latiguillo 3/8 30', 'q': 2, 'si_no': r'latiguill|flexible'},
+                   ]},
+    'baixant': {'activa': r'\b(baixants?|bajantes?)\b', 'metres_defecte': 6, 'hores_fixes': 2, 'hores_per_metre': 0.5,
+                'elements': [
+                    {'cerca': 'tubo pvc {d} evacuacion', 'q': 'm0.34', 'si_no': r'\btubs?\b|tubos?|pvc'},
+                    {'cerca': 'codo pvc {d}', 'q': 2, 'si_no': r'colze|codo'},
+                    {'cerca': 'abrazadera {d}', 'q': 'm1', 'si_no': r'abra[cç]ad|abrazad'},
+                    {'cerca': 'manguito pvc {d}', 'q': 1, 'si_no': r'maniguet|manguito'},
+                ]},
+}
+
+def metres(ordre, defecte):
+    m = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:m\b|ml\b|metres|metros)', ordre)
+    return float(m.group(1).replace(',', '.')) if m else defecte
+
+def _feines_aigua(ordre, cfg):
+    o = ordre.lower()
+    for nom, base in AIGUA.items():
+        r = conf(cfg, nom, base)
+        if r.get('actiu') is False or not re.search(r['activa'], o) or (r.get('no_si') and re.search(r['no_si'], o)): continue
+        yield nom, r
+
+def peces(accions, r, clau='peces'):
+    """Peces (per a les hores) o punts d'aigua (per al material) que l'ordre ja porta."""
+    n = 0
+    for a in accions:
+        c = str(a.get('cerca', '')).lower()
+        if a.get('op') != 'afegir' or a.get('recepta') or not re.search(r[clau], c): continue
+        if clau == 'punts' and re.search(r'moble|mueble|aixeta|grifo|monomando|seient|asiento|tapa', c): continue
+        n += a.get('quantitat') or 1
+    return int(n)
+
+def expandeix_aigua(accions, ordre, cfg):
+    """Afegeix el petit material de les feines d'aigua (bany, fuita, cuina, termo, escalfador de gas, baixants)."""
+    out = list(accions); o = ordre.lower()
+    items = ' | '.join(str(a.get('cerca', '')).lower() for a in accions if a.get('op') == 'afegir')
+    dits = o + ' | ' + items
+    for nom, r in _feines_aigua(ordre, cfg):
+        if r.get('treu') and not re.search(r.get('treu_si_no') or r'$^', o):   # el que el model s'ha inventat per a aquesta feina (p. ex. un kit monotub de radiador)
+            out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('recepta') and re.search(r['treu'], str(a.get('cerca', '')).lower()))]
+        n = peces(accions, r, 'punts') if r.get('punts') else 0
+        if nom == 'bany': n = max(n, 2)
+        mt = metres(ordre, r.get('metres_defecte', 0)) if 'metres_defecte' in r else 0
+        d = re.search(r'\b(75|90|110|125|160)\b', o); d = d.group(1) if d else '110'
+        for e in r.get('elements') or []:
+            if e.get('si') and not re.search(e['si'], dits): continue
+            subst = e.get('substitueix') and [a for a in out if a.get('op') == 'afegir' and not a.get('recepta') and re.search(e['substitueix'], str(a.get('cerca', '')).lower())]
+            if subst:   # la peça de la recepta substitueix la genèrica que s'ha dictat («accessoris», «la instal·lació», el multicapa sense marca...)
+                out = [a for a in out if not any(a is b for b in subst)]
+            elif e.get('si_no') and re.search(e['si_no'], items): continue   # ja hi és com a línia
+            q = e.get('q', 1)
+            if isinstance(q, str) and q[:1] == 'm': q = max(1, math.ceil(float(q[1:]) * (mt or 1) - 1e-9))
+            else: q = quantitat(q, n or 1)
+            if e.get('p') is not None:
+                l = linia_fixa(e, q, 'AIGUA'); l['recepta'] = nom; out.append(l)
+            else:
+                out.append({'op': 'afegir', 'cerca': e['cerca'].replace('{d}', d), 'quantitat': q, 'silenci': True, 'recepta': nom})
+    return out
+
+def hores_aigua(accions, ordre, cfg):
+    """Hores d'oficial de les feines d'aigua de l'ordre (0 si no n'hi ha cap) i el text per a la nota."""
+    h = 0.0; quines = []
+    for nom, r in _feines_aigua(ordre, cfg):
+        hh = float(r.get('hores_fixes') or 0)
+        if r.get('peces'): hh += float(r.get('hores_per_peca') or 0) * peces(accions, r)
+        if r.get('hores_per_metre'): hh += float(r['hores_per_metre']) * metres(ordre, r.get('metres_defecte', 0))
+        if hh: h += hh; quines.append(nom)
+    return round(h * 2) / 2, quines
