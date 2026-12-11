@@ -24,20 +24,22 @@ class Cercador:
         ex_sql = (" AND a.font NOT IN (" + ','.join('?' * len(excloure_fonts)) + ")") if excloure_fonts else ""
         ex_args = list(excloure_fonts)
         # 1) tots els termes; 2) si no hi ha res, relaxa traient l'últim terme cada cop
-        for k in range(len(grups), max(0, len(grups) - 3), -1):
-            sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid
+        variants = [grups] + [grups[:i] + grups[i + 1:] for i in range(len(grups) - 1, 0, -1)] if len(grups) >= 3 else [grups]   # 2) si no, treu UN terme (el que sigui: «endoll doble estanc» -> sense «doble»)
+        variants += [grups[:k] for k in range(len(grups) - 1, max(0, len(grups) - 3), -1)]   # 3) si encara no, treu els últims
+        for gs in variants:
+            sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid LEFT JOIN fonts f ON f.id = a.font
                      WHERE idx MATCH ?""" + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + ex_sql + \
-                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT " + str(max(200, n * 2))
-            args = [self._match(grups[:k])] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args
+                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score - 1.5 * COALESCE(f.prioritat, 1) LIMIT " + str(max(200, n * 2))
+            args = [self._match(gs)] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args
             res = self.db.execute(sql, args).fetchall()
             if res: break
         if not res:   # res amb tots els números: busca només per paraules i deixa a dalt els que porten més números de la petició
             parau = [g for g in grups if not any(t.isdigit() or re.fullmatch(r'\d+p?\d*', t) for t in g)]
             nums = [t for g in grups for t in g if t.isdigit()]
             if parau and nums:
-                sql = ("SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid WHERE idx MATCH ?"
+                sql = ("SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid LEFT JOIN fonts f ON f.id = a.font WHERE idx MATCH ?"
                        + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + ex_sql
-                       + (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT 400")
+                       + (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score - 1.5 * COALESCE(f.prioritat, 1) LIMIT 400")
                 cand = []
                 for k in range(len(parau), 0, -1):   # si encara no hi ha res, treu paraules des del final
                     args = [self._match(parau[:k])] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args

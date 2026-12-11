@@ -312,6 +312,8 @@ def regles(ordre):
         acc.append({'op': 'afegir', 'cerca': f'kit interfon {mk2.group(1)}', 'quantitat': 1}); acc.append({'op': 'afegir', 'cerca': 'telèfon interfon', 'quantitat': float(mk2.group(2))})
         o = o.replace(mk2.group(0), ' ')
     o = re.sub(r"(?i)\s+amb\s+(cisterna|moble|mampara)\b", r', \1', o)   # «inodor suspès amb cisterna»: dues peces
+    o = re.sub(r"(?i)\b(?:canviar|canvia|cambiar|posar|posa|nou|nuevo)?\s*(?:el\s+|un\s+)?(quadre|cuadro)\s+(?:per\s+un\s+|por\s+uno\s+)?de\s+(\d+)\s+(m[oò]duls|m[oó]dulos)", r"\1 \2 \3", o)   # «canviar el quadre per un de 12 mòduls» -> la caixa
+    o = re.sub(r"(?i)\s+(?:amb|con)\s+(?=(?:un |una |el |\d+ )?(?:diferencial|magnetot|autom[aà]tic|iga\b|sobretens|pia\b))", ', ', o)   # «quadre amb diferencial i 3 magnetotèrmics»: cada peça és una línia
     qi = rebt.detecta_installacio(ordre)
     if qi: return acc + [qi]          # instal·lació sencera d'un habitatge: recepta REBT (punts per estança + quadre)
     qd = rebt.detecta(ordre)
@@ -362,8 +364,16 @@ def regles(ordre):
         mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
         if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1)), **({'unitat': 'm'} if re.match(r'(?i)(m|metres?|metros?|ml)$', mm.group(2) or '') else {})}); continue
         t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
+        if any(a.get('op') == 'client' for a in acc) and not re.search(r'\d', t2) and re.match(r"(?i)(canvi|cambio|reforma|reparaci[oó]|substituci[oó]|sustituci[oó])\s+(de|d')\s*\w", t2):
+            acc.append({'op': 'titol', 'titol': t2}); continue   # «per a en Lluís Prat, canvi de quadre»: és el nom de la feina
         if len(t2) >= 3 and not re.fullmatch(r"(afegeix|afegir|posa|pon|añade|treu|també|tambien|i|y)", t2, re.I):
             acc.append({'op': 'afegir', 'cerca': t2, 'quantitat': 1})
+    for i, a in enumerate(acc):   # «20 m de cable 3x2,5 i 10 de 1,5»: la segona línia hereta el nom de l'anterior
+        if a.get('op') == 'afegir' and re.fullmatch(r"(?i)[\d.,x ]+(mm2?|mm²)?", str(a.get('cerca', '')).strip()):
+            prev = next((b for b in reversed(acc[:i]) if b.get('op') == 'afegir' and re.match(r'[^\W\d]', str(b.get('cerca', '')))), None)
+            if prev:
+                a['cerca'] = f"{prev['cerca'].split()[0]} {a['cerca']}"
+                if prev.get('unitat') and not a.get('unitat'): a['unitat'] = prev['unitat']
     return acc
 
 # ------------------------------------------------------------------ CERCADOR
@@ -374,6 +384,8 @@ PREFIX_MARCA = {v: k for k, v in _MQ.items()}
 MARQUES_NOMS = {'efapel', 'chint', 'unex', 'hager', 'schneider', 'simon', 'legrand', 'abb', 'niessen', 'jung', 'siemens', 'saltoki',
                 'kosner', 'daikin', 'mitsubishi', 'fujitsu', 'baxi', 'saunier', 'junkers', 'vaillant', 'ariston', 'roca', 'grohe', 'ducasa', 'irsap'}
 GENERIC = {'basic', 'basico', 'complet', 'completo', 'nou', 'nuevo', 'electric', 'electrico', 'pressupost', 'presupuesto', 'ppto', 'feina', 'trabajo', 'instalacio', 'instalacion'}
+
+GENERICS_SOLS = {'accessoris', 'accesorios', 'accessori', 'material', 'materials', 'materiales', 'varis', 'varios', 'petit', 'pequeno', 'i', 'de', 'el', 'els', 'y'}
 
 MAQUINES = ('split', 'caldera', 'bomba', 'aerotermia', 'termo', 'multisplit', 'cassette', 'conductes', 'conductos', 'calentador', 'escalfador')
 
@@ -550,7 +562,7 @@ def cerca(entrada, ex: Execucio):
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
-        m_ = re.match(r"(?i)^(.+?)\s+amb\s+(cisterna|moble|mampara)\b\s*(.*)$", str(a.get('cerca', ''))) if a.get('op') == 'afegir' and not a.get('fix') else None
+        m_ = re.match(r"(?i)^(.+?)\s+amb\s+(cisterna|moble|mampara|kit)\b\s*(.*)$", str(a.get('cerca', ''))) if a.get('op') == 'afegir' and not a.get('fix') else None
         if m_: nous += [{**a, 'cerca': m_.group(1).strip()}, {**a, 'cerca': (m_.group(2) + ' ' + m_.group(3)).strip()}]
         else: nous.append(a)
     accions = nous
@@ -569,6 +581,8 @@ def cerca(entrada, ex: Execucio):
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
         if re.search(r'(?i)inodor|vater|\bwc\b', a.get('cerca', '')) and re.search(r'(?i)susp[eè]s|suspend', entrada.get('ordre', '')) and not re.search(r'(?i)susp', a['cerca']): a['cerca'] += ' suspès'
+        if normalitza(a.get('cerca', '')).split() and set(normalitza(a.get('cerca', '')).split()) <= GENERICS_SOLS:   # «accessoris», «material»: sense nom de peça no es busca (sortia qualsevol cosa)
+            a['cerca'] = a.get('cerca', '').strip(); a['triat'] = None; a['candidats'] = []; a['sense_preu'] = True; continue
         propies = [c for c in PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', '')) if all(not re.search(pq, a.get('cerca', ''), re.I) or re.search(pd, normalitza(c.get('descripcio', '')), re.I) for pq, pd in FAMILIES)]   # partides de l'empresa primer
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
         if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article

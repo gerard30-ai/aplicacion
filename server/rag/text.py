@@ -33,6 +33,11 @@ SINONIMS = {
     "panell": "panel", "panells": "panel", "mc4": "mc4 conector staubli", "inversor": "inversor", "fotovoltaic": "fotovoltaico fv",
     "suspes": "suspendido", "suspesa": "suspendido", "encastada": "empotrada", "encastat": "empotrado", "moble": "mueble", "reixeta": "rejilla", "seguretat": "seguridad", "creuament": "cruce cruzamiento", "flexible": "flexible",
     "monocomandament": "monomando", "monocomandaments": "monomando", "monomando": "monomando", "bidet": "bidet",
+    "resistencia": "resistencia", "resistencies": "resistencia", "contrabrida": "contrabrida brida", "contrabrides": "contrabrida brida", "anode": "anodo", "anodes": "anodo", "magnesi": "magnesio",
+    "antigel": "antihielo", "microbombolles": "microburbujas", "microbombolla": "microburbujas", "fangs": "lodos", "fang": "lodos", "posada": "puesta", "marxa": "marcha",
+    "telefon": "telefono telefonillo", "telefons": "telefono telefonillo", "interfon": "portero telefonillo interfono", "temporitzada": "temporizado temporizada temporizador", "temporitzat": "temporizado temporizador",
+    "estanc": "estanco estanca", "estanca": "estanco estanca", "estancs": "estanco estanca", "estanques": "estanco estanca", "moduls": "modulos", "superficie": "superficie", "porta": "puerta",
+    "connector": "conector", "connectors": "conector", "sortida": "salida", "fums": "humos", "horitzontal": "horizontal", "vertical": "vertical", "teulada": "tejado cubierta", "proteccions": "protecciones proteccion", "proteccio": "proteccion",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}
