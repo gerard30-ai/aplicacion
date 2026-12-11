@@ -581,6 +581,7 @@ def cerca(entrada, ex: Execucio):
         _n = normalitza(a.get('cerca', '')).split()
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
+        if re.search(r'(?i)\b(caix\w*|caj\w*)\s+estan[cq]', a.get('cerca', '')) and not re.search(r'(?i)m[oò]dul|quadre|cuadro|\d+\s*(fil|x)', a.get('cerca', '')): a['cerca'] += ' cega'   # «caixa estanca» = caixa de registre estanca, no un quadre de 54 mòduls
         if re.search(r'(?i)inodor|vater|\bwc\b', a.get('cerca', '')) and re.search(r'(?i)susp[eè]s|suspend', entrada.get('ordre', '')) and not re.search(r'(?i)susp', a['cerca']): a['cerca'] += ' suspès'
         if normalitza(a.get('cerca', '')).split() and set(normalitza(a.get('cerca', '')).split()) <= GENERICS_SOLS:   # «accessoris», «material»: sense nom de peça no es busca (sortia qualsevol cosa)
             a['cerca'] = a.get('cerca', '').strip(); a['triat'] = None; a['candidats'] = []; a['sense_preu'] = True; continue

@@ -63,7 +63,7 @@ class Cercador:
                 if any(f' {m} ' in txt or (PREFIX.get(m) and txt.startswith(' ' + PREFIX[m] + ' ')) for m in prefereix): punt += 1.5
             d['puntuacio'] = round(punt, 3)
             out.append(d)
-        out.sort(key=lambda d: -d['puntuacio'])
+        out.sort(key=lambda d: (-round(d['puntuacio'], 2), d.get('pvp') or 1e9))   # a igual rellevància, el més econòmic primer (una «caixa estanca» sense mida no és la de 54 mòduls)
         bons = [d for d in out if self.prio.get(d['font'], 1) > -5]   # fonts de reserva (prioritat <= -5, p. ex. Escoda): només quan no hi ha prou res millor
         if len(bons) >= min(n, 3): out = bons
         return out[:n]

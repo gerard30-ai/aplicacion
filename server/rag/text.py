@@ -36,7 +36,7 @@ SINONIMS = {
     "resistencia": "resistencia", "resistencies": "resistencia", "contrabrida": "contrabrida brida", "contrabrides": "contrabrida brida", "anode": "anodo", "anodes": "anodo", "magnesi": "magnesio",
     "antigel": "antihielo", "microbombolles": "microburbujas", "microbombolla": "microburbujas", "fangs": "lodos", "fang": "lodos", "posada": "puesta", "marxa": "marcha",
     "telefon": "telefono telefonillo", "telefons": "telefono telefonillo", "interfon": "portero telefonillo interfono", "temporitzada": "temporizado temporizada temporizador", "temporitzat": "temporizado temporizador",
-    "estanc": "estanco estanca", "estanca": "estanco estanca", "estancs": "estanco estanca", "estanques": "estanco estanca", "moduls": "modulos", "superficie": "superficie",
+    "estanc": "estanco estanca", "cega": "ciega", "cec": "ciega", "estanca": "estanco estanca", "estancs": "estanco estanca", "estanques": "estanco estanca", "moduls": "modulos", "superficie": "superficie",
     "connector": "conector", "connectors": "conector", "sortida": "salida", "fums": "humos", "horitzontal": "horizontal", "vertical": "vertical", "teulada": "tejado cubierta", "proteccions": "protecciones proteccion", "proteccio": "proteccion",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
