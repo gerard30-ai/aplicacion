@@ -87,7 +87,7 @@ body:not(.sense-lateral) #obreLat{display:none}
 /* ===== Panell del pressupost ===== */
 #panell{width:min(46vw,680px);flex:none;border-left:1.5px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;transition:margin-right .35s cubic-bezier(.4,0,.2,1),opacity .3s}
 body.sense-panell #panell{margin-right:calc(-1 * min(46vw,680px));opacity:0;pointer-events:none}
-.pan-cap{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1.5px solid var(--line);flex-wrap:nowrap;min-height:56px}.pan-cap>*{flex-shrink:0}
+.pan-cap{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1.5px solid var(--line);flex-wrap:wrap;row-gap:8px;min-height:56px}.pan-cap>*{flex-shrink:0}
 .pan-cos{flex:1;overflow:auto;padding:20px}
 .seg{display:inline-flex;background:var(--hover);border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--mut);transition:.2s;display:inline-flex;align-items:center;gap:6px}.seg button.act{background:var(--paper);color:var(--fg);box-shadow:0 1px 3px #0002}.seg .i{width:16px;height:16px}
 .pan-cap select{width:auto;font-size:14px;padding:7px 10px;border:1.5px solid var(--line);background:var(--input);color:var(--fg);border-radius:10px}

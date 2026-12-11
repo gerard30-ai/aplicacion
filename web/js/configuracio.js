@@ -162,7 +162,7 @@ async function desa() {
   cfg = await api('/api/configuracio', {method: 'PUT', body: recull()});
   if (e_logo.files[0]) { const fd = new FormData(); fd.append('fitxers', e_logo.files[0]); await fetch('/api/configuracio/fitxers?tipus=logo', {method: 'POST', body: fd}); e_logo.value = ''; }
 }
-async function endavant() { $('#seguent').disabled = true; try { await desa(); if (i < passos.length - 1) { i++; mostra(1); } } catch (x) { toast(x.message); } $('#seguent').disabled = false; }
+async function endavant() { $('#seguent').disabled = true; try { await desa(); if (i < passos.length - 1) { i++; mostra(1); if (i === passos.length - 1) api('/api/configuracio/acaba', {method: 'POST'}).catch(() => {}); } } catch (x) { toast(x.message); } $('#seguent').disabled = false; }
 $('#seguent').onclick = endavant;
 $('#ometre').onclick = () => { if (i < passos.length - 1) { i++; mostra(1); } };
 $('#enrere').onclick = () => { if (i) { i--; mostra(-1); } };

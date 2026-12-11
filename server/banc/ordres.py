@@ -129,4 +129,6 @@ BANC = [
  ("què vol dir IGA?", [('cap',)]),
  ("hola", [('cap',)]),
  ("gràcies", [('cap',)]),
+ ("Pressupost per a la Marta Puig de Mataró: 2 endolls", [('client', 'Marta Puig'), ('afegir', 'endoll', 2)]),
+ ("canviar el quadre per un de 12 mòduls amb diferencial i 3 magnetotèrmics", [('afegir', 'quadre', 1), ('afegir', 'diferencial', 1), ('afegir', 'magnetot', 3)]),
 ]

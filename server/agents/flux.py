@@ -282,8 +282,9 @@ def regles(ordre):
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
     mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
     if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
-    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)\s*:?", o)
-    if m: acc.append({'op': 'client', 'nom': m.group(1)}); o = o.replace(m.group(0), ' ')
+    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)(?:\s+(?:de|d')\s*([A-ZÀ-Ú][\wÀ-ú'·]+(?: (?:de |del |d')?[A-ZÀ-Ú][\wÀ-ú'·]+)*))?\s*:?", o)
+    if m: acc.append({'op': 'client', 'nom': m.group(1), **({'poblacio': m.group(2)} if m.group(2) else {})}); o = o.replace(m.group(0), ' ')   # «per a en Joan Serra de Premià»
+    o = re.sub(r'(?i)^\s*(?:fes\s+(?:un\s+|el\s+)?)?(?:pressupost|presupuesto|ppto)\s+(?=\d)', '', o)   # «Pressupost per a X: 2 endolls»
     if re.search(r"(?i)\b(finan[cç]|financiaci)", o):
         return acc + [{'op': 'financiacio', 'activa': not re.search(r"(?i)\b(treu|quita|sense|sin|elimina|esborra)\b", o)}]
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
