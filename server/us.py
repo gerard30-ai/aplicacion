@@ -21,6 +21,7 @@ def usat(empresa, m=None):
 def comprova(empresa, cfg=None):
     from . import config
     if config.PROPIETARI_ID and str(empresa) == config.PROPIETARI_ID: return   # el propietari no té límit (els límits són per als clients)
+    if not config.PROPIETARI_ID and not os.environ.get('LIMIT_IA_MES') and not (cfg or {}).get('limit_ia_mes'): return   # ús local d'una sola empresa i cap límit configurat: sense límit
     inicia()
     from . import billing
     if usat(empresa) >= billing.limit_crides(empresa, cfg):
