@@ -19,6 +19,8 @@ def usat(empresa, m=None):
     return int(r['n'])
 
 def comprova(empresa, cfg=None):
+    from . import config
+    if config.PROPIETARI_ID and str(empresa) == config.PROPIETARI_ID: return   # el propietari no té límit (els límits són per als clients)
     inicia()
     from . import billing
     if usat(empresa) >= billing.limit_crides(empresa, cfg):
