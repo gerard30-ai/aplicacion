@@ -126,7 +126,7 @@ AIGUA = {
     # calefacció per aigua: el material de connexió de cada radiador i el terra radiant per m² (les hores dels radiadors ja les compta la mà d'obra automàtica)
     'radiadors': {'activa': r'\bradiadors?\b|\bradiadores?\b', 'no_si': r'el[eè]ctric|emisor|emissor|wifi|monotub|\bkit\b|tovalloler|toallero|reparar|repara\b|purgar|pintar',
                   'punts': r'radiador', 'elements': [
-                      {'cerca': 'llave termostatizable', 'q': 'p1', 'si_no': r'termostat|v[aà]lvula de radiador|llave de radiador|clau de radiador'},
+                      {'cerca': 'llave escuadra termostatizable', 'q': 'p1', 'si_no': r'termostatitz|termostatiz|v[aà]lvula de radiador|llave de radiador|clau de radiador'},
                       {'cerca': 'detentor', 'q': 'p1', 'si_no': r'detentor'},
                       {'cerca': 'valvula purgadora', 'q': 'p1', 'si_no': r'purga'},
                       {'cerca': 'soporte radiador', 'q': 'p2', 'si_no': r'suport|soporte'},

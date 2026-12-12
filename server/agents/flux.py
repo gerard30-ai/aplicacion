@@ -642,6 +642,13 @@ def cerca(entrada, ex: Execucio):
             claus = [w[:5] for w in normalitza(a.get('cerca', '')).split() if len(w) >= 4 and not w[0].isdigit()]
             cands = [c for c in cands if all(k in normalitza(c.get('descripcio', '')) for k in claus)]
             if not cands: a['omet'] = True; continue
+        if cands and re.search(r'(?i)termost', a.get('cerca', '')) and not any(m in normalitza(a.get('cerca', '')) for m in MARQUES_NOMS):
+            # termòstat sense marca: entre els que diuen el mateix (programable, ràdio...) el més barat, no el primer de la llista
+            claus = [w[:6] for w in normalitza(re.sub(r'(?i)termost\w*|ambient\w*', '', a.get('cerca', ''))).split() if len(w) >= 4]
+            no_prog = lambda c: 'no programable' in normalitza(c.get('descripcio', '')) and 'program' in ' '.join(claus)
+            eq = [c for c in cands[:8] if 'termost' in normalitza(c.get('descripcio', '')) and all(k in normalitza(c.get('descripcio', '')) for k in claus) and not no_prog(c) and c.get('pvp')]
+            if 'radio' not in claus: eq = [c for c in eq if not re.search(r'(?i)\bradio\b|\brf\b|radiador', c.get('descripcio', ''))] or eq
+            if eq: b = min(eq, key=lambda c: c['pvp']); cands = [b] + [c for c in cands if c is not b]
         a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
@@ -733,7 +740,7 @@ def ma_obra_auto(entrada, ex):
         if a['op'] != 'afegir' or not (a.get('linia') or a.get('sense_preu')) or a.get('fix'): continue
         txt = normalitza((a.get('linia') or {}).get('art', '') + ' ' + a.get('cerca', ''))
         for pat, ho, ha in HORES_FEINA:
-            if re.search(pat, txt) and pat not in usat:
+            if re.search(pat, re.sub(r'termostat\w*', '', txt) if pat.startswith('termo') else txt) and pat not in usat:   # un termòstat no és un termo
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
                 hh = max(3.0, ho * q) if pat.startswith('radiador') else ho * q

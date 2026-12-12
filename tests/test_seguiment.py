@@ -48,3 +48,13 @@ def test_opcio_millor(tmp_path, monkeypatch):
     assert a.post(f"/api/pressupostos/{p['id']}/opcio").status_code == 400 and a.post(f"/api/pressupostos/{o['id']}/opcio").status_code == 400
     assert a.delete(f"/api/pressupostos/{o['id']}").status_code == 200
     assert 'opcions' not in a.get(f"/api/pressupostos/{p['id']}").json()['dades']
+
+def test_termostat_no_es_termo():
+    from server.agents import flux
+    class Ex:
+        usuari_id = 1
+        def log(self, *a, **k): pass
+    acc = [{'op': 'afegir', 'cerca': 'caldera', 'quantitat': 1, 'linia': {'art': 'CALDERA INIDENS 20/24', 'q': 1, 'p': 1}},
+           {'op': 'afegir', 'cerca': 'termostat ambient', 'quantitat': 1, 'linia': {'art': 'TERMOSTATO AMBIENTE PROGRAMABLE', 'q': 1, 'p': 1}}]
+    mo = next(a for a in flux.ma_obra_auto({'accions': acc, 'ordre': 'Caldera De Dietrich amb termòstat', 'config': {}}, Ex()) if a['op'] == 'ma_obra')
+    assert mo['oficial'] == 5
