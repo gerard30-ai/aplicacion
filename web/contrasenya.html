@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5563"><title>La teva contrasenya</title>
+<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:19px;padding:20px}
+.caixa{width:100%;max-width:440px;box-sizing:border-box}input{max-width:100%}h1{font-size:30px;margin:0 0 8px}p{margin:0 0 22px;opacity:.8}
+label{display:block;font-weight:600;margin:16px 0 6px}input{width:100%;font-size:20px;padding:14px 16px;border-radius:14px;box-sizing:border-box}
+.btn{width:100%;min-height:58px;font-size:20px;margin-top:24px}.err{color:#b3261e;margin-top:14px;min-height:1.4em}
+.veure{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:400}.veure input{width:24px;height:24px}
+</style><link rel="stylesheet" href="/static/css/marca.css"></head><body>
+<form class="caixa" id="f">
+ <h1>Posa la teva contrasenya</h1>
+ <p id="txt">Tria una contrasenya que recordis. Com a mínim 8 lletres o números.</p>
+ <div id="act" hidden><label for="actual">Contrasenya actual</label><input id="actual" type="password" autocomplete="current-password"></div>
+ <label for="nova">Contrasenya nova</label><input id="nova" type="password" autocomplete="new-password" minlength="8" required>
+ <label for="nova2">Torna-la a escriure</label><input id="nova2" type="password" autocomplete="new-password" minlength="8" required>
+ <label class="veure"><input type="checkbox" id="veure"> Mostra-la</label>
+ <button class="btn ple" type="submit">Desa i entra</button>
+ <div class="err" id="err" aria-live="polite"></div>
+</form>
+<script src="/static/js/comu.js"></script>
+<script>
+let prov = true;
+api('/api/jo').then(u => { prov = !!u.canvia_pw; if (!prov) { act.hidden = false; document.querySelector('h1').textContent = 'Canvia la contrasenya'; } }).catch(() => location.href = '/login');
+veure.onchange = () => ['actual', 'nova', 'nova2'].forEach(i => document.getElementById(i).type = veure.checked ? 'text' : 'password');
+f.onsubmit = async e => {
+  e.preventDefault(); err.textContent = '';
+  if (nova.value.length < 8) { err.textContent = 'Ha de tenir 8 lletres o números com a mínim.'; return; }
+  if (nova.value !== nova2.value) { err.textContent = 'Les dues no són iguals. Torna-ho a provar.'; return; }
+  try { const d = await api('/api/contrasenya', {method: 'POST', body: {actual: actual.value, nova: nova.value}}); toast('Fet! Ja tens la contrasenya nova.'); setTimeout(() => location.href = d.desti, 700); }
+  catch (x) { err.textContent = x.message; }
+};
+</script></body></html>
