@@ -28,6 +28,13 @@ def genera(d, versio, sortida, empresa=None):
     V = versio_client(d) if versio == 'client' else versio_intern(d)
     if versio == 'intern': V.pop('preus', None)
     if d.get('fotos'): V['fotos'] = d['fotos']
+    if d.get('opcions_resum') and versio == 'client': V['opcions_resum'] = d['opcions_resum']
+    if V.get('opcions_resum') and (emp.get('format_pdf') or _plantilla_propia(emp.get('plantilla_pdf'))):
+        # format propi o clonat: es fa com sempre i s'hi afegeix una pàgina amb les dues opcions
+        ops = V.pop('opcions_resum'); r = genera({**d, 'opcions_resum': None}, versio, sortida, empresa)
+        try: _afegeix_opcions(sortida, ops, V, emp)
+        except Exception as e: print('Opcions: pàgina no afegida:', str(e)[:120])
+        return r
     fmt_pdf = emp.get('format_pdf')   # format clonat d'un PDF d'exemple del client (server/pressupost/clona.py)
     if fmt_pdf and versio == 'client' and os.path.exists(fmt_pdf) and os.path.exists(fmt_pdf + '.json'):
         try:
@@ -43,6 +50,43 @@ def genera(d, versio, sortida, empresa=None):
         finally: os.remove(j)
         return sortida
     return _generic(V, versio, sortida, emp)
+
+def _afegeix_opcions(sortida, ops, V, emp):
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+    from reportlab.lib.pagesizes import A4
+    from pypdf import PdfReader, PdfWriter
+    ca = (V.get('idioma') or 'ca') != 'es'; col = colors.HexColor(emp.get('color') or '#333333')
+    fmt = lambda x: f"{x:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    X = lambda t: str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    st = lambda **k: ParagraphStyle('o', **{'fontName': 'Helvetica', 'fontSize': 10, 'leading': 13, **k})
+    W = A4[0] - 36 * mm
+    el = [Paragraph(f"<b>{'OPCIONS DEL PRESSUPOST' if ca else 'OPCIONES DEL PRESUPUESTO'} {X(V.get('num') or '')}</b>", st(fontSize=15, leading=19, textColor=col)), Spacer(1, 3 * mm),
+          Paragraph('Us proposem dues opcions. Trieu la que us vagi millor i us la deixem enllestida.' if ca else 'Le proponemos dos opciones. Elija la que prefiera.', st(textColor=colors.HexColor('#555555'))), Spacer(1, 7 * mm)]
+    fo = []
+    casella = Table([['']], colWidths=[7 * mm], rowHeights=[7 * mm]); casella.setStyle(TableStyle([('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#333333'))]))
+    for o in ops:
+        det = ''
+        if o.get('mes'): det += '<br/><font size=8.5 color="#555555">' + ('Inclou: ' if ca else 'Incluye: ') + X(', '.join(o['mes'])) + '</font>'
+        if o.get('menys'): det += '<br/><font size=8.5 color="#555555">' + ('En lloc de: ' if ca else 'En lugar de: ') + X(', '.join(o['menys'])) + '</font>'
+        nom = o['nom'] if ca else o['nom'].replace('Opció bona', 'Opción buena').replace('Opció millor', 'Opción mejor')
+        fo.append([Paragraph(f"<b>{o['lletra']}</b>", st(fontSize=16, leading=20, alignment=1, textColor=col)),
+                   Paragraph(f"<b>{X(nom)}</b> · {'pressupost' if ca else 'presupuesto'} {X(o['numero'])}{det}", st()),
+                   Paragraph(f"<b>{fmt(o['total'])} €</b><br/><font size=8 color='#555555'>{'IVA inclòs' if ca else 'IVA incluido'}</font>", st(alignment=2, fontSize=12, leading=15)),
+                   casella])
+    t = Table(fo, colWidths=[14 * mm, W - 74 * mm, 44 * mm, 16 * mm])
+    t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('BOX', (0, 0), (-1, -1), .8, col), ('LINEBELOW', (0, 0), (-1, -2), .4, colors.HexColor('#cccccc')),
+                           ('TOPPADDING', (0, 0), (-1, -1), 10), ('BOTTOMPADDING', (0, 0), (-1, -1), 10)]))
+    el += [t, Spacer(1, 14 * mm), Paragraph(('Opció triada, nom, signatura i data:' if ca else 'Opción elegida, nombre, firma y fecha:') + '<br/><br/><br/>________________________________________', st())]
+    tmp = sortida + '.opc.pdf'
+    SimpleDocTemplate(tmp, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm, bottomMargin=18 * mm).build(el)
+    w = PdfWriter()
+    for f in (sortida, tmp):
+        for pg in PdfReader(f).pages: w.add_page(pg)
+    with open(sortida + '.tmp', 'wb') as f: w.write(f)
+    os.replace(sortida + '.tmp', sortida); os.remove(tmp)
 
 MARCA_COLOR = '#0b5563'   # blau petroli: el color de marca per defecte (cada empresa pot posar el seu a empresa.color)
 
@@ -112,6 +156,22 @@ def _generic(V, versio, sortida, emp):
                             ('BACKGROUND', (0, 2), (-1, 2), col), ('TEXTCOLOR', (0, 2), (-1, 2), colors.white), ('FONTNAME', (0, 2), (-1, 2), 'Helvetica-Bold'), ('FONTSIZE', (0, 2), (-1, 2), 13),
                             ('TOPPADDING', (0, 2), (-1, 2), 8), ('BOTTOMPADDING', (0, 2), (-1, 2), 9), ('LEFTPADDING', (0, 0), (-1, -1), 8), ('RIGHTPADDING', (0, 0), (-1, -1), 8)]))
     el += [KeepTogether([tt]), Spacer(1, 9 * mm)]
+    # --- dues opcions (bona / millor): el client tria
+    ops = V.get('opcions_resum') or []
+    if len(ops) >= 2:
+        fo = [[Paragraph(f"<b>{'TRIA LA TEVA OPCIÓ' if ca else 'ELIGE TU OPCIÓN'}</b>", s(fontSize=9, textColor=col)), '', '']]
+        for o in ops:
+            det = ('' if not (o['mes'] or o['menys']) else
+                   '<br/><font size=8 color="#6b7078">' + (('Inclou: ' if ca else 'Incluye: ') + X(', '.join(o['mes'])) if o['mes'] else '') +
+                   (('<br/>' if o['mes'] else '') + ('En lloc de: ' if ca else 'En lugar de: ') + X(', '.join(o['menys'])) if o['menys'] else '') + '</font>')
+            nom = o['nom'] if ca else o['nom'].replace('Opció bona', 'Opción buena').replace('Opció millor', 'Opción mejor').replace('Opció', 'Opción')
+            fo.append([Paragraph(f"<b>{o['lletra']}</b>", s(fontSize=14, textColor=col, alignment=1)),
+                       Paragraph(f"<b>{X(nom)}</b> · {'pressupost' if ca else 'presupuesto'} {X(str(o['numero']))}{det}", s()),
+                       Paragraph(f"<b>{fmt(o['total'])} €</b><br/><font size=7.5 color='#6b7078'>{'IVA inclòs' if ca else 'IVA incluido'}</font>", s(alignment=2, fontSize=11, leading=14))])
+        to = Table(fo, colWidths=[14 * mm, W - 54 * mm, 40 * mm])
+        to.setStyle(TableStyle([('SPAN', (0, 0), (-1, 0)), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('BOX', (0, 0), (-1, -1), .8, col),
+                                ('LINEBELOW', (0, 1), (-1, -2), .4, linia), ('BACKGROUND', (0, 0), (-1, 0), suau), ('TOPPADDING', (0, 0), (-1, -1), 7), ('BOTTOMPADDING', (0, 0), (-1, -1), 7)]))
+        el += [KeepTogether([to]), Spacer(1, 8 * mm)]
     # --- condicions i acceptació
     cond = V.get('condicions') or []
     blocs = []

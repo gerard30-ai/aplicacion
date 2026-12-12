@@ -121,7 +121,7 @@ async function obre(id) {
   const cv = await api(`/api/pressupostos/${id}/conversa`).catch(() => []);
   cv.forEach(c => { msg(c.ordre, 'jo'); msg(c.resposta || (c.error ? 'Error: ' + c.error : '✓'), 'ia', c.error ? 'error' : ''); });
   if (!cv.length && (P.dades.capitols || []).some(c => c.linies.length)) msg(t('obert', {n: P.numero, c: P.client ? ' · ' + P.client : ''}));
-  pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = P.estat; enllacos(); posaTitol(); carregaLlista();
+  pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = P.estat; enllacos(); posaTitol(); carregaLlista(); pintaOpcio();
   togglePanell(innerWidth >= 1100 && (P.dades.capitols || []).some(c => c.linies.length) || !!P.totals.ma_obra && innerWidth >= 1100);
 }
 // Nou pressupost: sense formularis. L'agent pregunta al xat de què va i en dedueix el títol, el client i la població.
@@ -160,6 +160,13 @@ async function enviaClient() {
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); toast(t('envia_ok'), 5000);
   } catch (x) { toast(x.message); }
 }
+async function opcioMillor() {
+  if (!P) return;
+  if ((P.dades || {}).opcio_de) { await obre(P.dades.opcio_de); return; }
+  const o = (P.dades.opcions || []).find(i => i !== P.id);
+  if (o) { await obre(o); return; }
+  try { const n = await api(`/api/pressupostos/${P.id}/opcio`, {method: 'POST'}); await obre(n.id); msg(t('opcio_fet', {n: n.numero})); } catch (x) { toast(x.message); }
+}
 async function duplica(id) {
   const n = await api(`/api/pressupostos/${id || P.id}/duplica`, {method: 'POST'}); await obre(n.id); toast(t('duplicat', {n: n.numero}), 5000);
 }
@@ -176,6 +183,11 @@ addEventListener('offline', () => document.body.classList.add('sense-xarxa'));
 if (!navigator.onLine) document.body.classList.add('sense-xarxa');
 // el botó gran «Prem i parla» segueix l'estat del micròfon
 new MutationObserver(() => { const on = mic.classList.contains('on'); micGran.classList.toggle('on', on); micGranTxt.textContent = t(on ? 'atura_gran' : 'parla_gran'); }).observe(mic, {attributes: true, attributeFilter: ['class']});
+function pintaOpcio() {   // el botó diu «Opció millor» o «Veure l'opció bona/millor»
+  const d = (P && P.dades) || {}, b = document.getElementById('opcBtn'); if (!b) return;
+  b.querySelector('span').textContent = t(d.opcio_de ? 'veure_bona' : (d.opcions || []).length > 1 ? 'veure_millor' : 'opcio');
+  if (d.opcio_de) avisos.innerHTML = `<div class="avis">${ic('layers')}<span>${esc(t('es_opcio'))}</span></div>`;
+}
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }

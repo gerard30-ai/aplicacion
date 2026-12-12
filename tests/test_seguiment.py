@@ -35,3 +35,16 @@ def test_segona_feina_suma_hores():
     mo = next(a for a in r if a['op'] == 'ma_obra'); assert mo['suma'] and mo['oficial'] == 1.0
     r = flux.ma_obra_auto({'accions': acc, 'ordre': "canviar l'aixeta del lavabo", 'estat': {'ma_obra': {'oficial': 3}}, 'config': {}}, Ex())
     assert not any(a['op'] == 'ma_obra' for a in r)   # hores posades per l'instal·lador: no es toquen
+
+def test_opcio_millor(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'Empresa A'); crea('b@b.cat', 'Empresa B')
+    a, b = entra('a@a.cat'), entra('b@b.cat')
+    p = a.post('/api/pressupostos', json={'titol': 'Termo'}).json()
+    assert b.post(f"/api/pressupostos/{p['id']}/opcio").status_code == 404
+    o = a.post(f"/api/pressupostos/{p['id']}/opcio").json()
+    assert o['numero'] == f"{p['numero']}-B" and o['dades']['opcio_de'] == p['id']
+    assert a.get(f"/api/pressupostos/{p['id']}").json()['dades']['opcions'] == [p['id'], o['id']]
+    assert a.post(f"/api/pressupostos/{p['id']}/opcio").status_code == 400 and a.post(f"/api/pressupostos/{o['id']}/opcio").status_code == 400
+    assert a.delete(f"/api/pressupostos/{o['id']}").status_code == 200
+    assert 'opcions' not in a.get(f"/api/pressupostos/{p['id']}").json()['dades']
