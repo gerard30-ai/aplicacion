@@ -207,3 +207,10 @@ Object.assign(ICONES, {
   dup: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 12.5v6"/><path d="M12.5 15.5h6"/>',
   wifioff: '<path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M12 20h.01"/>',
 });
+
+Object.assign(TEXTOS.ca, {opcio: 'Opció millor', veure_bona: "Veure l'opció bona", veure_millor: "Veure l'opció millor", es_opcio: "Aquesta és l'opció millor. Digues què canvia (p. ex. «canvia el termo per un Thermor de 100 litres»). El client veurà les dues opcions al PDF de l'opció bona.",
+  opcio_fet: "He fet l'opció millor ({n}). Digue'm què hi canvio: per exemple «canvia l'aixeta per una Grohe» o «posa-hi un termo de 100 litres»."});
+Object.assign(TEXTOS.es, {opcio: 'Opción mejor', veure_bona: 'Ver la opción buena', veure_millor: 'Ver la opción mejor', es_opcio: 'Esta es la opción mejor. Di qué cambia (p. ej. «cambia el termo por un Thermor de 100 litros»). El cliente verá las dos opciones en el PDF de la opción buena.',
+  opcio_fet: 'He hecho la opción mejor ({n}). Dime qué cambio: por ejemplo «cambia el grifo por uno Grohe».'});
+Object.assign(TEXTOS.en, {opcio: 'Better option', veure_bona: 'See the good option', veure_millor: 'See the better option', es_opcio: 'This is the better option. Say what changes. The client will see both options in the PDF of the good option.',
+  opcio_fet: 'I made the better option ({n}). Tell me what to change.'});

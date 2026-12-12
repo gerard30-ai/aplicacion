@@ -19,6 +19,7 @@ input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-rad
 .prop{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1.5px solid var(--line)}.prop p{flex:1;margin:0}.prop small{display:block;color:var(--mut);font-size:14.5px;margin-top:3px}
 .prop .bt{padding:10px 18px;font-size:17px}.prop .si.on{background:var(--ok);border-color:var(--ok);color:#fff}.prop .no.on{background:var(--fg);color:var(--bg)}
 .peu{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:14px 20px;display:flex;justify-content:center;gap:12px}
+.passos{padding-left:24px;margin:0}.passos li{margin:0 0 14px;padding-left:4px}.passos li::marker{font-weight:700;color:var(--accent)}
 @media(max-width:560px){h1{font-size:29px}.fila{flex-wrap:wrap}input{width:100px}}
 </style><link rel="stylesheet" href="/static/css/marca.css"></head><body>
 <div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><a class="bt" href="/app" id="tornar">← Tornar</a></div>
@@ -31,6 +32,17 @@ input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-rad
   <label class="zona" id="zona"><input type="file" id="fitxers" accept=".pdf,.txt" multiple hidden><span id="t_zona" style="font-size:18px">Toca aquí per triar els PDF</span></label>
   <div id="propostes"></div>
   <div id="aplicaBox" style="display:none;margin-top:14px;text-align:right"><button class="bt ple" id="aplica">Posa el que he dit que sí</button></div>
+ </div>
+
+ <div class="bloc" id="blocTar"><h2>Les teves tarifes</h2>
+  <p class="desc">Amb la tarifa del teu magatzem, els pressupostos surten amb els teus preus. Només la veus tu.</p>
+  <ol class="passos">
+   <li><b>Demana-la.</b> Al teu magatzem o proveïdor: «Em pots enviar la tarifa en Excel o PDF?»</li>
+   <li><b>Digues de qui és.</b><br><input id="tarMarca" type="text" placeholder="Per exemple: Saltoki, Grohe, Roca..." style="width:100%;text-align:left;margin-top:8px"></li>
+   <li><b>Puja-la.</b> <label class="zona" id="zonaT" style="display:block"><input type="file" id="fitTar" accept=".xlsx,.xls,.xlsm,.csv,.pdf,.bc3" hidden><span id="tZonaT" style="font-size:18px">Toca aquí per triar la tarifa</span></label></li>
+  </ol>
+  <p id="tarEstat" class="desc" style="margin:12px 0 0" aria-live="polite"></p>
+  <div id="tarLlista"></div>
  </div>
 
  <div class="bloc"><h2 id="t_hora">Quant cobres per hora?</h2>
@@ -54,4 +66,32 @@ input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-rad
 </main>
 <div class="peu"><button class="bt ple" id="desa">Desa</button></div>
 <script src="/static/js/comu.js"></script><script src="/static/js/preus.js"></script>
+<script>
+(async function tarifes(){
+  const est = document.getElementById('tarEstat'), ll = document.getElementById('tarLlista'), fi = document.getElementById('fitTar');
+  async function llista(){
+    let f = []; try { f = await (await fetch('/api/tarifes')).json(); } catch (e) {}
+    if (!Array.isArray(f) || !f.length) { ll.innerHTML = '<p class="desc" style="margin:10px 0 0">Encara no n\'has pujat cap. Mentrestant faig servir les tarifes oficials dels fabricants (preu de venda al públic).</p>'; return; }
+    ll.innerHTML = '<h2 style="margin-top:16px">Ja tens</h2>' + f.map(x => `<div class="fila"><b>${esc(x.nom || x.id)}</b><button class="bt" data-id="${esc(x.id)}">Treu-la</button></div>`).join('');
+    ll.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      if (!confirm('Segur que vols treure aquesta tarifa?')) return;
+      b.disabled = true; await fetch('/api/tarifes/' + encodeURIComponent(b.dataset.id), {method: 'DELETE'}); llista();
+    });
+  }
+  fi.onchange = async () => {
+    const f = fi.files[0]; if (!f) return;
+    const marca = document.getElementById('tarMarca').value.trim();
+    est.textContent = 'Llegint la tarifa... Pot trigar un o dos minuts si és molt gran.';
+    const fd = new FormData(); fd.append('fitxer', f);
+    try {
+      const r = await fetch('/api/tarifes/importa?marca=' + encodeURIComponent(marca) + '&nom=' + encodeURIComponent(marca || f.name), {method: 'POST', body: fd});
+      const j = await r.json(); if (!r.ok) throw new Error(j.detail || 'Error');
+      const ex = (j.mostra || [])[0];
+      est.innerHTML = `<b style="color:var(--ok)">Fet!</b> He llegit ${j.articles_fitxer.toLocaleString('ca')} articles.` + (ex ? ` Per exemple: ${esc(ex.Article || ex.descripcio || '')} — ${esc(String(ex.PVP ?? ex.pvp ?? ''))} €.` : '') + ' Ja surten als pressupostos nous.';
+    } catch (e) { est.textContent = 'No l\'he pogut llegir: ' + e.message + '. Prova amb la versió en Excel.'; }
+    fi.value = ''; llista();
+  };
+  llista();
+})();
+</script>
 </body></html>

@@ -404,13 +404,62 @@ def api_pressupost_duplica(pid: int, u=Depends(cal_oficial)):
     p = _pres(u['id'], pid); cfg = config_usuari(u['id'])
     nums = [int(r['numero']) for r in db.q("SELECT numero FROM pressupostos WHERE usuari_id=?", (u['id'],)) if str(r['numero']).isdigit()]
     num = max(nums + [int(cfg.get('ultim_numero') or 0)]) + 1
-    d = p['dades']; d['num'] = str(num); d['data'] = datetime.date.today().strftime('%d/%m/%Y'); d.pop('signatura', None); d.pop('token', None)
+    d = p['dades']; d['num'] = str(num); d['data'] = datetime.date.today().strftime('%d/%m/%Y'); d.pop('signatura', None); d.pop('token', None); d.pop('opcions', None); d.pop('opcio_de', None)
     nou = db.q("INSERT INTO pressupostos(usuari_id, numero, client, obra, dades, total) VALUES (?,?,?,?,?,?)",
                (u['id'], str(num), p['client'], p['obra'], json.dumps(d, ensure_ascii=False), p['total']))
     try:
         from .pressupost import pdf as PDF
         for v in ('client', 'intern'): PDF.genera(d, v, os.path.join(flux.carpeta(u['id'], num), f"{num}_{v}.pdf"), cfg.get('empresa') or {})
     except Exception as e: print('Duplica: PDF no generat:', e)
+    return _pres(u['id'], nou)
+
+# ---------- dues opcions per al client (bona / millor) ----------
+def _resum_opcions(uid, p):
+    """Totals i diferències de cada opció d'un pressupost, per posar-les al PDF del client."""
+    d = p['dades']; ids = [p['id']] + [i for i in (d.get('opcions') or []) if i != p['id']]
+    ps = [x for x in (db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (i, uid), un=True) for i in ids) if x]
+    if len(ps) < 2: return None
+    arts = lambda x: [l['art'] for c in json.loads(x['dades']).get('capitols', []) for l in c['linies']]
+    base = set(arts(ps[0])); out = []
+    for k, x in enumerate(ps):
+        dd = json.loads(x['dades']); t = M.totals(dd); a = arts(x)
+        mes = [y for y in a if y not in base][:4] if k else []
+        menys = [y for y in base if y not in set(a)][:3] if k else []
+        out.append({'lletra': 'AB'[k] if k < 2 else str(k + 1), 'nom': ('Opció bona', 'Opció millor')[k] if k < 2 else f'Opció {k + 1}',
+                    'numero': x['numero'], 'total': t['total'], 'mes': mes, 'menys': menys})
+    return out
+
+def _refresca_opcions(uid, pid):
+    """Si el pressupost té opcions, torna a fer el PDF del client amb el quadre de les opcions (els totals poden haver canviat)."""
+    p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pid, uid), un=True)
+    if not p: return
+    p['dades'] = json.loads(p['dades']); d = p['dades']
+    if not d.get('opcions') or not any(c['linies'] for c in d.get('capitols', [])): return
+    r = _resum_opcions(uid, p)
+    if not r: return
+    try:
+        from .pressupost import pdf as PDF
+        PDF.genera({**d, 'opcions_resum': r}, 'client', os.path.join(flux.carpeta(uid, p['numero']), f"{p['numero']}_client.pdf"), (config_usuari(uid).get('empresa') or {}))
+    except Exception as e: print('Opcions: PDF no refet:', e)
+
+@app.post('/api/pressupostos/{pid}/opcio')
+def api_pressupost_opcio(pid: int, u=Depends(cal_oficial)):
+    """Fa l'opció millor d'un pressupost: una còpia (número 344-B) que es canvia parlant. El PDF del client de l'opció bona mostra les dues."""
+    p = _pres(u['id'], pid); d = p['dades']
+    if d.get('opcio_de'): raise HTTPException(400, "Aquest ja és l'opció millor. Fes-la des del pressupost principal.")
+    if len(d.get('opcions') or []) >= 2: raise HTTPException(400, 'Aquest pressupost ja té dues opcions.')
+    cfg = config_usuari(u['id']); num = f"{p['numero']}-B"
+    nd = json.loads(json.dumps(d)); nd['num'] = num; nd['opcio_de'] = pid; nd.pop('opcions', None)
+    nd['titol'] = nd['obra'] = ((d.get('titol') or '') + ' (opció millor)').strip()
+    nou = db.q("INSERT INTO pressupostos(usuari_id, numero, client, obra, dades, total) VALUES (?,?,?,?,?,?)",
+               (u['id'], num, p['client'], nd['obra'], json.dumps(nd, ensure_ascii=False), p['total']))
+    d['opcions'] = [pid, nou]
+    db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(d, ensure_ascii=False), pid))
+    try:
+        from .pressupost import pdf as PDF
+        for v in ('client', 'intern'): PDF.genera(nd, v, os.path.join(flux.carpeta(u['id'], num), f"{num}_{v}.pdf"), cfg.get('empresa') or {})
+    except Exception as e: print('Opció: PDF no generat:', e)
+    _refresca_opcions(u['id'], pid)
     return _pres(u['id'], nou)
 
 @app.get('/api/pressupostos/{pid}/conversa')
@@ -442,6 +491,12 @@ def api_pressupost_esborra(pid: int, u=Depends(cal_propietari)):
     p = _pres(u['id'], pid)
     db.q("UPDATE execucions SET pressupost_id=NULL WHERE pressupost_id=?", (pid,))
     db.q("DELETE FROM pressupostos WHERE id=? AND usuari_id=?", (pid, u['id']))
+    for k in ([p['dades'].get('opcio_de')] if p['dades'].get('opcio_de') else []) + [i for i in (p['dades'].get('opcions') or []) if i != pid]:
+        q = db.q("SELECT id, dades FROM pressupostos WHERE id=? AND usuari_id=?", (k, u['id']), un=True)   # treu l'enllaç de l'altra opció
+        if q:
+            dd = json.loads(q['dades']); dd.pop('opcio_de', None); dd['opcions'] = [i for i in (dd.get('opcions') or []) if i != pid and i != k]
+            if not dd['opcions']: dd.pop('opcions')
+            db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(dd, ensure_ascii=False), k))
     if not db.q("SELECT 1 FROM pressupostos WHERE usuari_id=? AND numero=?", (u['id'], p['numero']), un=True):
         shutil.rmtree(flux.carpeta(u['id'], p['numero']), ignore_errors=True)
     return {'ok': True}
@@ -462,6 +517,7 @@ def api_pdf(pid: int, versio: str, u=Depends(cal_oficial)):
     p = _pres(u['id'], pid)
     if versio not in ('client', 'intern'): raise HTTPException(404)
     if versio == 'intern' and u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403, 'El detall intern només el veu el propietari')
+    if versio == 'client': _refresca_opcions(u['id'], pid)
     f = os.path.join(flux.carpeta(u['id'], p['numero']), f"{p['numero']}_{versio}.pdf")
     if not os.path.exists(f): raise HTTPException(404, 'Encara no hi ha PDF: afegeix alguna cosa al pressupost')
     nom = f"{p['numero']} - {p['client'] or 'client'}{' - DETALL INTERN' if versio == 'intern' else ''}.pdf"
@@ -790,6 +846,7 @@ _parts.instala(app, cal_usuari)
 # ---------- subscripcions, alta i pressupostos signats (server/billing.py) ----------
 def _pdf_client(eid, pid):
     p = db.q("SELECT numero FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
+    if p: _refresca_opcions(eid, pid)
     return os.path.join(flux.carpeta(eid, p['numero']), f"{p['numero']}_client.pdf") if p else None
 billing.instala(app, cal_usuari, cal_propietari, cal_oficial, signer, _pdf_client)
 from . import extres

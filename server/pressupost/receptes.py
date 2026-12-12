@@ -123,6 +123,22 @@ AIGUA = {
                      'hores_fixes': 4, 'elements': [{'cerca': 'latiguillo 1 50', 'q': 2, 'si_no': r'latiguill|flexible'}, {'cerca': 'valvula esfera 1', 'q': 2, 'si_no': r'v[aà]lvula|llave|clau'}]},
     'descalcificador': {'activa': r"descalcificador\w*|antical\w*", 'no_si': r'reforma|complet|sencer|reparar|repara\b|sal\b',
                         'hores_fixes': 3, 'elements': [{'cerca': 'valvula esfera 3/4', 'q': 3, 'si_no': r'v[aà]lvula|llave|clau|by-?pass'}, {'cerca': 'latiguillo 3/4 50', 'q': 2, 'si_no': r'latiguill|flexible'}]},
+    # calefacció per aigua: el material de connexió de cada radiador i el terra radiant per m² (les hores dels radiadors ja les compta la mà d'obra automàtica)
+    'radiadors': {'activa': r'\bradiadors?\b|\bradiadores?\b', 'no_si': r'el[eè]ctric|emisor|emissor|wifi|monotub|\bkit\b|tovalloler|toallero|reparar|repara\b|purgar|pintar',
+                  'punts': r'radiador', 'elements': [
+                      {'cerca': 'llave escuadra termostatizable', 'q': 'p1', 'si_no': r'termostatitz|termostatiz|v[aà]lvula de radiador|llave de radiador|clau de radiador'},
+                      {'cerca': 'detentor', 'q': 'p1', 'si_no': r'detentor'},
+                      {'cerca': 'valvula purgadora', 'q': 'p1', 'si_no': r'purga'},
+                      {'cerca': 'soporte radiador', 'q': 'p2', 'si_no': r'suport|soporte'},
+                      {'cerca': 'tubo pex barrera 16', 'q': 'p8', 'si_no': r'multicapa|\bpex\b|coure|cobre|\btubs?\b|tubos?'},
+                  ]},
+    'terra_radiant': {'activa': r'terra radiant|s[oò]l radiant|suelo radiante', 'no_si': r'reparar|repara\b|termost[aà]t sol', 'quadrats': True, 'metres_defecte': 40,
+                      'hores_fixes': 4, 'hores_per_metre': 0.25, 'elements': [
+                          {'cerca': 'tubo pex barrera 16', 'q': 'm6', 'si_no': r'\bpex\b|multicapa|\btubs?\b|tubos?'},
+                          {'cerca': 'banda perimetral', 'q': 'm0.02', 'si_no': r'banda'},
+                          {'cerca': 'armario colector suelo radiante', 'q': 1, 'si_no': r'colector|col.lector|armari'},
+                          {'cerca': 'termostato suelo radiante', 'q': 1, 'si_no': r'termost'},
+                      ]},
     'baixant': {'activa': r'\b(baixants?|bajantes?)\b', 'metres_defecte': 6, 'hores_fixes': 2, 'hores_per_metre': 0.5,
                 'elements': [
                     {'cerca': 'tubo pvc {d} evacuacion', 'q': 'm0.34', 'si_no': r'\btubs?\b|tubos?|pvc'},
@@ -139,7 +155,10 @@ def normalitza_ja(ja):
         if es in t: t += ' ' + ca
     return t
 
-def metres(ordre, defecte):
+def metres(ordre, defecte, quadrats=False):
+    if quadrats:   # superfície: «60 m2», «60 m²», «60 metres quadrats»
+        m = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:m2\b|m²|metres quadrats|metros cuadrados)', ordre)
+        return float(m.group(1).replace(',', '.')) if m else defecte
     m = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:m\b|ml\b|metres|metros)', ordre)
     return float(m.group(1).replace(',', '.')) if m else defecte
 
@@ -170,7 +189,7 @@ def expandeix_aigua(accions, ordre, cfg, ja=''):
             out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('recepta') and re.search(r['treu'], str(a.get('cerca', '')).lower()))]
         n = peces(accions, r, 'punts') if r.get('punts') else 0
         if nom == 'bany': n = max(n, 2)
-        mt = metres(ordre, r.get('metres_defecte', 0)) if 'metres_defecte' in r else 0
+        mt = metres(ordre, r.get('metres_defecte', 0), r.get('quadrats')) if 'metres_defecte' in r else 0
         d = re.search(r'\b(75|90|110|125|160)\b', o); d = d.group(1) if d else '110'
         for e in r.get('elements') or []:
             if e.get('si') and not re.search(e['si'], dits): continue
@@ -193,6 +212,6 @@ def hores_aigua(accions, ordre, cfg):
     for nom, r in _feines_aigua(ordre, cfg):
         hh = float(r.get('hores_fixes') or 0)
         if r.get('peces'): hh += float(r.get('hores_per_peca') or 0) * peces(accions, r)
-        if r.get('hores_per_metre'): hh += float(r['hores_per_metre']) * metres(ordre, r.get('metres_defecte', 0))
+        if r.get('hores_per_metre'): hh += float(r['hores_per_metre']) * metres(ordre, r.get('metres_defecte', 0), r.get('quadrats'))
         if hh: h += hh; quines.append(nom)
     return round(h * 2) / 2, quines

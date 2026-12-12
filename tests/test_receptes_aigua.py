@@ -42,3 +42,17 @@ def test_feines_petites():
     assert RC.hores_aigua([], 'desembussar la pica', {}) == (2.0, ['desembus'])
     assert RC.hores_aigua([], 'instal·lar un grup de pressió', {})[1] == ['grup_pressio']
     assert 'aixeta' not in RC.hores_aigua([], 'reforma de bany amb aixeta monocomandament', {})[1]
+
+def test_calefaccio():
+    acc = [{'op': 'afegir', 'cerca': 'radiador aluminio 6 elementos', 'quantitat': 4}]
+    r = {a['cerca']: a['quantitat'] for a in RC.expandeix_aigua(acc, "posar 4 radiadors d'alumini", {}) if a.get('recepta')}
+    assert r['detentor'] == 4 and r['soporte radiador'] == 8 and r['tubo pex barrera 16'] == 32
+    assert not [a for a in RC.expandeix_aigua(acc, '4 radiadors elèctrics amb wifi', {}) if a.get('recepta')]
+    assert RC.hores_aigua([], 'terra radiant de 60 m2', {}) == (19.0, ['terra_radiant'])
+
+def test_avisos_rite():
+    from server.normativa.revisor import revisa
+    d = {'capitols': [{'nom': 'C', 'linies': [{'art': 'CALDERA BAXI NEODENS LITE 24/24', 'q': 1, 'p': 900}]}]}
+    av = ' '.join(revisa(d)); assert 'IT 1.2.4.1.2.1' in av and 'IT 1.3.4.1.3.1' in av and 'condensats' in av
+    d['capitols'][0]['linies'] += [{'art': 'TERMOSTATO AMBIENTE', 'q': 1, 'p': 40}, {'art': 'KIT SALIDA COAXIAL 60/100', 'q': 1, 'p': 60}, {'art': 'NEUTRALIZADOR CONDENSADOS', 'q': 1, 'p': 30}]
+    assert revisa(d) == []
