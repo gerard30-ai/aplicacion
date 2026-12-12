@@ -702,11 +702,27 @@ def cerca(entrada, ex: Execucio):
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
     (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
+def RC_hores(acc, ordre, cfg):
+    from ..pressupost import receptes as RC
+    return RC.hores_aigua(acc, ordre, cfg)[0]
+
 def ma_obra_auto(entrada, ex):
     acc = entrada['accions']
-    if any(a['op'] == 'ma_obra' for a in acc) or (entrada.get('estat') or {}).get('ma_obra') or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
+    mo_ja = (entrada.get('estat') or {}).get('ma_obra') or {}
+    # Segona feina al mateix pressupost: si la mà d'obra que hi ha la vaig posar jo (auto), s'hi sumen les hores de la feina nova.
+    # Si l'ha posada l'instal·lador (hores o preu tancat), no es toca.
+    suma = bool(mo_ja) and mo_ja.get('auto') and not mo_ja.get('preu_tancat')
+    if any(a['op'] == 'ma_obra' for a in acc) or (mo_ja and not suma) or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
+    if suma:
+        acc_nou = [a for a in acc if not a.get('hereta_q') and not a.get('recepta')]
+        if not any(a['op'] == 'afegir' for a in acc_nou) and not RC_hores(acc, ordre, entrada.get('config')): return acc
+        r = ma_obra_auto({**entrada, 'accions': acc_nou + [a for a in acc if a.get('recepta')], 'estat': {**(entrada.get('estat') or {}), 'ma_obra': {}}}, ex)
+        mo = next((a for a in r if a.get('op') == 'ma_obra'), None)
+        if not mo or mo.get('preu_tancat') or not any(mo.get(k) for k in ('oficial', 'ajudant', 'parella')): return acc
+        h = ' i '.join(x for x in (f"{mo['oficial']:g} h d'oficial" if mo.get('oficial') else '', f"{mo['ajudant']:g} h d'ajudant" if mo.get('ajudant') else '', f"{mo['parella']:g} h de parella" if mo.get('parella') else '') if x)
+        return acc + [{**mo, 'suma': True}, {'op': 'nota', 'text': f"He sumat {h} per a aquesta feina a la mà d'obra que ja hi havia. Digue'm si ho vols diferent."}]
     if re.search(r'(?i)placa de control|recanvi|recambio|averia|avaria|reparar|repara\b', ordre) and not re.search(r'(?i)instal|munta', ordre):
         mu = re.search(r'(?i)\b(\d+)\s*(?:termos?|calderes?|splits?|aparells?|equips?|bombes?)', ordre)
         h_rep = 2.0 * float(mu.group(1)) if mu else 1.0
@@ -735,7 +751,7 @@ def ma_obra_auto(entrada, ex):
     h_aigua, feines_aigua = RC.hores_aigua(acc, ordre, entrada.get('config'))
     if h_aigua:
         ofi += h_aigua; usat.add('aigua')
-    if usat and not usat <= {r'split|aire|climatitz|ksti'} and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5   # split: 240 €/u (6 h) tant si és nou com si és canvi (criteri de Gerard)
+    if usat and not usat <= {r'split|aire|climatitz|ksti'} and not usat <= {'aigua'} and re.search(r'(?i)desmunt|treure el vell|canvi d|canviar|substitu', ordre): ofi += 1.5   # split: 240 €/u (6 h) tant si és nou com si és canvi (criteri de Gerard)
     if not usat:   # cap tipus de feina conegut: hores per punts i metres de les línies d'aquesta ordre
         pts = met = aig = 0.0
         for a in acc:
@@ -746,8 +762,8 @@ def ma_obra_auto(entrada, ex):
             elif re.search(r'tubo|cable|manguera|canal', t): met += q
         if pts + met / 10 + aig < 2: return acc
         ofi = max(2.0, round((0.5 * pts + met / 25 + 0.28 * aig) * 2) / 2); met += aig
-        return acc + [{'op': 'ma_obra', 'oficial': ofi}, {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial ({pts:g} punts i {met:g} m). Digue'm les teves hores i les canvio."}]
-    mo = {'op': 'ma_obra', **({'oficial': ofi} if ofi or not par else {}), **({'ajudant': aj} if aj else {}), **({'parella': par} if par else {})}
+        return acc + [{'op': 'ma_obra', 'oficial': ofi, 'auto': True}, {'op': 'nota', 'text': f"He afegit la mà d'obra suposant {ofi:g} h d'oficial ({pts:g} punts i {met:g} m). Digue'm les teves hores i les canvio."}]
+    mo = {'op': 'ma_obra', 'auto': True, **({'oficial': ofi} if ofi or not par else {}), **({'ajudant': aj} if aj else {}), **({'parella': par} if par else {})}
     nota = {'op': 'nota', 'text': "He afegit la mà d'obra suposant " + ' i '.join(x for x in (f"{ofi:g} h d'oficial" if ofi else '', f"{aj:g} h d'ajudant" if aj else '', f"{par:g} h de parella" if par else '') if x) + ". Digue'm les teves hores i les canvio."}
     return acc + [mo, nota]
 
@@ -871,6 +887,8 @@ def redacta(entrada, ex: Execucio):
             mo = d.setdefault('ma_obra', {})
             for k in ('oficial', 'ajudant', 'parella', 'preu_tancat'):
                 if a.get(k) is not None: mo[k] = (mo.get(k) or 0) + a[k] if a.get('suma') else a[k]
+            if a.get('auto'): mo['auto'] = True
+            elif not a.get('suma'): mo.pop('auto', None)   # l'instal·lador ha dit les hores: mana ell
             if not a.get('silenci'): fets.append(f"mà d'obra {M.import_mo(d):.2f} €")
         elif op == 'partida' and a.get('nom'):
             partida(a['nom']); fets.append(f"partida {a['nom'].upper()}")

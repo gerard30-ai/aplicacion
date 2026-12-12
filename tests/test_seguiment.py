@@ -23,3 +23,15 @@ def test_partida_aigua_i_regles_edicio():
     assert regles('canvia el termo per un de 100 litres') == [{'op': 'treure', 'quin': 'termo', 'si_hi_es': True}, {'op': 'afegir', 'cerca': 'termo 100 litres', 'quantitat': 1, 'hereta_q': True, 'de': 'termo'}]
     assert regles('canvia els endolls per Simon 270')[0] == {'op': 'treure', 'quin': 'endolls', 'si_hi_es': True}
     assert regles('posa 3 endolls més') == [{'op': 'afegir', 'cerca': 'endolls', 'quantitat': 3.0}]
+
+def test_segona_feina_suma_hores():
+    from server.agents import flux
+    class Ex:
+        usuari_id = 1
+        def log(self, *a, **k): pass
+    est = {'ma_obra': {'oficial': 6, 'auto': True}}
+    acc = [{'op': 'afegir', 'cerca': 'grifo monomando lavabo', 'quantitat': 1, 'linia': {'art': 'GRIFO MONOMANDO LAVABO', 'q': 1, 'p': 50}}]
+    r = flux.ma_obra_auto({'accions': acc, 'ordre': "canviar l'aixeta del lavabo", 'estat': est, 'config': {}}, Ex())
+    mo = next(a for a in r if a['op'] == 'ma_obra'); assert mo['suma'] and mo['oficial'] == 1.0
+    r = flux.ma_obra_auto({'accions': acc, 'ordre': "canviar l'aixeta del lavabo", 'estat': {'ma_obra': {'oficial': 3}}, 'config': {}}, Ex())
+    assert not any(a['op'] == 'ma_obra' for a in r)   # hores posades per l'instal·lador: no es toquen

@@ -194,7 +194,7 @@ function pinta(d, tot) {
       files += `<tr class="${nou ? 'nou-l' : ''}"><td>${esc(l.art)}${intern && l.sub != null ? ` <span class="xip">subcontracta ${eur(l.sub)} + 15 %</span>` : ''}${intern && l.font ? `<div class="mut pet">${esc(l.font)} · ${esc(l.ref || '')}${l.hores_ofi_u ? ` · ${l.hores_ofi_u} h/u` : ''}</div>` : ''}</td>
         <td style="text-align:right">${l.q}</td>${intern ? `<td style="text-align:right">${eur(preuL(l, tf))}</td><td style="text-align:right">${eur(l.q * preuL(l, tf))}</td>` : ''}</tr>`; });
   });
-  if (tot.ma_obra) files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">MÀ D'OBRA${intern ? ' · ' + esc(Object.entries(d.ma_obra || {}).map(([k, v]) => k + ' ' + v).join(', ')) : ''}</td><td style="text-align:right;white-space:nowrap">${eur(tot.ma_obra)}</td></tr>`;
+  if (tot.ma_obra) files += `<tr class="cap"><td colspan="${intern ? 3 : 1}">MÀ D'OBRA${intern ? ' · ' + esc(Object.entries(d.ma_obra || {}).filter(([k]) => k !== 'auto').map(([k, v]) => k + ' ' + v).join(', ')) : ''}</td><td style="text-align:right;white-space:nowrap">${eur(tot.ma_obra)}</td></tr>`;
   kpisP.innerHTML = `<div class="kpi"><small>${esc(t('k_material'))}</small><b class="tab">${eur(Math.max(0, (tot.base || 0) - (tot.ma_obra || 0)))}</b></div>
    <div class="kpi"><small>${esc(t('k_mo'))}</small><b class="tab">${eur(tot.ma_obra || 0)}</b></div>
    <div class="kpi gran"><small>${esc(t('k_total'))}</small><b class="tab">${eur(tot.total)}</b></div>`;
