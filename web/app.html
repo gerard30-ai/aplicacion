@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ca"><head><link rel="manifest" href="/static/pwa/manifest.webmanifest"><meta name="theme-color" content="#4f46e5"><link rel="apple-touch-icon" href="/static/pwa/icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressupost per veu</title>
+<!DOCTYPE html><html lang="ca"><head><link rel="manifest" href="/static/pwa/manifest.webmanifest"><meta name="theme-color" content="#0b5563"><link rel="apple-touch-icon" href="/static/pwa/icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressupost per veu</title>
 <script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
 /* ===== Colors (clar / fosc) ===== */
@@ -87,7 +87,7 @@ body:not(.sense-lateral) #obreLat{display:none}
 /* ===== Panell del pressupost ===== */
 #panell{width:min(46vw,680px);flex:none;border-left:1.5px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;transition:margin-right .35s cubic-bezier(.4,0,.2,1),opacity .3s}
 body.sense-panell #panell{margin-right:calc(-1 * min(46vw,680px));opacity:0;pointer-events:none}
-.pan-cap{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1.5px solid var(--line);flex-wrap:nowrap;min-height:56px}.pan-cap>*{flex-shrink:0}
+.pan-cap{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1.5px solid var(--line);flex-wrap:wrap;row-gap:8px;min-height:56px}.pan-cap>*{flex-shrink:0}
 .pan-cos{flex:1;overflow:auto;padding:20px}
 .seg{display:inline-flex;background:var(--hover);border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--mut);transition:.2s;display:inline-flex;align-items:center;gap:6px}.seg button.act{background:var(--paper);color:var(--fg);box-shadow:0 1px 3px #0002}.seg .i{width:16px;height:16px}
 .pan-cap select{width:auto;font-size:14px;padding:7px 10px;border:1.5px solid var(--line);background:var(--input);color:var(--fg);border-radius:10px}
@@ -243,7 +243,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
 @media(max-width:640px){.pform{grid-template-columns:1fr}.part{grid-template-columns:1fr auto}.part>:first-child{grid-column:1/-1}}
 @media(max-width:640px){.capcal .titol>small,.capcal .titol .pill{display:none}.nom-form{flex-wrap:wrap}.nom-form input{flex:1 1 45%}.kpis{grid-template-columns:1fr 1fr}.kpi.gran{grid-column:span 2}}
 .doc-tot div.t{background:var(--fg);color:var(--bg);font-weight:700;font-size:17px;padding:12px 14px}
-</style></head><body>
+</style><link rel="stylesheet" href="/static/css/marca.css"></head><body>
 <aside id="lateral">
  <div class="lat-cap"><a class="marca" href="/app"><i></i><span data-marca></span></a><button class="b ico" data-i="panel" data-tt="amagar" onclick="document.body.classList.add('sense-lateral')"></button></div>
  <button class="b nou" onclick="demanaNou()"><span class="cercle" data-i="plus"></span><span data-t="nou"></span></button>
@@ -272,6 +272,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
     <div id="bola" class="bola" style="--mida:84px"><div class="aura"></div><div class="nucli"></div></div>
     <h1 id="salutacio"></h1>
     <p data-t="pregunta"></p>
+    <div id="inici"></div>
    </div>
    <div class="col" id="msgs"></div>
   </div>
@@ -291,6 +292,11 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
    </form>
    <div class="avis-peu" data-t="peu"></div>
   </div>
+  <nav id="barraMobil">
+   <button type="button" class="bm" data-i="list" onclick="document.body.classList.remove('sense-lateral')"><span data-t="llista_m"></span></button>
+   <button type="button" class="bm parla" id="micGran" onclick="mic.click()"><span class="cercle" data-i="mic"></span><span id="micGranTxt" data-t="parla_gran"></span></button>
+   <button type="button" class="bm" data-i="doc" onclick="togglePanell(true)"><span data-t="veure_m"></span></button>
+  </nav>
  </div>
  <div id="p-cataleg" class="pag" style="display:none"><div class="col">
   <h2 data-t="cat_titol"></h2><p class="mut" data-t="cat_desc"></p>
@@ -317,13 +323,19 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
 </div>
 <aside id="panell">
  <div class="pan-cap">
-  <label class="fin"><input type="checkbox" id="finCk"> <span data-t="financiacio"></span></label>
-  <div class="seg"><button class="act" id="vClient" onclick="setVista('client')" data-t="client"></button><button id="vIntern" onclick="setVista('intern')" data-t="intern"></button></div>
-  <span style="flex:1"></span>
-  <a class="b ple" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a><a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" hidden type="button" title="Crear factura d'aquest pressupost">Facturar</button>
-  <select id="estatP" onchange="canviaEstat()"><option value="esborrany" data-t="esborrany"></option><option value="entregat" data-t="entregat"></option><option value="acceptat" data-t="acceptat"></option><option value="rebutjat" data-t="rebutjat"></option></select>
-  <button class="b ico perill" data-i="trash" data-tt="esborrar" onclick="esborraP()"></button>
-  <button class="b ico" data-i="x" data-tt="tancar" onclick="togglePanell(false)"></button>
+  <div class="pc-top"><button class="b vora tornar" data-i="back" onclick="togglePanell(false)"><span data-t="tornar_xat"></span></button><b id="panTitol"></b><span style="flex:1"></span>
+   <button class="b ico perill" data-i="trash" data-tt="esborrar" onclick="esborraP()"></button><button class="b ico tanca" data-i="x" data-tt="tancar" onclick="togglePanell(false)"></button></div>
+  <div class="pc-acc">
+   <button class="b ple" id="envBtn" data-i="send" type="button" onclick="enviaClient()"><span data-t="envia"></span></button>
+   <a class="b vora" id="pdfC" target="_blank" data-i="download"><span data-t="pdf"></span></a>
+   <button class="b vora" id="dupBtn" data-i="dup" type="button" onclick="duplica()"><span data-t="duplica"></span></button>
+   <label class="estat-sel"><span data-t="estat_t"></span><select id="estatP" onchange="canviaEstat()"><option value="esborrany" data-t="esborrany"></option><option value="entregat" data-t="entregat"></option><option value="acceptat" data-t="acceptat"></option><option value="rebutjat" data-t="rebutjat"></option></select></label>
+  </div>
+  <div class="pc-opc">
+   <div class="seg"><button class="act" id="vClient" onclick="setVista('client')" data-t="client"></button><button id="vIntern" onclick="setVista('intern')" data-t="intern"></button></div>
+   <a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" hidden type="button" title="Crear factura d'aquest pressupost">Facturar</button>
+   <label class="fin"><input type="checkbox" id="finCk"> <span data-t="financiacio"></span></label>
+  </div>
  </div>
  <div class="pan-cos"><div class="kpis" id="kpisP"></div><div id="avisos"></div><div class="full" id="full"><p class="mut" style="text-align:center;margin-top:200px" data-t="buit_llarg"></p></div></div>
 </aside>
@@ -341,6 +353,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <div class="fila" style="margin:8px 0 14px"><div><div data-t="llegir_respostes"></div><div class="desc" style="margin:0" data-t="llegir_desc"></div></div><label class="interruptor"><input type="checkbox" id="parla"><span></span></label></div>
   <div data-t="microfon"></div><p class="desc" data-t="mic_desc" style="margin-bottom:8px"></p><select id="micSel"><option value="" data-t="mic_defecte"></option></select></div>
  <div class="sec"><div class="fila"><div><h5>Eines</h5><p class="desc" style="margin:0">Aprèn normativa, estudis fotovoltaics, factures i arxius.</p></div><a class="b vora" href="/eines"><span data-t="obrir"></span></a></div></div>
+ <div class="sec" id="secPreus"><div class="fila"><div><h5 data-t="preus"></h5><p class="desc" style="margin:0" data-t="preus_desc"></p></div><a class="b vora" href="/preus" data-i="chart"><span data-t="obrir"></span></a></div></div>
  <div class="sec"><div class="fila"><div><h5 data-t="empresa"></h5><p class="desc" style="margin:0" data-t="empresa_desc"></p></div><a class="b vora" href="/configuracio" data-i="building"><span data-t="obrir"></span></a></div></div>
  <div class="sec"><button class="b perill" data-i="out" onclick="surt()"><span data-t="sortir"></span></button></div>
 </div></div>

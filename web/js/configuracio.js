@@ -10,9 +10,9 @@ const TX = {
     q_prov: 'On compres el material?', d_prov: 'Tria els teus proveïdors i posa el descompte que et fan. El descompte només el veus tu (al detall intern), mai el client.',
     n_desc: 'Si no saps el descompte, deixa-ho en blanc.', l_dte: 'dte.',
     
-    q_hores: 'Quant cobres per hora?', d_hores: "Ho farem servir per calcular la mà d'obra.", l_oficial: 'Oficial (€/h)', l_ajudant: 'Ajudant (€/h)',
+    q_hores: 'Quant cobres per hora?', d_hores: "Ho farem servir per calcular la mà d'obra. Si no ho saps, deixa-ho així (40 i 30 €).", l_oficial: 'Oficial (€/h)', l_ajudant: 'Ajudant (€/h)',
     q_material: 'A quin preu cobres el material?', d_material: 'Partim sempre del preu de tarifa (PVP) del fabricant.',
-    m_pvp: 'A preu de tarifa', m_pvp_d: 'El PVP tal qual', m_mes: 'Tarifa + un %', m_mes_d: 'Hi sumo un recàrrec', m_menys: 'Tarifa − un %', m_menys_d: 'Hi faig descompte al client',
+    m_pvp: 'A preu de tarifa', m_pvp_d: 'El PVP tal qual. Si no ho saps, tria aquesta', m_mes: 'Tarifa + un %', m_mes_d: 'Hi sumo un recàrrec', m_menys: 'Tarifa − un %', m_menys_d: 'Hi faig descompte al client',
     l_pct: 'Quin percentatge?', l_sub: 'Comissió que afegeixes a les subcontractes (pintor, pladur...) en %',
     q_cond: 'IVA i condicions', d_cond: 'Surten al peu del pressupost.', l_iva: 'IVA habitual', l_validesa: "Dies de validesa de l'oferta", l_pagament: 'Forma de pagament',
     p_final: 'Tot al final', l_textcond: 'Text de les condicions (el pots retocar)',
@@ -37,9 +37,9 @@ const TX = {
     q_prov: '¿Dónde compras el material?', d_prov: 'Elige tus proveedores y pon el descuento que te hacen. El descuento solo lo ves tú (en el detalle interno), nunca el cliente.',
     n_desc: 'Si no sabes el descuento, déjalo en blanco.', l_dte: 'dto.',
     
-    q_hores: '¿Cuánto cobras por hora?', d_hores: 'Lo usaremos para calcular la mano de obra.', l_oficial: 'Oficial (€/h)', l_ajudant: 'Ayudante (€/h)',
+    q_hores: '¿Cuánto cobras por hora?', d_hores: 'Lo usaremos para calcular la mano de obra. Si no lo sabes, déjalo así (40 y 30 €).', l_oficial: 'Oficial (€/h)', l_ajudant: 'Ayudante (€/h)',
     q_material: '¿A qué precio cobras el material?', d_material: 'Partimos siempre del precio de tarifa (PVP) del fabricante.',
-    m_pvp: 'A precio de tarifa', m_pvp_d: 'El PVP tal cual', m_mes: 'Tarifa + un %', m_mes_d: 'Le sumo un recargo', m_menys: 'Tarifa − un %', m_menys_d: 'Hago descuento al cliente',
+    m_pvp: 'A precio de tarifa', m_pvp_d: 'El PVP tal cual. Si no lo sabes, elige esta', m_mes: 'Tarifa + un %', m_mes_d: 'Le sumo un recargo', m_menys: 'Tarifa − un %', m_menys_d: 'Hago descuento al cliente',
     l_pct: '¿Qué porcentaje?', l_sub: 'Comisión que añades a las subcontratas (pintor, pladur...) en %',
     q_cond: 'IVA y condiciones', d_cond: 'Salen al pie del presupuesto.', l_iva: 'IVA habitual', l_validesa: 'Días de validez de la oferta', l_pagament: 'Forma de pago',
     p_final: 'Todo al final', l_textcond: 'Texto de las condiciones (lo puedes retocar)',
@@ -64,9 +64,9 @@ const TX = {
     q_prov: 'Where do you buy your materials?', d_prov: 'Pick your suppliers and enter the discount they give you. Only you see it (in the internal detail), never the client.',
     n_desc: "If you don't know the discount, leave it blank.", l_dte: 'disc.',
     
-    q_hores: 'What do you charge per hour?', d_hores: "We'll use it to work out labour.", l_oficial: 'Tradesman (€/h)', l_ajudant: 'Assistant (€/h)',
+    q_hores: 'What do you charge per hour?', d_hores: "We'll use it to work out labour. If unsure, leave it (40 and 30 €).", l_oficial: 'Tradesman (€/h)', l_ajudant: 'Assistant (€/h)',
     q_material: 'What do you charge for materials?', d_material: "We always start from the manufacturer's list price.",
-    m_pvp: 'List price', m_pvp_d: 'As it is', m_mes: 'List + %', m_mes_d: 'I add a markup', m_menys: 'List − %', m_menys_d: 'I give the client a discount',
+    m_pvp: 'List price', m_pvp_d: 'As it is. If unsure, pick this', m_mes: 'List + %', m_mes_d: 'I add a markup', m_menys: 'List − %', m_menys_d: 'I give the client a discount',
     l_pct: 'What percentage?', l_sub: 'Markup you add to subcontractors (painter, drywall...) in %',
     q_cond: 'VAT and terms', d_cond: 'They appear at the bottom of the quote.', l_iva: 'Usual VAT', l_validesa: 'Days the quote is valid', l_pagament: 'Payment terms',
     p_final: 'All at the end', l_textcond: 'Terms text (you can edit it)',
@@ -162,7 +162,7 @@ async function desa() {
   cfg = await api('/api/configuracio', {method: 'PUT', body: recull()});
   if (e_logo.files[0]) { const fd = new FormData(); fd.append('fitxers', e_logo.files[0]); await fetch('/api/configuracio/fitxers?tipus=logo', {method: 'POST', body: fd}); e_logo.value = ''; }
 }
-async function endavant() { $('#seguent').disabled = true; try { await desa(); if (i < passos.length - 1) { i++; mostra(1); } } catch (x) { toast(x.message); } $('#seguent').disabled = false; }
+async function endavant() { $('#seguent').disabled = true; try { await desa(); if (i < passos.length - 1) { i++; mostra(1); if (i === passos.length - 1) api('/api/configuracio/acaba', {method: 'POST'}).catch(() => {}); } } catch (x) { toast(x.message); } $('#seguent').disabled = false; }
 $('#seguent').onclick = endavant;
 $('#ometre').onclick = () => { if (i < passos.length - 1) { i++; mostra(1); } };
 $('#enrere').onclick = () => { if (i) { i--; mostra(-1); } };

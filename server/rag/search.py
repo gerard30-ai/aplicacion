@@ -20,24 +20,29 @@ class Cercador:
     def cerca(self, q, n=10, font=None, tipus=None, nomes_amb_preu=True, prefereix=(), excloure_fonts=()):
         grups = termes_consulta(q)
         if not grups: return []
-        res = []
+        res = []; reserva = []
         ex_sql = (" AND a.font NOT IN (" + ','.join('?' * len(excloure_fonts)) + ")") if excloure_fonts else ""
         ex_args = list(excloure_fonts)
         # 1) tots els termes; 2) si no hi ha res, relaxa traient l'últim terme cada cop
-        for k in range(len(grups), max(0, len(grups) - 3), -1):
-            sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid
+        variants = [grups] + [grups[:i] + grups[i + 1:] for i in range(len(grups) - 1, 0, -1)] if len(grups) >= 3 else [grups]   # 2) si no, treu UN terme (el que sigui: «endoll doble estanc» -> sense «doble»)
+        variants += [grups[:k] for k in range(len(grups) - 1, max(0, len(grups) - 3), -1)]   # 3) si encara no, treu els últims
+        for gs in variants:
+            if reserva and len(gs) < len(grups) - 1: break   # amb la reserva no es relaxa més d'un terme (seria una altra peça)
+            sql = """SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid LEFT JOIN fonts f ON f.id = a.font
                      WHERE idx MATCH ?""" + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + ex_sql + \
-                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT " + str(max(200, n * 2))
-            args = [self._match(grups[:k])] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args
+                  (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score - 1.5 * COALESCE(f.prioritat, 1) LIMIT " + str(max(200, n * 2))
+            args = [self._match(gs)] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args
             res = self.db.execute(sql, args).fetchall()
-            if res: break
+            if res and any(self.prio.get(r['font'], 1) > -5 for r in res): break
+            reserva = reserva or res; res = []   # només hi ha fonts de reserva (Escoda): prova si relaxant surt una font millor
+        res = res or reserva
         if not res:   # res amb tots els números: busca només per paraules i deixa a dalt els que porten més números de la petició
             parau = [g for g in grups if not any(t.isdigit() or re.fullmatch(r'\d+p?\d*', t) for t in g)]
             nums = [t for g in grups for t in g if t.isdigit()]
             if parau and nums:
-                sql = ("SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid WHERE idx MATCH ?"
+                sql = ("SELECT a.*, bm25(idx, 1.0, 0.3) AS score FROM idx JOIN articles a ON a.id = idx.rowid LEFT JOIN fonts f ON f.id = a.font WHERE idx MATCH ?"
                        + (" AND a.font = ?" if font else "") + (" AND a.tipus = ?" if tipus else "") + ex_sql
-                       + (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score LIMIT 400")
+                       + (" AND a.pvp IS NOT NULL AND a.pvp > 0" if nomes_amb_preu else "") + " ORDER BY score - 1.5 * COALESCE(f.prioritat, 1) LIMIT 400")
                 cand = []
                 for k in range(len(parau), 0, -1):   # si encara no hi ha res, treu paraules des del final
                     args = [self._match(parau[:k])] + ([font] if font else []) + ([tipus] if tipus else []) + ex_args
@@ -58,7 +63,9 @@ class Cercador:
                 if any(f' {m} ' in txt or (PREFIX.get(m) and txt.startswith(' ' + PREFIX[m] + ' ')) for m in prefereix): punt += 1.5
             d['puntuacio'] = round(punt, 3)
             out.append(d)
-        out.sort(key=lambda d: -d['puntuacio'])
+        out.sort(key=lambda d: (-round(d['puntuacio'], 2), d.get('pvp') or 1e9))   # a igual rellevància, el més econòmic primer (una «caixa estanca» sense mida no és la de 54 mòduls)
+        bons = [d for d in out if self.prio.get(d['font'], 1) > -5]   # fonts de reserva (prioritat <= -5, p. ex. Escoda): només quan no hi ha prou res millor
+        if len(bons) >= min(n, 3): out = bons
         return out[:n]
 
     def per_ref(self, refs):

@@ -1,0 +1,188 @@
+/* =====================================================================
+   DISSENY 3 · «Ofici» (des/2026)
+   Sistema de disseny propi: blau petroli (fiable) + coure (l'ofici, les canonades),
+   paper càlid, tinta fosca. Lletra gran, botons amb paraules, contrast AA.
+   S'aplica a l'app (app.html) i a les pàgines que fan servir estil.css.
+   ===================================================================== */
+:root{
+  --petroli:#0b5563;--petroli-2:#0e6e7f;--petroli-fosc:#083d47;--coure:#b85c22;--coure-suau:#f6e7dc;
+  --bg:#f6f4ef;--side:#efece5;--panel:#f2efe9;--fg:#16202a;--mut:#56606b;--line:#ddd8ce;--line2:#c6bfb2;--hover:#e8e4db;--act:#fff;--bub:#fff;--input:#fff;--paper:#fff;--card:#fff;
+  --accent:var(--petroli);--accent2:var(--coure);--acc:var(--petroli);--acc2:var(--coure);
+  --grad:linear-gradient(135deg,#0b5563 0%,#0e6e7f 100%);--ok:#1e7f45;--warn:#a8650f;--danger:#b3261e;--err:#b3261e;
+  --ombra:0 1px 2px #16202a0d,0 4px 16px #16202a0f;--ombra2:0 2px 6px #16202a12,0 16px 40px #0b55631f;--r:16px;
+  --lletra:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --lletra-tit:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-family:var(--lletra)}
+html[data-tema=fosc]{
+  --bg:#0f1518;--side:#0b1013;--panel:#0d1316;--fg:#e9eef0;--mut:#a3b0b7;--line:#22313a;--line2:#33454f;--hover:#16222a;--act:#1a2730;--bub:#152027;--input:#121c22;--paper:#121a1f;--card:#121a1f;
+  --accent:#5cc0cf;--accent2:#e39a63;--acc:#5cc0cf;--acc2:#e39a63;--coure-suau:#3a2416;
+  --grad:linear-gradient(135deg,#147585 0%,#0e5f6d 100%);--ok:#4cc27c;--warn:#e0a84a;--danger:#ff7a6e;--err:#ff7a6e;
+  --ombra:0 1px 2px #0007,0 6px 22px #0008;--ombra2:0 2px 6px #0008,0 18px 44px #0009;color-scheme:dark}
+body{font-family:var(--lletra)!important;font-size:17px;letter-spacing:-.003em}
+::selection{background:color-mix(in srgb,var(--petroli) 25%,transparent)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px;border-radius:10px}
+
+/* ---------- marca: logo propi (bafarada + ona de veu) ---------- */
+.marca i{width:30px!important;height:30px!important;border-radius:9px!important;box-shadow:0 2px 8px #0b556333!important;
+  background:var(--petroli) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10v4M10.5 7.5v9M14 9.5v5M17.5 11v2'/%3E%3C/svg%3E") center/20px no-repeat!important}
+.marca span{font-family:var(--lletra-tit);font-weight:700!important;letter-spacing:-.02em}
+html[data-tema=fosc] .marca i{background-color:#147585!important}
+
+/* ---------- botons ---------- */
+.b{border-radius:12px;font-weight:550;min-height:44px}
+.b.ple,.pan-cap .b.ple{background:var(--petroli)!important;color:#fff!important;border-color:transparent;box-shadow:0 2px 10px #0b556333}
+html[data-tema=fosc] .b.ple,html[data-tema=fosc] .pan-cap .b.ple{background:#147585!important}
+.b.ple:hover{filter:brightness(1.08)}
+.b.vora{background:var(--input);border:1.5px solid var(--line)}
+.b.ico{width:44px;height:44px}
+
+/* ---------- barra lateral ---------- */
+#lateral{background:var(--side);border-right:1px solid var(--line)}
+.b.nou{background:var(--petroli)!important;color:#fff;box-shadow:0 4px 14px #0b556340!important;font-size:16px;min-height:52px}
+html[data-tema=fosc] .b.nou{background:#147585!important}
+.b.nou:hover{filter:brightness(1.08)}
+.b.nou .cercle{background:#ffffff26!important}
+.cerca{min-height:46px}.cerca:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)!important}
+.lat-peu .b{font-size:15.5px}
+.it .num{background:var(--coure-suau)!important;color:var(--coure)!important}
+html[data-tema=fosc] .it .num{color:#f0b184!important}
+.it b{font-size:15px}.it small{font-size:13px}
+.avatar{background:var(--petroli)!important}
+
+/* ---------- estats (pastilles) ---------- */
+.pill{font-size:12.5px;padding:3px 9px}
+.pill.esborrany{color:var(--mut)!important;background:var(--hover)!important}
+.pill.entregat{color:#155e8c!important;background:#e1eef7!important}
+.pill.acceptat{color:var(--ok)!important;background:#e2f3e8!important}
+.pill.rebutjat{color:#8a3a33!important;background:#f6e4e2!important}
+.pill.truca{color:#fff!important;background:var(--coure)!important}
+html[data-tema=fosc] .pill.entregat{color:#8cc8f0!important;background:#13283a!important}
+html[data-tema=fosc] .pill.acceptat{color:#7fdca3!important;background:#12291c!important}
+html[data-tema=fosc] .pill.rebutjat{color:#f2a49c!important;background:#33191a!important}
+
+/* ---------- capçalera ---------- */
+.capcal{height:64px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.capcal .titol{font-family:var(--lletra-tit);font-size:17px}
+#botoPanell{min-height:44px}
+
+/* ---------- inici: veu + targetes ---------- */
+#buit h1{font-family:var(--lletra-tit)!important;background:none!important;-webkit-text-fill-color:currentColor;color:var(--fg)!important;font-weight:700!important;font-size:40px!important;letter-spacing:-.03em!important}
+#buit h1::after{content:'';display:block;width:56px;height:4px;border-radius:4px;background:var(--coure);margin:14px auto 0}
+#buit p{font-size:19px!important;color:var(--mut)}
+.bola .nucli{background:radial-gradient(circle at 32% 28%,#d9f1f4,#5cb8c6 30%,#0b5563 62%,#083d47)!important;box-shadow:inset -10px -14px 30px #0004,0 12px 40px #0b556355!important}
+.bola .aura{background:conic-gradient(from 0deg,#0e6e7f66,#b85c2244,#5cb8c655,#0e6e7f66)!important}
+#buit .bola::before,#buit .bola::after{border-color:color-mix(in srgb,var(--petroli) 35%,transparent)!important}
+#inici{width:100%;max-width:640px;margin:30px auto 0;text-align:left;display:flex;flex-direction:column;gap:22px}
+#inici:empty{display:none}
+.blc h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 6px}
+.blc h3 .i{width:18px;height:18px}
+.blc>p{font-size:15px!important;margin:0 0 10px!important}
+.tj{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;box-shadow:var(--ombra);transition:transform .15s,box-shadow .2s,border-color .2s;animation:apareix .35s both;min-height:72px}
+.tj:hover{transform:translateY(-1px);box-shadow:var(--ombra2);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.tj .num{flex:none;min-width:48px;height:40px;border-radius:11px;background:var(--coure-suau);color:var(--coure);font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+html[data-tema=fosc] .tj .num{color:#f0b184}
+.tj .tx{flex:1;min-width:0}.tj .tx b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tj .tx small{display:block;color:var(--mut);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tj .dr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.tj .dr b{font-size:17px}
+.tj.avisa{border-color:color-mix(in srgb,var(--coure) 45%,var(--line));background:color-mix(in srgb,var(--coure) 6%,var(--paper))}
+
+/* ---------- conversa ---------- */
+.m{font-size:17.5px}
+.m.jo{background:var(--petroli)!important;color:#fff;box-shadow:0 4px 14px #0b556330!important}
+html[data-tema=fosc] .m.jo{background:#147585!important}
+.m.ia .av{background:radial-gradient(circle at 32% 28%,#d9f1f4,#5cb8c6 30%,#0b5563 65%)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--petroli) 14%,transparent)!important}
+.m.ia .txt{background:var(--bub);border-color:var(--line)}
+.passos span.treballant{color:var(--accent)!important}.passos span.treballant::before{background:var(--accent)!important}
+#f{border-radius:24px;box-shadow:var(--ombra2)}
+#f:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),var(--ombra2)!important}
+#txt{font-size:18px!important}
+#mic{background:var(--petroli)!important;box-shadow:0 4px 14px #0b556344!important;width:52px!important;height:52px!important}
+html[data-tema=fosc] #mic{background:#147585!important}
+#mic.on{background:var(--danger)!important}
+.rod{width:46px;height:46px}
+
+/* ---------- panell del pressupost ---------- */
+.pan-cap{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px;background:var(--panel)}
+.pc-top,.pc-acc,.pc-opc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pc-top b{font-family:var(--lletra-tit);font-size:18px;letter-spacing:-.01em}
+.pc-top .tornar{display:none}
+.pc-acc .b{min-height:48px;font-size:15.5px}
+.pc-opc{font-size:14px;color:var(--mut)}.pc-opc .fin{margin:0}
+.estat-sel{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 auto;font-size:14px;color:var(--mut)}
+.estat-sel select{min-height:48px;font-size:15.5px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--fg);padding:0 12px}
+.kpi.gran{background:var(--petroli)!important;color:#fff}
+html[data-tema=fosc] .kpi.gran{background:#147585!important}
+.kpi b{font-size:22px}
+.full .cap td:first-child{border-left-color:var(--coure)!important}
+.doc-cap{background:linear-gradient(180deg,color-mix(in srgb,var(--petroli) 7%,transparent),transparent)!important;border-top:5px solid var(--petroli)}
+.doc-cap .num b{color:var(--petroli)}
+html[data-tema=fosc] .doc-cap .num b{color:var(--accent)}
+.doc-tot div.t{background:var(--petroli)!important;color:#fff!important}
+html[data-tema=fosc] .doc-tot div.t{background:#147585!important}
+.avis{background:color-mix(in srgb,var(--coure) 10%,transparent);border-color:color-mix(in srgb,var(--coure) 40%,transparent)}.avis .i{color:var(--coure)}
+
+/* ---------- ajustos, toast, interruptors ---------- */
+.tema.act,.idiomes button.act{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)!important}
+.interruptor input:checked+span{background:var(--petroli)}
+.toast{background:var(--fg);color:var(--bg)!important;font-size:16px;padding:14px 20px;border-radius:14px;box-shadow:var(--ombra2);max-width:min(92vw,560px);text-align:center}
+
+/* ---------- sense cobertura ---------- */
+body.sense-xarxa .capcal::after{content:'Sense cobertura';position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--coure);color:#fff;font-size:13px;font-weight:600;padding:4px 12px;border-radius:0 0 10px 10px;z-index:5}
+html[lang=es] body.sense-xarxa .capcal::after{content:'Sin cobertura'}html[lang=en] body.sense-xarxa .capcal::after{content:'Offline'}
+
+/* ---------- barra inferior (mòbil): «Prem i parla» gegant ---------- */
+#barraMobil{display:none}
+@media(max-width:800px){
+  body{font-size:18px}
+  .capcal{height:64px;padding:0 8px}
+  .capcal .titol{font-size:17px}
+  .capcal .nom-btn{display:none}
+  #botoPanell span{display:none}#botoPanell{width:48px;padding:0;justify-content:center}
+  .col{padding:20px 16px 8px}
+  .peu{padding:4px 12px 6px}
+  #f{padding:10px 10px 8px 16px}
+  #mic{display:none!important}
+  .avis-peu{display:none}
+  #barraMobil{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;flex:none;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 20px #16202a10}
+  .bm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:600;border-radius:14px;cursor:pointer}
+  .bm .i{width:26px;height:26px}
+  .bm:active{background:var(--hover)}
+  .bm.parla{color:var(--fg);margin-top:-30px;gap:6px}
+  .bm.parla .cercle{width:80px;height:80px;border-radius:50%;background:var(--petroli);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0b556355,0 0 0 6px var(--paper);transition:transform .15s,background .2s}
+  html[data-tema=fosc] .bm.parla .cercle{background:#147585}
+  .bm.parla .cercle .i{width:36px;height:36px}
+  .bm.parla:active .cercle{transform:scale(.94)}
+  .bm.parla.on .cercle{background:var(--danger);animation:pols 1.4s infinite}
+  .bm.parla span:last-child{font-size:15px}
+  #buit h1{font-size:32px!important}
+  #buit p{font-size:18px!important}
+  #buit .bola{width:104px!important;height:104px!important}
+  /* panell a pantalla completa, accions grans amb paraules */
+  #panell{width:100vw!important;border-left:0}
+  body.sense-panell #panell{margin-right:-100vw!important}
+  .pc-top .tornar{display:inline-flex}.pc-top .tanca{display:none}.pc-top b{display:none}
+  .pc-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pc-acc #envBtn{grid-column:1/-1;justify-content:center;min-height:56px;font-size:17px}
+  .pc-acc .b{justify-content:center}
+  .estat-sel{grid-column:1/-1;margin:0;justify-content:space-between}.estat-sel select{flex:1}
+  .pc-opc{gap:10px}
+  .pan-cos{padding:14px 12px 30px}
+  .full{font-size:16px}
+  .tj{padding:12px 14px}
+}
+@media(max-width:380px){#buit h1{font-size:28px!important}.tj .num{min-width:40px}}
+
+/* ---------- pàgines amb estil.css (inici, accés, preus, configuració) ---------- */
+.btn{background:var(--petroli);border-color:var(--petroli);color:#fff;min-height:48px;font-weight:600}
+.btn.sec{background:transparent;color:var(--fg);border-color:var(--line)}
+html[data-tema=fosc] .btn{background:#147585;border-color:#147585;color:#fff}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.it .b{width:34px!important;height:34px!important;min-height:0!important;padding:6px!important}
+.it .txt{min-width:0;flex:1}
+.doc-cap .num small{white-space:nowrap}
+nav.top .enll a.btn{color:#fff}
+/* pàgines de configuració i preus: mateixa lletra i botons de la marca */
+h1,h2,h3,.pas h2,.pag h2,.modal-cap h3{font-family:var(--lletra-tit)!important;letter-spacing:-.025em}
+h1,h2{font-weight:700!important}
+.ple:not(.b),.on:not(.tema):not(.act):not(.bm):not(.rod){background:var(--petroli)!important;color:#fff!important;border-color:var(--petroli)!important}
+html[data-tema=fosc] .ple:not(.b),html[data-tema=fosc] .on:not(.tema):not(.act):not(.bm):not(.rod){background:#147585!important;border-color:#147585!important}
+.barra i{background:var(--coure)!important}

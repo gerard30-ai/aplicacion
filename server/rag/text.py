@@ -13,7 +13,7 @@ SINONIMS = {
     "cable": "cable", "fil": "cable", "manguera": "manguera", "tub": "tubo", "tubs": "tubo",
     "corrugat": "corrugado", "rigid": "rigido", "canal": "canal", "canaleta": "canal",
     "caixa": "caja", "caixes": "caja", "registre": "registro empalme derivacion", "derivacio": "derivacion",
-    "quadre": "cuadro", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia nbh nb1", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
+    "quadre": "cuadro caja", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia nbh nb1", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
     "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
     "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
     "plat": "plato", "banyera": "bañera", "vater": "inodoro", "inodor": "inodoro", "wc": "inodoro", "cisterna": "cisterna",
@@ -33,6 +33,11 @@ SINONIMS = {
     "panell": "panel", "panells": "panel", "mc4": "mc4 conector staubli", "inversor": "inversor", "fotovoltaic": "fotovoltaico fv",
     "suspes": "suspendido", "suspesa": "suspendido", "encastada": "empotrada", "encastat": "empotrado", "moble": "mueble", "reixeta": "rejilla", "seguretat": "seguridad", "creuament": "cruce cruzamiento", "flexible": "flexible",
     "monocomandament": "monomando", "monocomandaments": "monomando", "monomando": "monomando", "bidet": "bidet",
+    "resistencia": "resistencia", "resistencies": "resistencia", "contrabrida": "contrabrida brida", "contrabrides": "contrabrida brida", "anode": "anodo", "anodes": "anodo", "magnesi": "magnesio",
+    "antigel": "antihielo", "microbombolles": "microburbujas", "microbombolla": "microburbujas", "fangs": "lodos", "fang": "lodos", "posada": "puesta", "marxa": "marcha",
+    "telefon": "telefono telefonillo", "telefons": "telefono telefonillo", "interfon": "portero telefonillo interfono", "temporitzada": "temporizado temporizada temporizador", "temporitzat": "temporizado temporizador",
+    "estanc": "estanco estanca", "cega": "ciega", "cec": "ciega", "estanca": "estanco estanca", "estancs": "estanco estanca", "estanques": "estanco estanca", "moduls": "modulos", "superficie": "superficie",
+    "connector": "conector", "connectors": "conector", "sortida": "salida", "fums": "humos", "horitzontal": "horizontal", "vertical": "vertical", "teulada": "tejado cubierta", "proteccions": "protecciones proteccion", "proteccio": "proteccion",
     "mural": "mural", "classe": "clase", "general": "general iga nb1 nbh", "classes": "clase", "fregadero": "fregadero", "pica": "fregadero pica",
 }
 STOP = {"de","del","la","el","els","les","los","las","un","una","uns","per","para","con","amb","i","y","a","en","que","al","metro","metres","metros","amper","ampers","amperes","amperis","amperios","amperio","amp","amps","amperaje"}

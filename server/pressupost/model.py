@@ -29,11 +29,16 @@ def iva(d):
     v = (d.get('tarifes') or {}).get('iva')
     return 0.21 if v is None else v
 
-def preu_venda(pvp, cfg):
-    """Preu de venda d'un article de tarifa: PVP amb el recàrrec (o descompte) que l'empresa ha triat a les preguntes d'inici."""
+def preu_venda(pvp, cfg, desc=''):
+    """Preu de venda d'un article de tarifa: PVP amb el recàrrec (o descompte) que l'empresa ha triat a les preguntes d'inici.
+    config['recarrec_families'] = {'caldera': -3, ...}: % propi per família (paraula o patró dins la descripció); mana sobre el general."""
     if pvp is None: return None
     try: r = float((cfg or {}).get('recarrec_material') or 0)
     except (TypeError, ValueError): r = 0
+    for pat, pct in ((cfg or {}).get('recarrec_families') or {}).items():
+        try:
+            if desc and re.search(pat, desc, re.I): r = float(pct); break
+        except (re.error, TypeError, ValueError): pass
     return r2(pvp * (1 + r / 100)) if r else pvp
 
 def descompte_compra(l, desc):
@@ -155,7 +160,8 @@ def troba_linia(d, quin):
     grups = termes_consulta(quin); millor, pmax = None, 0
     for ci, c in enumerate(d['capitols']):
         for li, l in enumerate(c['linies']):
-            w = set(normalitza(l['art']).split())
+            ws = normalitza(l['art']).split(); w = set(ws)
             p = sum(1 for g in grups if any(x.startswith(t) for t in g for x in w))
+            if p: p += .5 / (1 + min(i for i, x in enumerate(ws) if any(x.startswith(t) for g in grups for t in g)))   # a igualtat, la línia on la paraula surt abans («LATIGUILLO...» abans que «Grifo... latiguillos»)
             if p > pmax: millor, pmax = (ci, li), p
     return millor

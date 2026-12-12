@@ -1,2 +1,2 @@
-{"name":"Pressupost per veu","short_name":"Pressupostos","start_url":"/app","scope":"/","display":"standalone","background_color":"#ffffff","theme_color":"#4f46e5","lang":"ca",
+{"name":"Pressupost per veu","short_name":"Pressupostos","start_url":"/app","scope":"/","display":"standalone","background_color":"#f6f4ef","theme_color":"#0b5563","lang":"ca",
  "icons":[{"src":"/static/pwa/icona-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"/static/pwa/icona-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

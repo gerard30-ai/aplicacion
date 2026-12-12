@@ -7,7 +7,7 @@ const TEXTOS = {
     tg_foto: "Foto d'un plànol o d'un quadre", tg_foto_d: "La llegeixo i et proposo el pressupost", tg_mat: 'Material i hores', tg_mat_d: 'Dicta-ho tal com ho diries a un company',
     tg_mat_o: "Per a Joan Garcia: 20 metres de cable 3x2,5, 6 endolls i 4 hores d'oficial", k_material: 'Material', k_mo: "Mà d'obra", k_total: 'Total IVA inclòs', obra: 'Obra',
     nou: 'Nou pressupost', buscar: 'Buscar client o número', recents: 'Pressupostos', material: 'Buscar material', partides: 'Les meves partides',
-    informes: 'Informes', ajustos: 'Ajustos', empresa: "Dades de l'empresa", sortir: 'Sortir', amagar: 'Amagar la barra', mostrar: 'Mostrar la barra',
+    informes: 'Informes', ajustos: 'Ajustos', preus: 'Els meus preus', preus_desc: 'Preu per hora, marge del material i hores de cada feina.', empresa: "Dades de l'empresa", sortir: 'Sortir', amagar: 'Amagar la barra', mostrar: 'Mostrar la barra',
     veure: 'Pressupost', salutacio_mati: 'Bon dia', salutacio_tarda: 'Bona tarda', salutacio_nit: 'Bona nit', pregunta: "De què va aquest pressupost? Explica'm la feina, per a qui és i on.",
     fin_si: "Oferta de finançament afegida", fin_no: "Oferta de finançament treta", financiacio: 'Afegir oferta de finançament', foto: 'Pujar una foto', mirant_foto: 'Mirant la foto', foto_proposta: "He deixat l'ordre a la caixa d'escriure: revisa-la i prem Enviar.", foto_problemes: 'Problemes que hi veig', 
     revisa_envia: 'Revisa-ho i prem Enviar', nou_titol: 'Pressupost nou', nou_desc: "Com es diu? Posa el nom del client o de l'obra.", nou_ph: 'Ex.: Maria Puig · bany', crear: 'Crear', cancella: 'Cancel·lar', 
@@ -49,7 +49,7 @@ const TEXTOS = {
     tg_foto: 'Foto de un plano o un cuadro', tg_foto_d: 'La leo y te propongo el presupuesto', tg_mat: 'Material y horas', tg_mat_d: 'Díctalo como se lo dirías a un compañero',
     tg_mat_o: 'Para Joan Garcia: 20 metros de cable 3x2,5, 6 enchufes y 4 horas de oficial', k_material: 'Material', k_mo: 'Mano de obra', k_total: 'Total IVA incluido', obra: 'Obra',
     nou: 'Nuevo presupuesto', buscar: 'Buscar cliente o número', recents: 'Presupuestos', material: 'Buscar material', partides: 'Mis partidas',
-    informes: 'Informes', ajustos: 'Ajustes', empresa: 'Datos de la empresa', sortir: 'Salir', amagar: 'Ocultar la barra', mostrar: 'Mostrar la barra',
+    informes: 'Informes', ajustos: 'Ajustes', preus: 'Mis precios', preus_desc: 'Precio por hora, margen del material y horas de cada trabajo.', empresa: 'Datos de la empresa', sortir: 'Salir', amagar: 'Ocultar la barra', mostrar: 'Mostrar la barra',
     veure: 'Presupuesto', salutacio_mati: 'Buenos días', salutacio_tarda: 'Buenas tardes', salutacio_nit: 'Buenas noches', pregunta: '¿De qué va este presupuesto? Cuéntame el trabajo, para quién es y dónde.',
     fin_si: 'Oferta de financiación añadida', fin_no: 'Oferta de financiación quitada', financiacio: 'Añadir oferta de financiación', foto: 'Subir una foto', mirant_foto: 'Mirando la foto', foto_proposta: 'He dejado la orden en la caja de texto: revísala y pulsa Enviar.', foto_problemes: 'Problemas que veo', 
     revisa_envia: 'Revísalo y pulsa Enviar', nou_titol: 'Presupuesto nuevo', nou_desc: '¿Cómo se llama? Pon el nombre del cliente o de la obra.', nou_ph: 'Ej.: Maria Puig · baño', crear: 'Crear', cancella: 'Cancelar', 
@@ -91,7 +91,7 @@ const TEXTOS = {
     tg_foto: 'Photo of a plan or a board', tg_foto_d: "I'll read it and propose the quote", tg_mat: 'Materials and hours', tg_mat_d: "Say it as you'd tell a workmate",
     tg_mat_o: 'For Joan Garcia: 20 metres of 3x2.5 cable, 6 sockets and 4 hours of tradesman', k_material: 'Materials', k_mo: 'Labour', k_total: 'Total incl. VAT', obra: 'Job',
     nou: 'New quote', buscar: 'Search client or number', recents: 'Quotes', material: 'Find material', partides: 'My items',
-    informes: 'Reports', ajustos: 'Settings', empresa: 'Company details', sortir: 'Log out', amagar: 'Hide sidebar', mostrar: 'Show sidebar',
+    informes: 'Reports', ajustos: 'Settings', preus: 'My prices', preus_desc: 'Hourly rate, material margin and hours per job.', empresa: 'Company details', sortir: 'Log out', amagar: 'Hide sidebar', mostrar: 'Show sidebar',
     veure: 'Quote', salutacio_mati: 'Good morning', salutacio_tarda: 'Good afternoon', salutacio_nit: 'Good evening', pregunta: "What's this quote about? Tell me the job, who it's for and where.",
     fin_si: 'Financing offer added', fin_no: 'Financing offer removed', financiacio: 'Add financing offer', foto: 'Upload a photo', mirant_foto: 'Looking at the photo', foto_proposta: "I've put the order in the text box: check it and press Send.", foto_problemes: 'Problems I see', 
     revisa_envia: 'Check it and press Send', nou_titol: 'New quote', nou_desc: 'What is it called? Enter the client or job name.', nou_ph: 'E.g. Maria Puig · bathroom', crear: 'Create', cancella: 'Cancel', 
@@ -180,3 +180,30 @@ const ICONES = {
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 function posaIcones(arrel = document) { arrel.querySelectorAll('[data-i]').forEach(e => { if (!e.querySelector('svg.i')) e.insertAdjacentHTML('afterbegin', ic(e.dataset.i)); }); }
+
+// ---- Disseny 3 (des/2026): enviar al client, duplicar, seguiment, mode obra i sense cobertura ----
+Object.assign(TEXTOS.ca, {entregat: 'Enviat', rebutjat: 'Perdut', envia: 'Envia al client', envia_msg: 'Hola{c}, aquí tens el pressupost {n}{e}. El pots veure i acceptar aquí: {u}',
+  envia_ok: "Enllaç copiat. Enganxa'l al WhatsApp o al correu del client.", duplica: 'Duplica', duplicat: 'Còpia feta: pressupost {n}. Canvia el que calgui parlant.',
+  truca: 'Truca', per_trucar: 'Per trucar', per_trucar_d: "Fa més d'una setmana que vas enviar aquests pressupostos i encara no han dit res.", ultims: 'Últims pressupostos', veure_tots: 'Veure tots',
+  parla_gran: 'Prem i parla', atura_gran: 'Prem per acabar', llista_m: 'Pressupostos', veure_m: 'Pressupost', nou_m: 'Nou',
+  sense_xarxa: "Ara no hi ha cobertura. Ho tinc guardat i ho enviaré sol quan tornis a tenir senyal.", cua_enviada: 'Torna a haver-hi cobertura: he enviat el que tenies pendent.',
+  estat_t: 'Com està', opcions: 'Més opcions', tornar_xat: 'Tornar a la conversa'});
+Object.assign(TEXTOS.es, {entregat: 'Enviado', rebutjat: 'Perdido', envia: 'Enviar al cliente', envia_msg: 'Hola{c}, aquí tienes el presupuesto {n}{e}. Lo puedes ver y aceptar aquí: {u}',
+  envia_ok: 'Enlace copiado. Pégalo en el WhatsApp o el correo del cliente.', duplica: 'Duplicar', duplicat: 'Copia hecha: presupuesto {n}. Cambia lo que haga falta hablando.',
+  truca: 'Llama', per_trucar: 'Para llamar', per_trucar_d: 'Hace más de una semana que enviaste estos presupuestos y aún no han dicho nada.', ultims: 'Últimos presupuestos', veure_tots: 'Ver todos',
+  parla_gran: 'Pulsa y habla', atura_gran: 'Pulsa para acabar', llista_m: 'Presupuestos', veure_m: 'Presupuesto', nou_m: 'Nuevo',
+  sense_xarxa: 'Ahora no hay cobertura. Lo tengo guardado y lo enviaré solo cuando vuelvas a tener señal.', cua_enviada: 'Vuelve a haber cobertura: he enviado lo que tenías pendiente.',
+  estat_t: 'Cómo está', opcions: 'Más opciones', tornar_xat: 'Volver a la conversación'});
+Object.assign(TEXTOS.en, {entregat: 'Sent', rebutjat: 'Lost', envia: 'Send to client', envia_msg: 'Hello{c}, here is quote {n}{e}. You can view and accept it here: {u}',
+  envia_ok: "Link copied. Paste it into the client's WhatsApp or email.", duplica: 'Duplicate', duplicat: 'Copy made: quote {n}. Change what you need by voice.',
+  truca: 'Call', per_trucar: 'To call', per_trucar_d: "You sent these quotes over a week ago and haven't heard back.", ultims: 'Latest quotes', veure_tots: 'See all',
+  parla_gran: 'Press and talk', atura_gran: 'Press to finish', llista_m: 'Quotes', veure_m: 'Quote', nou_m: 'New',
+  sense_xarxa: "No signal right now. I've saved it and will send it as soon as you're back online.", cua_enviada: "You're back online: I've sent what was pending.",
+  estat_t: 'Status', opcions: 'More options', tornar_xat: 'Back to the chat'});
+Object.assign(ICONES, {
+  send: '<path d="M14.5 4.5 21 3l-1.5 6.5"/><path d="M21 3 10 14"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  dup: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 12.5v6"/><path d="M12.5 15.5h6"/>',
+  wifioff: '<path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M12 20h.01"/>',
+});
