@@ -21,3 +21,19 @@ Això ho fa una persona amb accés al compte del proveïdor; el codi ja ho té t
 4. **Crear els usuaris del pilot** des del panell admin (`/admin`), amb contrasenya aleatòria; cada un puja el seu pressupost d'exemple a Ajustos per copiar-ne el format.
 5. **Tarifes de cada instal·lador.** Cada pilot puja la tarifa del seu distribuïdor (Excel, CSV, BC3 o PDF) des del clip del xat (l'app la reconeix com a tarifa i ofereix aplicar-la) o per `POST /api/tarifes/importa`. S'indexa només al seu espai (`dades/usuaris/<id>/fonts`) i té prioritat sobre la base comuna. El catàleg Saltoki és privat fins que el propietari decideixi el contrari.
 6. **Què es copia al servidor.** Només el `cataleg.db` reconstruït sense preus nets (la font «saltoki» amb PVP, sense la columna «net»). Mai l'Excel/CSV original de Saltoki, que té el preu net, ni la carpeta `dades/fonts` sencera. Les fonts privades (`base_pvp`, `partides_salfon`, `historic_*`) no han d'anar al servidor si no és per al propietari.
+
+## Llista per publicar-la a internet (12/2026)
+| Què | Estat | Qui |
+|---|---|---|
+| Domini i nom definitiu (comprovar marca a l'OEPM/EUIPO, classes 9 i 42) | pendent | Gerard |
+| Servidor a la UE (VPS de 2 vCPU / 4 GB, p. ex. Hetzner o OVH; no serveix un allotjament compartit) | pendent | Gerard (contractar) |
+| HTTPS (Caddy ja configurat a `deploy/Caddyfile`; cal per al micròfon al mòbil) | a punt | — |
+| Copiar només `cataleg.db` sense nets + `normativa.db` (mai `app.db`, fonts privades ni factures) | a punt (instruccions a dalt) | — |
+| Stripe: claus a `.env` (mai per xat), preus dels plans i prova de 14 dies | codi fet, falten claus | Gerard |
+| Textos legals: avís legal, privacitat (RGPD), condicions, cookies (només tècniques) | pendent | Gerard / gestoria |
+| Contracte d'encàrrec de tractament (DPA) amb els instal·ladors | pendent | Gerard |
+| Permís escrit dels fabricants per mostrar les tarifes PVP | esborrany fet, no enviat | Gerard |
+| Azure: passar a pagament per ús i demanar quota «Data Zone EU» | pendent (abans del 5/1) | Gerard |
+| Còpies de seguretat diàries fora del servidor | script fet (`backup`) | — |
+| Empresa de demostració sense dades reals: `python -m server.demo` | fet | — |
+| 5 pilots: cada empresa té les seves dades separades (provat a `tests/test_multiempresa.py` i `tests/test_seguiment.py`) | a punt | — |

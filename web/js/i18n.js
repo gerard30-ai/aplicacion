@@ -180,3 +180,30 @@ const ICONES = {
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 function posaIcones(arrel = document) { arrel.querySelectorAll('[data-i]').forEach(e => { if (!e.querySelector('svg.i')) e.insertAdjacentHTML('afterbegin', ic(e.dataset.i)); }); }
+
+// ---- Disseny 3 (des/2026): enviar al client, duplicar, seguiment, mode obra i sense cobertura ----
+Object.assign(TEXTOS.ca, {entregat: 'Enviat', rebutjat: 'Perdut', envia: 'Envia al client', envia_msg: 'Hola{c}, aquí tens el pressupost {n}{e}. El pots veure i acceptar aquí: {u}',
+  envia_ok: "Enllaç copiat. Enganxa'l al WhatsApp o al correu del client.", duplica: 'Duplica', duplicat: 'Còpia feta: pressupost {n}. Canvia el que calgui parlant.',
+  truca: 'Truca', per_trucar: 'Per trucar', per_trucar_d: "Fa més d'una setmana que vas enviar aquests pressupostos i encara no han dit res.", ultims: 'Últims pressupostos', veure_tots: 'Veure tots',
+  parla_gran: 'Prem i parla', atura_gran: 'Prem per acabar', llista_m: 'Pressupostos', veure_m: 'Pressupost', nou_m: 'Nou',
+  sense_xarxa: "Ara no hi ha cobertura. Ho tinc guardat i ho enviaré sol quan tornis a tenir senyal.", cua_enviada: 'Torna a haver-hi cobertura: he enviat el que tenies pendent.',
+  estat_t: 'Com està', opcions: 'Més opcions', tornar_xat: 'Tornar a la conversa'});
+Object.assign(TEXTOS.es, {entregat: 'Enviado', rebutjat: 'Perdido', envia: 'Enviar al cliente', envia_msg: 'Hola{c}, aquí tienes el presupuesto {n}{e}. Lo puedes ver y aceptar aquí: {u}',
+  envia_ok: 'Enlace copiado. Pégalo en el WhatsApp o el correo del cliente.', duplica: 'Duplicar', duplicat: 'Copia hecha: presupuesto {n}. Cambia lo que haga falta hablando.',
+  truca: 'Llama', per_trucar: 'Para llamar', per_trucar_d: 'Hace más de una semana que enviaste estos presupuestos y aún no han dicho nada.', ultims: 'Últimos presupuestos', veure_tots: 'Ver todos',
+  parla_gran: 'Pulsa y habla', atura_gran: 'Pulsa para acabar', llista_m: 'Presupuestos', veure_m: 'Presupuesto', nou_m: 'Nuevo',
+  sense_xarxa: 'Ahora no hay cobertura. Lo tengo guardado y lo enviaré solo cuando vuelvas a tener señal.', cua_enviada: 'Vuelve a haber cobertura: he enviado lo que tenías pendiente.',
+  estat_t: 'Cómo está', opcions: 'Más opciones', tornar_xat: 'Volver a la conversación'});
+Object.assign(TEXTOS.en, {entregat: 'Sent', rebutjat: 'Lost', envia: 'Send to client', envia_msg: 'Hello{c}, here is quote {n}{e}. You can view and accept it here: {u}',
+  envia_ok: "Link copied. Paste it into the client's WhatsApp or email.", duplica: 'Duplicate', duplicat: 'Copy made: quote {n}. Change what you need by voice.',
+  truca: 'Call', per_trucar: 'To call', per_trucar_d: "You sent these quotes over a week ago and haven't heard back.", ultims: 'Latest quotes', veure_tots: 'See all',
+  parla_gran: 'Press and talk', atura_gran: 'Press to finish', llista_m: 'Quotes', veure_m: 'Quote', nou_m: 'New',
+  sense_xarxa: "No signal right now. I've saved it and will send it as soon as you're back online.", cua_enviada: "You're back online: I've sent what was pending.",
+  estat_t: 'Status', opcions: 'More options', tornar_xat: 'Back to the chat'});
+Object.assign(ICONES, {
+  send: '<path d="M14.5 4.5 21 3l-1.5 6.5"/><path d="M21 3 10 14"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  dup: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 12.5v6"/><path d="M12.5 15.5h6"/>',
+  wifioff: '<path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M12 20h.01"/>',
+});

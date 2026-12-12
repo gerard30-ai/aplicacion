@@ -160,7 +160,8 @@ def troba_linia(d, quin):
     grups = termes_consulta(quin); millor, pmax = None, 0
     for ci, c in enumerate(d['capitols']):
         for li, l in enumerate(c['linies']):
-            w = set(normalitza(l['art']).split())
+            ws = normalitza(l['art']).split(); w = set(ws)
             p = sum(1 for g in grups if any(x.startswith(t) for t in g for x in w))
+            if p: p += .5 / (1 + min(i for i, x in enumerate(ws) if any(x.startswith(t) for g in grups for t in g)))   # a igualtat, la línia on la paraula surt abans («LATIGUILLO...» abans que «Grifo... latiguillos»)
             if p > pmax: millor, pmax = (ci, li), p
     return millor

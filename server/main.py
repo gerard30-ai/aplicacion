@@ -397,6 +397,22 @@ async def api_pressupost_nou(req: Request, u=Depends(cal_oficial)):
 @app.get('/api/pressupostos/{pid}')
 def api_pressupost(pid: int, u=Depends(cal_oficial)): return _pres(u['id'], pid)
 
+@app.post('/api/pressupostos/{pid}/duplica')
+def api_pressupost_duplica(pid: int, u=Depends(cal_oficial)):
+    """Fa una còpia d'un pressupost (amb número nou i data d'avui) per adaptar-la a una altra obra semblant."""
+    import datetime
+    p = _pres(u['id'], pid); cfg = config_usuari(u['id'])
+    nums = [int(r['numero']) for r in db.q("SELECT numero FROM pressupostos WHERE usuari_id=?", (u['id'],)) if str(r['numero']).isdigit()]
+    num = max(nums + [int(cfg.get('ultim_numero') or 0)]) + 1
+    d = p['dades']; d['num'] = str(num); d['data'] = datetime.date.today().strftime('%d/%m/%Y'); d.pop('signatura', None); d.pop('token', None)
+    nou = db.q("INSERT INTO pressupostos(usuari_id, numero, client, obra, dades, total) VALUES (?,?,?,?,?,?)",
+               (u['id'], str(num), p['client'], p['obra'], json.dumps(d, ensure_ascii=False), p['total']))
+    try:
+        from .pressupost import pdf as PDF
+        for v in ('client', 'intern'): PDF.genera(d, v, os.path.join(flux.carpeta(u['id'], num), f"{num}_{v}.pdf"), cfg.get('empresa') or {})
+    except Exception as e: print('Duplica: PDF no generat:', e)
+    return _pres(u['id'], nou)
+
 @app.get('/api/pressupostos/{pid}/conversa')
 def api_conversa(pid: int, u=Depends(cal_oficial)):
     _pres(u['id'], pid)

@@ -6,7 +6,7 @@ posaIcones(); tradueix();
 let EMP = {}; api('/api/configuracio').then(c => EMP = c.empresa || {}).catch(() => {});
 api('/api/jo').then(u => { JO = u; qui.textContent = u.empresa || u.nom || u.email; inicial.textContent = (qui.textContent || '·').trim()[0].toUpperCase(); salutacio.textContent = salut();
   if (u.rol_empresa && u.rol_empresa !== 'propietari') { const sp = document.getElementById('secPreus'); if (sp) sp.style.display = 'none'; }
-  if (u.rol_empresa === 'ajudant') { document.querySelectorAll('[data-p]').forEach(b => { if (b.dataset.p !== 'parts') b.style.display = 'none'; }); pagina('parts'); } }).catch(() => location.href = '/login');
+  if (u.rol_empresa === 'ajudant') { document.querySelectorAll('[data-p]').forEach(b => { if (b.dataset.p !== 'parts') b.style.display = 'none'; }); pagina('parts'); } }).catch(() => { if (navigator.onLine) location.href = '/login'; });
 if (innerWidth < 800) document.body.classList.add('sense-lateral');
 document.body.classList.add('sense-panell');
 estatBola.textContent = t('llest');
@@ -39,7 +39,7 @@ function pagina(p) {
 }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
-function posaTitol() { if (paginaAct !== 'xat') return;
+function posaTitol() { if (P && window.panTitol) panTitol.textContent = `${t('pressupost')} ${P.numero}`; if (paginaAct !== 'xat') return;
   if (!P) { titol.textContent = MARCA; return; }
   const obra = P.obra || (P.dades || {}).titol || '', cli = P.client || ((P.dades || {}).client || [])[0] || '';
   titol.innerHTML = `<span>${esc(t('pressupost'))} ${esc(P.numero)}</span>
@@ -111,9 +111,9 @@ async function carregaLlista() {
   const f = (filtre.value || '').toLowerCase();
   ps.filter(p => !f || (p.client || '').toLowerCase().includes(f) || String(p.numero).includes(f)).forEach(p => (g[p.client || t('sense_client')] ??= []).push(p));
   llista.innerHTML = Object.entries(g).map(([c, l]) => `<h4>${esc(c)}</h4>` + l.map((p, i) =>
-    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><div class="txt"><b>${esc(p.obra || p.client || t('sense_titol'))}</b><small><span class="pill ${esc(p.estat)}">${esc(t(p.estat))}</span><span class="tab">${eur(p.total)}</span></small></div><button class="b ico" title="${esc(t('canvia_nom'))}" onclick="event.stopPropagation();canviaNom(${p.id})">${ic('edit')}</button><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
+    `<div class="it ${P && P.id === p.id ? 'act' : ''}" style="animation-delay:${Math.min(i, 8) * 20}ms" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><div class="txt"><b>${esc(p.obra || p.client || t('sense_titol'))}</b><small><span class="pill ${esc(p.estat)}">${esc(t(p.estat))}</span>${perTrucar(p) ? `<span class="pill truca">${esc(t('truca'))}</span>` : ''}<span class="tab">${eur(p.total)}</span></small></div><button class="b ico" title="${esc(t('canvia_nom'))}" onclick="event.stopPropagation();canviaNom(${p.id})">${ic('edit')}</button><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="event.stopPropagation();esborraP(${p.id}, '${esc(p.numero)}')">${ic('trash')}</button></div>`).join('')).join('')
     || `<p class="mut pet" style="padding:8px 10px">${t('cap_pressupost')}</p>`;
-  return ps;
+  pintaInici(ps); return ps;
 }
 async function obre(id) {
   pagina('xat');
@@ -138,6 +138,44 @@ facBtn.onclick = async () => {
   try { const f = await api(`/api/pressupostos/${P.id}/factura`, {method: 'POST'}); toast('Factura ' + f.codi + ' creada'); window.open(`/api/factures/${f.id}/pdf`, '_blank'); }
   catch (e) { toast(e.message); }
 };
+// ---------- seguiment: enviar al client, duplicar, per trucar ----------
+const perTrucar = p => p.estat === 'entregat' && p.actualitzat && (Date.now() - new Date(p.actualitzat.replace(' ', 'T') + 'Z')) > 7 * 864e5;
+function pintaInici(ps) {
+  const el = document.getElementById('inici'); if (!el) return;
+  const truca = ps.filter(perTrucar).slice(0, 4), ult = ps.filter(p => p.total > 0 && !perTrucar(p)).slice(0, 4);
+  const targ = (p, cls) => `<button type="button" class="tj ${cls || ''}" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><span class="tx"><b>${esc(p.client || t('sense_client'))}</b><small>${esc(p.obra || t('sense_titol'))}</small></span><span class="dr"><b class="tab">${eur(p.total)}</b><span class="pill ${cls ? 'truca' : esc(p.estat)}">${esc(t(cls ? 'truca' : p.estat))}</span></span></button>`;
+  el.innerHTML = (truca.length ? `<section class="blc"><h3>${ic('phone')}<span>${esc(t('per_trucar'))}</span></h3><p class="mut">${esc(t('per_trucar_d'))}</p>${truca.map(p => targ(p, 'avisa')).join('')}</section>` : '')
+    + (ult.length ? `<section class="blc"><h3>${ic('list')}<span>${esc(t('ultims'))}</span></h3>${ult.map(p => targ(p)).join('')}</section>` : '');
+}
+async function enviaClient() {
+  if (!P) return;
+  try {
+    const r = await api(`/api/pressupostos/${P.id}/enllac`, {method: 'POST'});
+    const url = r.url && r.url.startsWith('http') ? r.url : location.origin + '/p/' + r.token;
+    const cli = P.client || ((P.dades || {}).client || [])[0] || '', emp = EMP.nom || JO.empresa || '';
+    const text = t('envia_msg', {c: cli ? ' ' + cli.split(' ')[0].charAt(0) + cli.split(' ')[0].slice(1).toLowerCase() : '', n: P.numero, e: emp ? ' de ' + emp : '', u: url});
+    if (P.estat === 'esborrany') { estatP.value = 'entregat'; await canviaEstat(); }
+    if (navigator.share) { try { await navigator.share({title: `${t('pressupost')} ${P.numero}`, text}); return; } catch (x) { if (x.name === 'AbortError') return; } }
+    await navigator.clipboard?.writeText(text).catch(() => {});
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); toast(t('envia_ok'), 5000);
+  } catch (x) { toast(x.message); }
+}
+async function duplica(id) {
+  const n = await api(`/api/pressupostos/${id || P.id}/duplica`, {method: 'POST'}); await obre(n.id); toast(t('duplicat', {n: n.numero}), 5000);
+}
+// ---------- sense cobertura: les ordres es guarden i s'envien soles quan torna el senyal ----------
+const cua = () => JSON.parse(localStorage.getItem('cua') || '[]'), desaCua = c => localStorage.setItem('cua', JSON.stringify(c));
+async function buidaCua() {
+  let c = cua(); if (!c.length || !navigator.onLine || ocupat) return;
+  desaCua([]);
+  for (const x of c) { try { if (!P || P.id !== x.pid) await obre(x.pid); await envia(x.ordre); } catch (e) { desaCua([...cua(), x]); return; } }
+  toast(t('cua_enviada'), 5000);
+}
+addEventListener('online', () => { document.body.classList.remove('sense-xarxa'); buidaCua(); });
+addEventListener('offline', () => document.body.classList.add('sense-xarxa'));
+if (!navigator.onLine) document.body.classList.add('sense-xarxa');
+// el botó gran «Prem i parla» segueix l'estat del micròfon
+new MutationObserver(() => { const on = mic.classList.contains('on'); micGran.classList.toggle('on', on); micGranTxt.textContent = t(on ? 'atura_gran' : 'parla_gran'); }).observe(mic, {attributes: true, attributeFilter: ['class']});
 function enllacos() { pdfC.href = `/api/pressupostos/${P.id}/pdf/client`; pdfI.href = `/api/pressupostos/${P.id}/pdf/intern`; }
 async function canviaEstat() { if (P) { P = await api('/api/pressupostos/' + P.id, {method: 'PATCH', body: {estat: estatP.value}}); carregaLlista(); posaTitol(); } }
 function setVista(v) { vista = v; vClient.classList.toggle('act', v === 'client'); vIntern.classList.toggle('act', v === 'intern'); if (P) pinta(P.dades, P.totals); }
@@ -188,6 +226,7 @@ async function envia(ordre, jaMostrat) {
   estatBolaSet('pensa', t('treballant') + '...'); AG.forEach(a => llum(a));
   if (innerWidth >= 1100) togglePanell(true);
   try {
+    if (!navigator.onLine) throw new TypeError('offline');
     const r = await fetch(`/api/pressupostos/${P.id}/ordre`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ordre, idioma: IDIOMA})});
     if (!r.ok) throw new Error((await r.json()).detail);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
@@ -197,7 +236,10 @@ async function envia(ordre, jaMostrat) {
       while ((i = buf.indexOf('\n\n')) >= 0) { const bloc = buf.slice(0, i); buf = buf.slice(i + 2);
         if (bloc.startsWith('data: ')) await esdeveniment(JSON.parse(bloc.slice(6))); }
     }
-  } catch (x) { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
+  } catch (x) {
+    if (x instanceof TypeError) { desaCua([...cua(), {pid: P.id, ordre}]); await respon(t('sense_xarxa')); estatBolaSet('', t('llest')); }   // sense cobertura: es guarda
+    else { await respon(t('error', {e: x.message}), true); estatBolaSet('', 'Error'); }
+  }
   ocupat = false; env.disabled = !txt.value.trim();
 }
 async function respon(text, error) {
@@ -355,7 +397,7 @@ let tC; cq.oninput = () => { clearTimeout(tC); tC = setTimeout(async () => {
   cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet">${esc(r.categoria || '')}</div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || `<tr><td colspan=4 class="mut">${t('sense_res')}</td></tr>`;
 }, 200); };
 api('/api/fonts').then(f => cfonts.textContent = f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '));
-carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost(); });
+carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost(); setTimeout(buidaCua, 1500); });
 
 // ---------- partides pròpies ----------
 let PARTS = [], PE = null;

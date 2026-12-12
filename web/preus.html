@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4f46e5"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>Els meus preus</title>
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5563"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>Els meus preus</title>
 <script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
 :root{--bg:#faf9f6;--fg:#262624;--mut:#6f6e69;--line:#d6d3ca;--line2:#bfbcb2;--hover:#e9e7e0;--input:#fff;--paper:#fff;--accent:#2f6fe4;--ok:#1f8a4c}
@@ -20,7 +20,7 @@ input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-rad
 .prop .bt{padding:10px 18px;font-size:17px}.prop .si.on{background:var(--ok);border-color:var(--ok);color:#fff}.prop .no.on{background:var(--fg);color:var(--bg)}
 .peu{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:14px 20px;display:flex;justify-content:center;gap:12px}
 @media(max-width:560px){h1{font-size:29px}.fila{flex-wrap:wrap}input{width:100px}}
-</style></head><body>
+</style><link rel="stylesheet" href="/static/css/marca.css"></head><body>
 <div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><a class="bt" href="/app" id="tornar">← Tornar</a></div>
 <main>
  <h1 id="t_titol">Els meus preus</h1>

@@ -36,3 +36,9 @@ def test_baixant_diametre_i_config_empresa():
 def test_titol_abans_dels_dos_punts():
     acc = regles('Reforma de lavabo: inodor de tanc baix amb cisterna i seient')
     assert acc[0] == {'op': 'titol', 'titol': 'Reforma de lavabo'} and acc[1]['cerca'] == 'inodor de tanc baix'
+
+def test_feines_petites():
+    assert RC.hores_aigua([], "canvi d'aixeta del lavabo", {}) == (1.0, ['aixeta'])
+    assert RC.hores_aigua([], 'desembussar la pica', {}) == (2.0, ['desembus'])
+    assert RC.hores_aigua([], 'instal·lar un grup de pressió', {})[1] == ['grup_pressio']
+    assert 'aixeta' not in RC.hores_aigua([], 'reforma de bany amb aixeta monocomandament', {})[1]

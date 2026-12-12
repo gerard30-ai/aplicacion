@@ -260,7 +260,9 @@ def combina(model, regl, demana_partida=False):
             w = {arrel(x) for x in normalitza(txt or '').split()}
             return any(any(x.startswith(o) or o.startswith(x) for x in w for o in obj if len(o) > 2) for obj in objectius)
         ops = {a['op'] for a in rt}
-        out = [a for a in out if a.get('op') not in ops and not (a.get('op') == 'afegir' and toca(a.get('cerca')))] + rt
+        out = [a for a in out if a.get('op') not in ops and not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + rt
+        hq = [a for a in regl if a.get('hereta_q')]   # «canvia X per Y»: la Y nova sí que s'afegeix (i no la versió del model)
+        if hq: out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + [a for a in hq if a not in out]
     for a in out:
         if a.get('op') == 'afegir':
             if not a.get('quantitat'): a['quantitat'] = 1
@@ -283,8 +285,10 @@ def regles(ordre):
     mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
     if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
     m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)(?:\s+(?:de|d')\s*([A-ZÀ-Ú][\wÀ-ú'·]+(?: (?:de |del |d')?[A-ZÀ-Ú][\wÀ-ú'·]+)*))?\s*:?", o)
+    if m and re.match(r"(?i)\s*(?:canvia|cambia|substitueix|sustituye)\b", o) and re.match(r"(?i)per\b", m.group(0)): m = None   # «canvia els endolls per Simon»: és una marca
     if m: acc.append({'op': 'client', 'nom': m.group(1), **({'poblacio': m.group(2)} if m.group(2) else {})}); o = o.replace(m.group(0), ' ')   # «per a en Joan Serra de Premià»
-    o = re.sub(r'(?i)^\s*(?:fes\s+(?:un\s+|el\s+)?)?(?:pressupost|presupuesto|ppto)\s+(?=\d)', '', o)   # «Pressupost per a X: 2 endolls»
+    o = re.sub(r'(?i)^\s*(?:fes\s+(?:un\s+|el\s+)?)?(?:pressupost|presupuesto|ppto)\s+(?=\d)', '', o)
+    o = re.sub(r'(?i)^\s*(?:fes(?:-me)?\s+(?:un\s+|el\s+)?)?(?:pressupost|presupuesto|ppto)\s*(?::|\s{2,})\s*', '', o)   # «fes un pressupost per a X: canvi de termo»   # «Pressupost per a X: 2 endolls»
     if re.search(r"(?i)\b(finan[cç]|financiaci)", o):
         return acc + [{'op': 'financiacio', 'activa': not re.search(r"(?i)\b(treu|quita|sense|sin|elimina|esborra)\b", o)}]
     if re.search(r'\b(castell[aà]|castellano|en español)\b', o, re.I): acc.append({'op': 'idioma', 'idioma': 'es'}); return acc or [{'op': 'idioma', 'idioma': 'es'}]
@@ -292,7 +296,7 @@ def regles(ordre):
     for k, pat in (('oficial', r'oficial'), ('ajudant', r'ajudant|ayudante|aprenent'), ('parella', r'parella|pareja')):
         mm = re.search(NUM + r"\s*(?:h(?:ores?|oras?)?\s*)?(?:d'|de |del )?(?:" + pat + ')', o, re.I)
         if mm: mo[k] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
-    mm = re.search(r"(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
+    mm = re.search(r"(?:(?:puja|baixa|posa|deixa|canvia|sube|baja|pon|deja)\s+(?:la |el )?)?(?:m[aà] d'obra|mano de obra|preu tancat)[^\d]*" + NUM + r"\s*(?:€|euros?)?", o, re.I)
     if mm: mo['preu_tancat'] = _n(mm.group(1)); o = o.replace(mm.group(0), ' ')
     if mo:
         acc.append({'op': 'ma_obra', **mo}); o = re.sub(r"(?i)\b(?:la |el )?m[aà] d'obra\s*(?::|s[oó]n|[eé]s)?|\b(?:tancats?|tancat)\b|\bpreu tancat\b", ' ', o)
@@ -335,10 +339,19 @@ def regles(ordre):
         if acc and acc[-1].get('op') == 'client' and acc[-1].get('adreca') and not acc[-1].get('poblacio') and re.fullmatch(r"[A-ZÀ-Ú][\wÀ-ú']+(?: [A-ZÀ-Ú][\wÀ-ú']+)*", t):
             acc[-1]['poblacio'] = t; continue   # «carrer Major 12, Vilassar»: la població va amb l'adreça
         if re.fullmatch(r"(?i)(?:fes|fer|fesme|haz|fes-lo|fes-la)", t): continue
+        if re.match(r"(?i)(?:posa'?n|posa-hi|afegeix-ne|afegeix|pon|añade)\s+\d+\s+m[eé]s\b", t) and not re.search(r"(?i)m[eé]s\s+(?:de\s+)?\w{4,}.*\d", t):
+            continue   # «posa'n 3 més (de X)»: és sumar a una línia que ja hi és; ho resol el model amb el pressupost al davant
         mt = re.match(r"([^:\d]{3,50}):\s*(.+)$", t)   # «Reforma de lavabo: inodor...»: el que va abans dels dos punts és el nom de la feina
         if mt and len(mt.group(1).split()) <= 6 and not re.search(r"(?i)pressupost|presupuesto|ppto|\bper a\b|\bpara\b|\bper\b", mt.group(1)) and not MATERIAL_PARAULES.search(mt.group(1)):
             if not any(a.get('op') == 'titol' for a in acc): acc.append({'op': 'titol', 'titol': mt.group(1).strip()})
             t = mt.group(2).strip()
+        mx = re.match(r"(?i)(?:canviar|canvia|cambiar|cambia|substitueix|substituir|sustituye|sustituir)\s+(?:el |la |els |les |l')?(.+?)\s+per\s+(?:(?:un|una|uns|unes|el|la|els|les)\s+)?(?:de |d')?(.+)$", t)
+        if mx and not re.search(r"(?i)\b(preu|precio|quantitat)\b", mx.group(1)):   # «canvia el termo per un de 100 litres»: treu l'un i posa l'altre
+            nou = mx.group(2).strip()
+            arrel = normalitza(mx.group(1)).split()[-1][:5] if normalitza(mx.group(1)).split() else ''
+            if arrel and arrel not in normalitza(nou):
+                nou = f"{mx.group(1)} {nou}"   # «per un de 100 litres» -> «termo 100 litres»
+            acc += [{'op': 'treure', 'quin': mx.group(1).strip(), 'si_hi_es': True}, {'op': 'afegir', 'cerca': nou, 'quantitat': 1, 'hereta_q': True, 'de': mx.group(1).strip()}]; continue
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
         if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", ordre) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
             marca_t = next((m for m in MARQUES_NOMS if m in ordre.lower()), '')
@@ -366,6 +379,9 @@ def regles(ordre):
         mm = re.match(r"(?:subcontracta|pladur|pintor|fuster|paleta|guixaire)\b(.*?)" + NUM + r"\s*(?:€|euros?)", t, re.I)
         if mm: acc.append({'op': 'subcontracta', 'text': t[:mm.start(2)].strip(), 'cost': _n(mm.group(2))}); continue
         t = re.sub(r"(?i)^(?:canviar|canvia|substituir|substitueix|cambiar|reposa|repos)\s+(?=\d)", '', t)
+        if re.search(r'\d', t) or not any(a.get('op') == 'client' for a in acc):
+            t = re.sub(r"(?i)^(?:canvi|cambio|substituci[oó]|sustituci[oó]|instal\.?laci[oó]|instalaci[oó]n|muntatge|montaje|subministrament i muntatge)\s+(?:de |d'|del )(?=\w)", '', t)
+        if re.search(r'\d', t): t = re.sub(r"(?i)\s+m[eé]s$", '', t)   # «posa 3 endolls més»   # «canvi de termo de 80 l» -> el material és el termo
         mm = re.match(r"(?:afegeix|afegir|posa|pon|añade|i\s)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
         if mm and mm.group(3): acc.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1)), **({'unitat': 'm'} if re.match(r'(?i)(m|metres?|metros?|ml)$', mm.group(2) or '') else {})}); continue
         t2 = re.sub(r"^(afegeix|afegir|posa|pon|añade)\s+(un |una |el |la )?", '', t, flags=re.I)
@@ -568,7 +584,8 @@ def cerca(entrada, ex: Execucio):
     from ..pressupost import receptes as RC   # petit material que sempre hi va (FV per plaques, accessoris d'inox), ajustable per empresa
     accions, _ = RC.expandeix_fv(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
-    accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {})
+    ja = ' | '.join(str(l.get('art', '')) for c in ((entrada.get('estat') or {}).get('capitols') or []) for l in c.get('linies', []))
+    accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {}, ja)
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
@@ -581,6 +598,13 @@ def cerca(entrada, ex: Execucio):
         if re.search(r'(?i)latiguillo|flexo|flexible', a.get('cerca', '')) and re.search(r'(?i)termo|calentador|escalfador', entrada.get('ordre', '')) and (a.get('quantitat') or 1) == 1:
             a['quantitat'] = 2   # un termo porta dos latiguillos (entrada i sortida)
         a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip(), entrada.get('ordre', ''))   # «EFAPEL, Quadre, 100A» -> paraules soltes
+        if a.get('hereta_q') and a.get('de'):   # «canvia els latiguillos per uns de 50 cm»: la peça nova és com la vella (inox, 3/8) amb la mida nova
+            pos = M.troba_linia(entrada.get('estat') or {}, a['de'])
+            if pos:
+                vell = (entrada['estat']['capitols'][pos[0]]['linies'][pos[1]].get('art') or '').lower()
+                unitats = set(re.findall(r'\d\s*(cm|mm|m|l|litres?|kw|w|a)\b', a['cerca'].lower()))
+                extra = [w for w in re.findall(r"[a-zà-ÿ]{3,}|\d+/\d+", vell) if w not in a['cerca'].lower() and not any(re.fullmatch(r'\d+' + u, w) for u in unitats)][:3]
+                a['cerca'] = (a['cerca'] + ' ' + ' '.join(extra)).strip()
         marques = [normalitza(m) for m in (entrada.get('config') or {}).get('marques', [])]
         # la marca preferida només serveix per ordenar: si l'usuari no l'ha dit, no ha de filtrar (un cable no és EFAPEL ni CHINT)
         dita = set(normalitza(entrada.get('ordre', '')).split())
@@ -765,10 +789,13 @@ PARTIDES = [  # (paraules de la categoria, nom ca, nom es)
 ]
 def nom_partida(cat, lang):
     c = (cat or '').lower()
+    if re.search(r"\btermo\b|latiguill|v[aà]lvula|sif[oó]n|multicapa|manguito|desag[uü]|evacuaci|escuadra", c) and not re.search(r"gas|solar|cable|electrov", c):
+        return "AIGUA I DESGUASSOS" if lang == 'ca' else 'AGUA Y DESAGÜES'   # el termo i el petit material d'aigua van junts
     for claus, ca, es in PARTIDES:
         if any(k in c for k in claus): return ca if lang == 'ca' else es
     return 'MATERIAL'
 
+FEINA_NOM = re.compile(r"(?i)\b(desembus\w*|canvi\w*|cambi\w*|instal\w*|reparar|repara|posar|muntar|fuita|fuga|pica|cuina|cocina|bany|lavabo|aixeta|grifo|termo|caldera|quadre|endoll\w*|enchufe\w*|metres|unitats)\b")
 def redacta(entrada, ex: Execucio):
     d = copy.deepcopy(entrada['estat']); lang = d.get('idioma', 'ca'); fets = []; no_linia = []
     def partida(nom):
@@ -777,13 +804,21 @@ def redacta(entrada, ex: Execucio):
         if not c: c = {'nom': nom, 'linies': []}; d['capitols'].append(c)
         return c
     ordre_ops = {'treure': 0, 'quantitat': 1, 'preu': 1}
-    trets = set()
+    trets = set(); q_tret = None
     for a in sorted(entrada['accions'], key=lambda a: ordre_ops.get(a['op'], 2)):
         op = a['op']
+        if op == 'client' and a.get('nom') and FEINA_NOM.search(str(a['nom'])): a = {**a, 'nom': None}   # «desembussar la pica» no és un client
+        if op == 'afegir' and a.get('linia') and a.get('hereta_q') and q_tret:   # «canvia X per Y»: Y amb la quantitat que tenia X
+            a['linia']['q'] = q_tret
         if op == 'afegir' and a.get('linia') and a['linia']['art'] in trets:
             ex.log('redactor', f"No afegeixo «{a['linia']['art']}»: s'acaba de treure en aquesta mateixa ordre", 'avis'); continue
         if op == 'afegir' and a.get('linia'):
             l = a['linia']; nom = a.get('partida') or nom_partida(f"{l.pop('categoria', '')} {l['art']}", lang)
+            igual = next((x for x in partida(nom)['linies'] if x.get('art') == l['art'] and x.get('p') == l.get('p') and x.get('sub') is None and l.get('sub') is None), None)
+            if igual and not a.get('hereta_q'):   # la mateixa peça dues vegades: una sola línia amb la quantitat sumada
+                igual['q'] = round((igual.get('q') or 0) + (l.get('q') or 0), 3)
+                if not a.get('silenci'): fets.append(f"{igual['art']}: quantitat {igual['q']:g}")
+                continue
             partida(nom)['linies'].append(l)
             if not a.get('silenci'): fets.append(f"+ {l['q']:g} × {l['art']}")
         elif op == 'subcontracta' and a.get('linia'):
@@ -801,10 +836,12 @@ def redacta(entrada, ex: Execucio):
                 continue
             pos = M.troba_linia(d, a.get('quin', ''))
             if not pos:
-                ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis'); no_linia.append(a.get('quin', '')); continue
+                ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis')
+                if not a.get('si_hi_es'): no_linia.append(a.get('quin', ''))   # «canvia X per Y» quan X encara no hi és: només s'afegeix Y
+                continue
             ci, li = pos; l = d['capitols'][ci]['linies'][li]
             if op == 'treure':
-                d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}"); trets.add(l['art'])
+                d['capitols'][ci]['linies'].pop(li); fets.append(f"− {l['art']}"); trets.add(l['art']); q_tret = l.get('q')
                 if not d['capitols'][ci]['linies']: d['capitols'].pop(ci)
             elif op == 'quantitat' and a.get('quantitat') is not None:
                 l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
@@ -876,9 +913,11 @@ def maqueta(entrada, ex: Execucio):
     if not any(c['linies'] for c in d['capitols']) and not M.import_mo(d):
         return {**entrada, 'pdfs': {}}
     emp = entrada.get('empresa') or {}; dirp = carpeta(ex.usuari_id, d['num']); pdfs = {}
+    fd = os.path.join(dirp, 'fotos')   # les fotos que s'han fet a l'obra surten al final del PDF (si l'empresa no ho ha tret)
+    fotos = sorted(os.path.join(fd, f) for f in os.listdir(fd) if f.lower().endswith(('.jpg', '.jpeg', '.png'))) if os.path.isdir(fd) and emp.get('fotos_pdf', True) else []
     for v in ('client', 'intern'):
         out = os.path.join(dirp, f"{d['num']}_{v}.pdf")
-        PDF.genera(d, v, out, emp); pdfs[v] = out
+        PDF.genera({**d, 'fotos': fotos} if fotos else d, v, out, emp); pdfs[v] = out
     ex.log('maquetador', f"PDF client i detall intern generats ({'plantilla pròpia' if emp.get('plantilla_pdf') else 'plantilla genèrica'})")
     return {**entrada, 'pdfs': pdfs}
 

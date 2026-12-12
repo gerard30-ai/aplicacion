@@ -1,0 +1,25 @@
+"""Duplicar, enviar al client i aïllament entre empreses de les funcions noves."""
+from tests.test_multiempresa import _app
+
+def test_duplica_i_enllac_aillats(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@a.cat', 'Empresa A'); crea('b@b.cat', 'Empresa B')
+    a, b = entra('a@a.cat'), entra('b@b.cat')
+    p = a.post('/api/pressupostos', json={'titol': 'Bany cal Joan'}).json()
+    d = a.post(f"/api/pressupostos/{p['id']}/duplica").json()
+    assert d['id'] != p['id'] and int(d['numero']) == int(p['numero']) + 1 and d['obra'] == 'Bany cal Joan' and d['estat'] == 'esborrany'
+    assert b.post(f"/api/pressupostos/{p['id']}/duplica").status_code == 404
+    assert b.post(f"/api/pressupostos/{p['id']}/enllac").status_code == 404
+    assert b.get('/api/preus').status_code in (200, 403) and 'Bany' not in b.get('/api/pressupostos').text
+    e = a.post(f"/api/pressupostos/{p['id']}/enllac").json()
+    assert e['token'] and a.get(f"/p/{e['token']}").status_code == 200
+    assert len(a.get('/api/pressupostos').json()) == 2 and b.get('/api/pressupostos').json() == []
+
+def test_partida_aigua_i_regles_edicio():
+    from server.agents.flux import nom_partida, regles
+    assert nom_partida('x LATIGUILLO INOX 3/8', 'ca') == 'AIGUA I DESGUASSOS' and nom_partida('calefac LLAVE GAS', 'ca') != 'AIGUA I DESGUASSOS'
+    assert regles("puja la mà d'obra a 300") == [{'op': 'ma_obra', 'preu_tancat': 300.0}]
+    assert regles("posa'n 3 més de latiguillos") == []
+    assert regles('canvia el termo per un de 100 litres') == [{'op': 'treure', 'quin': 'termo', 'si_hi_es': True}, {'op': 'afegir', 'cerca': 'termo 100 litres', 'quantitat': 1, 'hereta_q': True, 'de': 'termo'}]
+    assert regles('canvia els endolls per Simon 270')[0] == {'op': 'treure', 'quin': 'endolls', 'si_hi_es': True}
+    assert regles('posa 3 endolls més') == [{'op': 'afegir', 'cerca': 'endolls', 'quantitat': 3.0}]
