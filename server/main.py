@@ -32,9 +32,9 @@ db.inicia()
 def usuari_actual(req: Request):
     tok = req.cookies.get('sessio')
     if not tok: return None
-    try: uid = signer.loads(tok, max_age=60 * 60 * 24 * 14)
+    try: uid = signer.loads(tok, max_age=60 * 60 * 24 * 90)
     except BadSignature: return None
-    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat, empresa_id, rol_empresa FROM usuaris WHERE id=?", (uid,), un=True)
+    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat, empresa_id, rol_empresa, canvia_pw FROM usuaris WHERE id=?", (uid,), un=True)
     if not u or not u['actiu']: return None
     # multiempresa: 'id' és la CLAU DE L'EMPRESA (id del propietari), de manera que totes les consultes per u['id'] ja queden aïllades per empresa;
     # 'uid' és la persona real que ha entrat.
@@ -86,7 +86,7 @@ def contacte(): return pagina('contacte.html')
 @app.get('/login')
 def login_pg(req: Request):
     u = usuari_actual(req)
-    if u: return RedirectResponse('/admin' if u['rol'] == 'admin' else '/app')
+    if u: return RedirectResponse('/contrasenya' if u.get('canvia_pw') else '/admin' if u['rol'] == 'admin' else '/app')
     return pagina('login.html')
 
 # ---------- pàgines privades ----------
@@ -94,6 +94,7 @@ def login_pg(req: Request):
 def app_pg(req: Request):
     u = usuari_actual(req)
     if not u: return RedirectResponse('/login')
+    if u.get('canvia_pw'): return RedirectResponse('/contrasenya')
     if not u['configurat']: return RedirectResponse('/configuracio')
     return pagina('app.html')
 @app.get('/configuracio')
@@ -105,6 +106,7 @@ def config_pg(req: Request):
 def admin_pg(req: Request):
     u = usuari_actual(req)
     if not u or u['rol'] != 'admin': return RedirectResponse('/login')
+    if u.get('canvia_pw'): return RedirectResponse('/contrasenya')
     return pagina('admin.html')
 
 # ---------- API: sessió ----------
@@ -126,9 +128,23 @@ async def api_login(req: Request):
         _intents[clau].append(ara); raise HTTPException(401, 'Correu o contrasenya incorrectes')
     _intents.pop(clau, None)
     db.q("UPDATE usuaris SET ultim_acces=datetime('now') WHERE id=?", (u['id'],))
-    r = JSONResponse({'ok': True, 'desti': '/admin' if u['rol'] == 'admin' else '/app'})
-    r.set_cookie('sessio', signer.dumps(u['id']), httponly=True, samesite='lax', max_age=60 * 60 * 24 * 14)
+    r = JSONResponse({'ok': True, 'desti': '/contrasenya' if u.get('canvia_pw') else '/admin' if u['rol'] == 'admin' else '/app'})
+    r.set_cookie('sessio', signer.dumps(u['id']), httponly=True, samesite='lax', max_age=60 * 60 * 24 * 90)   # 90 dies: al mòbil no la torna a demanar
     return r
+
+@app.get('/contrasenya')
+def contrasenya_pg(req: Request):
+    return pagina('contrasenya.html') if usuari_actual(req) else RedirectResponse('/login')
+
+@app.post('/api/contrasenya')
+async def api_contrasenya(req: Request, u=Depends(cal_usuari)):
+    """La persona que ha entrat posa la seva contrasenya. Amb contrasenya provisional no cal l'actual."""
+    d = await req.json(); nova = d.get('nova') or ''
+    if len(nova) < 8: raise HTTPException(400, 'Ha de tenir 8 lletres o números com a mínim')
+    me = db.q("SELECT id, hash, canvia_pw FROM usuaris WHERE id=?", (u.get('uid') or u['id'],), un=True)
+    if not me['canvia_pw'] and not db.check_pw(d.get('actual') or '', me['hash']): raise HTTPException(400, 'La contrasenya actual no és correcta')
+    db.q("UPDATE usuaris SET hash=?, canvia_pw=0 WHERE id=?", (db.hash_pw(nova), me['id']))
+    return {'ok': True, 'desti': '/admin' if u.get('rol') == 'admin' else '/app'}
 
 @app.post('/api/logout')
 def api_logout():
@@ -619,7 +635,7 @@ async def api_equip_nou(req: Request, u=Depends(cal_propietari)):
         raise HTTPException(402, f"El teu pla ({e['pla']}) no admet més usuaris. Canvia de pla a Ajustos > Subscripció.")
     if db.q("SELECT 1 FROM usuaris WHERE email=?", (email,), un=True): raise HTTPException(409, 'Aquest correu ja té compte')
     pw = db.contrasenya_aleatoria()
-    uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa) VALUES (?,?,?,?,'client',1,?,?)",
+    uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa, canvia_pw) VALUES (?,?,?,?,'client',1,?,?,1)",
                (email, (d.get('nom') or '')[:80], u['empresa'], db.hash_pw(pw), u['id'], rol))
     return {'id': uid, 'email': email, 'rol': rol, 'contrasenya': pw}
 
@@ -631,7 +647,7 @@ async def api_equip_canvia(uid: int, req: Request, u=Depends(cal_propietari)):
     if 'actiu' in d: db.q("UPDATE usuaris SET actiu=? WHERE id=?", (1 if d['actiu'] else 0, uid))
     if d.get('rol') in ROLS_EQUIP: db.q("UPDATE usuaris SET rol_empresa=? WHERE id=?", (d['rol'], uid))
     if d.get('restableix'):
-        pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
+        pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=?, canvia_pw=1 WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
     return {'ok': True}
 
 @app.delete('/api/equip/{uid}')
@@ -736,12 +752,12 @@ async def adm_crea_usuari(req: Request, a=Depends(cal_admin)):
     pw = db.contrasenya_aleatoria()
     uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol) VALUES (?,?,?,?,?)",
                (email, d.get('nom', ''), d.get('empresa', ''), db.hash_pw(pw), 'admin' if d.get('rol') == 'admin' else 'client'))
-    db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari' WHERE id=?", (uid, uid))   # cada client nou és una empresa pròpia
+    db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari', canvia_pw=1 WHERE id=?", (uid, uid))   # cada client nou és una empresa pròpia; contrasenya provisional
     return {'id': uid, 'email': email, 'contrasenya': pw}
 
 @app.post('/api/admin/usuaris/{uid}/restableix')
 def adm_restableix(uid: int, a=Depends(cal_admin)):
-    pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid))
+    pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=?, canvia_pw=1 WHERE id=?", (db.hash_pw(pw), uid))
     return {'contrasenya': pw}
 
 @app.post('/api/admin/usuaris/{uid}/actiu')
