@@ -65,10 +65,13 @@ def test_factura_amb_format_clonat(tmp_path, monkeypatch):
     p = a.post('/api/pressupostos', json={'titol': 'Obra'}).json()
     d = json.loads(db.q("SELECT dades FROM pressupostos WHERE id=?", (p['id'],), un=True)['dades']); d['capitols'] = [{'nom': 'Quadre', 'linies': [{'art': 'x', 'q': 2, 'p': 50.0}]}]
     db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(d), p['id']))
-    f = a.post(f"/api/pressupostos/{p['id']}/factura").json()
+    from tests.test_factures import prepara
+    f = prepara(a, p['id']).json()
     out = tmp_path / 'fac.pdf'; out.write_bytes(a.get(f"/api/factures/{f['id']}/pdf").content)
     import pdfplumber; t = pdfplumber.open(str(out)).pages[0].extract_text()
     assert f['codi'] in t and 'Quadre' in t
+    from pypdf import PdfReader
+    assert 'QR tributari' in PdfReader(str(out)).pages[-1].extract_text()   # el QR s'hi afegeix també amb el format propi
 
 def _exemple_2pag(path):
     """Com un pressupost real de 2 pàgines: la 1a té capçalera i cos fins al peu; la 2a continua el cos i porta condicions i totals."""

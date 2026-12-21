@@ -12,9 +12,6 @@ MAX_ADJUNT = 25 * 1024 * 1024
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS adjunts(id INTEGER PRIMARY KEY, empresa_id INTEGER, pressupost_id INTEGER, nom TEXT, mida INTEGER, ruta TEXT,
   autor_id INTEGER, creat TEXT DEFAULT (datetime('now')));
-CREATE TABLE IF NOT EXISTS factures(id INTEGER PRIMARY KEY, empresa_id INTEGER, serie TEXT, any INTEGER, numero INTEGER, codi TEXT, pressupost_id INTEGER,
-  rectifica_id INTEGER, data TEXT, client TEXT, linies TEXT, base REAL, iva_pct REAL, iva REAL, total REAL, estat TEXT DEFAULT 'emesa',
-  hash TEXT, hash_ant TEXT, motiu TEXT, creat TEXT DEFAULT (datetime('now')));
 """
 
 # ---------------------------------------------------------------- adjunts
@@ -231,87 +228,6 @@ def estudi_fotovoltaic(empresa, d):
         'nota': "Estudi orientatiu. Abans de signar res, verifica les referències amb la normativa vigent (pregunta-ho a «Aprèn normativa»).",
     }
 
-# ---------------------------------------------------------------- factures
-def _r2(x): return round(float(x or 0) + 1e-9, 2)
-
-def _hash_registre(f, ant):
-    base = '|'.join(str(f[k]) for k in ('codi', 'data', 'base', 'iva', 'total')) + '|' + (ant or '')
-    return hashlib.sha256(base.encode()).hexdigest()
-
-def crea_factura(eid, pid=None, rectifica=None, motiu='', client=None, linies=None, iva_pct=None):
-    from .pressupost import model as M
-    iniciat = rectifica or pid
-    if rectifica:
-        o = db.q("SELECT * FROM factures WHERE id=? AND empresa_id=?", (rectifica, eid), un=True)
-        if not o: raise HTTPException(404, 'Factura no trobada')
-        client = json.loads(o['client']); linies = [{**l, 'import': -l['import']} for l in json.loads(o['linies'])]
-        iva_pct = o['iva_pct']; pid = o['pressupost_id']; serie = 'R'
-    else:
-        serie = 'F'
-        if pid:
-            p = db.q("SELECT dades FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
-            if not p: raise HTTPException(404, 'Pressupost no trobat')
-            d = json.loads(p['dades']); t = M.totals(d)
-            client = d.get('client') or ['']; iva_pct = t['iva_pct']
-            C = M.versio_client(d)
-            linies = [{'concepte': c['nom'], 'import': _r2(x['total'])} for c, x in zip(C['capitols'], t['capitols'])]
-            if t.get('ma_obra'): linies.append({'concepte': 'Mà d\'obra', 'import': _r2(t['ma_obra'])})
-            if t.get('comissio'): linies = [{**l, 'import': l['import']} for l in linies]
-        elif not linies:
-            raise HTTPException(400, 'Cal un pressupost o línies')
-    base = _r2(sum(l['import'] for l in linies)); iva_pct = float(iva_pct if iva_pct is not None else 21)
-    iva = _r2(base * iva_pct / 100); total = _r2(base + iva)
-    avui = datetime.date.today(); any_ = avui.year
-    ult = db.q("SELECT MAX(numero) n FROM factures WHERE empresa_id=? AND serie=? AND any=?", (eid, serie, any_), un=True)
-    num = (ult['n'] or 0) + 1; codi = f"{serie}-{str(any_)[2:]}-{num:03d}"
-    ant = db.q("SELECT hash FROM factures WHERE empresa_id=? ORDER BY id DESC LIMIT 1", (eid,), un=True)
-    f = {'codi': codi, 'data': avui.isoformat(), 'base': base, 'iva': iva, 'total': total}
-    h = _hash_registre(f, ant['hash'] if ant else '')
-    db.q("INSERT INTO factures(empresa_id, serie, any, numero, codi, pressupost_id, rectifica_id, data, client, linies, base, iva_pct, iva, total, hash, hash_ant, motiu) "
-         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-         (eid, serie, any_, num, codi, pid, rectifica, f['data'], json.dumps(client, ensure_ascii=False), json.dumps(linies, ensure_ascii=False), base, iva_pct, iva, total,
-          h, ant['hash'] if ant else '', motiu))
-    return db.q("SELECT * FROM factures WHERE empresa_id=? AND codi=?", (eid, codi), un=True)
-
-def pdf_factura(fac, emp, sortida):
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.units import mm
-    from reportlab.lib import colors
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, Image
-    from reportlab.lib.styles import ParagraphStyle
-    from xml.sax.saxutils import escape as X
-    s = lambda **k: ParagraphStyle('x', **{'fontName': 'Helvetica', 'fontSize': 9, 'leading': 12, **k})
-    doc = SimpleDocTemplate(sortida, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm, title=f"Factura {fac['codi']}")
-    cli = json.loads(fac['client']); lin = json.loads(fac['linies']); rect = fac['serie'] == 'R'
-    capl = [Paragraph(f"<b>{X(emp.get('nom', ''))}</b><br/>{X(emp.get('adreca', ''))}<br/>NIF {X(emp.get('nif', ''))}<br/>{X(emp.get('telefon', ''))} {X(emp.get('email', ''))}", s())]
-    if emp.get('logo') and os.path.exists(emp['logo']): capl.insert(0, Image(emp['logo'], width=42 * mm, height=21 * mm, kind='proportional'))
-    capd = Paragraph(f"<font size=15><b>{'FACTURA RECTIFICATIVA' if rect else 'FACTURA'} {X(fac['codi'])}</b></font><br/>{fac['data']}<br/><br/>"
-                     f"<b>{X(cli[0] if cli else '')}</b><br/>{'<br/>'.join(X(x) for x in cli[1:] if x)}", s(alignment=2))
-    t = Table([[capl, capd]], colWidths=[90 * mm, 84 * mm]); t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))
-    el = [t, Spacer(1, 8 * mm)]
-    if rect: el += [Paragraph(f"Rectifica la factura anterior. Motiu: {X(fac['motiu'] or '')}", s()), Spacer(1, 3 * mm)]
-    f2 = lambda x: f"{x:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    dades = [['Concepte', 'Import']] + [[Paragraph(X(l['concepte']), s()), f2(l['import']) + ' €'] for l in lin]
-    tl = Table(dades, colWidths=[134 * mm, 40 * mm], repeatRows=1)
-    tl.setStyle(TableStyle([('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'), ('LINEBELOW', (0, 0), (-1, 0), .8, colors.black), ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
-                            ('LINEBELOW', (0, 1), (-1, -1), .25, colors.lightgrey), ('FONTSIZE', (0, 0), (-1, -1), 9), ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
-    tt = Table([['Base imposable', f2(fac['base']) + ' €'], [f"IVA {fac['iva_pct']:g} %", f2(fac['iva']) + ' €'], ['TOTAL', f2(fac['total']) + ' €']], colWidths=[134 * mm, 40 * mm])
-    tt.setStyle(TableStyle([('ALIGN', (1, 0), (1, -1), 'RIGHT'), ('FONTNAME', (0, 2), (-1, 2), 'Helvetica-Bold'), ('LINEABOVE', (0, 2), (-1, 2), .8, colors.black), ('FONTSIZE', (0, 0), (-1, -1), 10)]))
-    pagament = emp.get('pagament') or emp.get('condicions_pagament') or ''
-    el += [tl, Spacer(1, 4 * mm), tt, Spacer(1, 8 * mm)]
-    if pagament: el += [Paragraph(f"<b>Pagament:</b> {X(str(pagament))}", s())]
-    el += [Spacer(1, 10 * mm), Paragraph(f"Registre de facturació (preparat per a Verifactu) · empremta SHA-256: {fac['hash'][:32]}…", s(fontSize=6.5, textColor=colors.grey))]
-    doc.build(el); return sortida
-
-def _v_factura(f, emp):
-    """Una factura és com un pressupost: mateixa estructura de dades perquè el clonador de format la pinti igual."""
-    lin = json.loads(f['linies']); cli = json.loads(f['client'])
-    d = datetime.date.fromisoformat(f['data'])
-    return {'num': f['codi'], 'any': str(d.year), 'data': d.strftime('%d/%m/%Y'), 'client': (cli + ['', '', '', ''])[:4], 'telefons': '', 'nif': '',
-            'titol': ('Factura rectificativa: ' + (f['motiu'] or '')) if f['serie'] == 'R' else '', 'preus': 'partida',
-            'capitols': [{'nom': l['concepte'], 'linies': [{'art': l['concepte'], 'q': 1, 'p': l['import']}]} for l in lin],
-            'tarifes': {'iva': f['iva_pct'] / 100}, 'condicions': [str(emp.get('pagament') or emp.get('condicions_pagament') or '')] if (emp.get('pagament') or emp.get('condicions_pagament')) else []}
-
 def _extra():
     """Fotovoltaica i factures estan apagades de moment (FUNCIONS_EXTRA=1 al .env les torna a encendre)."""
     return os.environ.get('FUNCIONS_EXTRA', '') == '1'
@@ -324,7 +240,7 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
     with db.con() as c: c.executescript(ESQUEMA)
 
     @app.get('/api/funcions')
-    def funcions(): return {'extra': _extra()}
+    def funcions(): return {'extra': _extra(), 'factures': True}
 
     # adjunts
     @app.post('/api/adjunts')
@@ -370,54 +286,3 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari):
         _cal_extra()
         return await asyncio.to_thread(estudi_fotovoltaic, u['id'], await req.json())
 
-    # factures
-    @app.post('/api/pressupostos/{pid}/factura')
-    def api_factura(pid: int, u=Depends(cal_propietari)):
-        _cal_extra()
-        return crea_factura(u['id'], pid=pid)
-
-    @app.get('/api/factures')
-    def api_factures(u=Depends(cal_propietari)):
-        _cal_extra()
-        return db.q("SELECT id, codi, data, client, base, iva, total, estat, rectifica_id, pressupost_id FROM factures WHERE empresa_id=? ORDER BY id DESC LIMIT 300", (u['id'],))
-
-    @app.post('/api/factures/{fid}/rectifica')
-    async def api_rectifica(fid: int, req: Request, u=Depends(cal_propietari)):
-        _cal_extra()
-        d = await req.json(); return crea_factura(u['id'], rectifica=fid, motiu=str(d.get('motiu') or '')[:300])
-
-    @app.get('/api/factures/{fid}/pdf')
-    def api_factura_pdf(fid: int, u=Depends(cal_propietari)):
-        _cal_extra()
-        f = db.q("SELECT * FROM factures WHERE id=? AND empresa_id=?", (fid, u['id']), un=True)
-        if not f: raise HTTPException(404, 'No trobada')
-        carp = os.path.join(DADES, 'factures', str(u['id'])); os.makedirs(carp, exist_ok=True)
-        out = os.path.join(carp, f"{f['codi']}.pdf")
-        emp = config_usuari(u['id']).get('empresa') or {}
-        fmt = emp.get('format_factura_pdf')
-        if fmt and os.path.exists(fmt) and os.path.exists(fmt + '.json'):   # format clonat d'una factura d'exemple de l'empresa
-            try:
-                from .pressupost import clona
-                clona.genera(json.load(open(fmt + '.json', encoding='utf-8')), fmt, _v_factura(f, emp), out)
-                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
-            except Exception as e:
-                print('Format de factura clonat: error, faig servir el genèric:', str(e)[:120])
-        try:
-            from .pressupost import pdf as PDF
-            mod = PDF._plantilla_propia(emp.get('plantilla_pdf'))
-            if mod:   # plantilla pròpia de l'empresa (la mateixa dels pressupostos)
-                import tempfile
-                with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as tf:
-                    json.dump(_v_factura(f, emp), tf, ensure_ascii=False); jn = tf.name
-                try: mod.main(jn, out)
-                finally: os.remove(jn)
-                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
-            fp = emp.get('format_pdf')   # sense format de factura: el del pressupost clonat
-            if fp and os.path.exists(fp) and os.path.exists(fp + '.json'):
-                from .pressupost import clona
-                clona.genera(json.load(open(fp + '.json', encoding='utf-8')), fp, _v_factura(f, emp), out)
-                return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")
-        except Exception as e:
-            print('Factura amb la plantilla/format del pressupost: error, faig servir el genèric:', str(e)[:120])
-        pdf_factura(f, emp, out)
-        return FileResponse(out, media_type='application/pdf', filename=f"{f['codi']}.pdf")

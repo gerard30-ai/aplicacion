@@ -26,7 +26,7 @@ function salut() { const h = new Date().getHours(), n = (JO.nom || '').split(' '
 let paginaAct = 'xat';
 function pagina(p) {
   paginaAct = p;
-  ['cataleg', 'partides', 'informes', 'parts'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
+  ['cataleg', 'partides', 'informes', 'parts', 'factures'].forEach(x => document.getElementById('p-' + x).style.display = x === p ? '' : 'none');
   document.getElementById('p-xat').style.display = p === 'xat' ? 'flex' : 'none';
   botoPanell.style.display = p === 'xat' ? '' : 'none';
   document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('act', b.dataset.p === p));
@@ -35,11 +35,12 @@ function pagina(p) {
   if (p === 'informes') informes();
   if (p === 'partides') carregaPartides();
   if (p === 'parts') iniciaParts();
+  if (p === 'factures') carregaFactures();
   if (innerWidth < 800) document.body.classList.add('sense-lateral');
 }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pagina(b.dataset.p));
 function togglePanell(v) { const amaga = v === undefined ? !document.body.classList.contains('sense-panell') : !v; document.body.classList.toggle('sense-panell', amaga); }
-function posaTitol() { if (P && window.panTitol) panTitol.textContent = `${t('pressupost')} ${P.numero}`; if (paginaAct !== 'xat') return;
+function posaTitol() { if (window.actualitzaFac) actualitzaFac(); if (P && window.panTitol) panTitol.textContent = `${t('pressupost')} ${P.numero}`; if (paginaAct !== 'xat') return;
   if (!P) { titol.textContent = MARCA; return; }
   const obra = P.obra || (P.dades || {}).titol || '', cli = P.client || ((P.dades || {}).client || [])[0] || '';
   titol.innerHTML = `<span>${esc(t('pressupost'))} ${esc(P.numero)}</span>
@@ -132,12 +133,6 @@ async function nouPressupost(titol) {
   pinta(P.dades, P.totals); avisos.innerHTML = ''; estatP.value = 'esborrany'; enllacos(); posaTitol(); carregaLlista(); togglePanell(false); txt.focus();
 }
 
-fetch('/api/funcions').then(r => r.json()).then(f => { if (f.extra) facBtn.hidden = false; });
-facBtn.onclick = async () => {
-  if (!P || !confirm("Crear una factura d'aquest pressupost?")) return;
-  try { const f = await api(`/api/pressupostos/${P.id}/factura`, {method: 'POST'}); toast('Factura ' + f.codi + ' creada'); window.open(`/api/factures/${f.id}/pdf`, '_blank'); }
-  catch (e) { toast(e.message); }
-};
 // ---------- seguiment: enviar al client, duplicar, per trucar ----------
 const perTrucar = p => p.estat === 'entregat' && p.actualitzat && (Date.now() - new Date(p.actualitzat.replace(' ', 'T') + 'Z')) > 7 * 864e5;
 function pintaInici(ps) {
@@ -145,7 +140,9 @@ function pintaInici(ps) {
   const truca = ps.filter(perTrucar).slice(0, 4), ult = ps.filter(p => p.total > 0 && !perTrucar(p)).slice(0, 4);
   const targ = (p, cls) => `<button type="button" class="tj ${cls || ''}" onclick="obre(${p.id})"><span class="num">${esc(p.numero)}</span><span class="tx"><b>${esc(p.client || t('sense_client'))}</b><small>${esc(p.obra || t('sense_titol'))}</small></span><span class="dr"><b class="tab">${eur(p.total)}</b><span class="pill ${cls ? 'truca' : esc(p.estat)}">${esc(t(cls ? 'truca' : p.estat))}</span></span></button>`;
   el.innerHTML = (truca.length ? `<section class="blc"><h3>${ic('phone')}<span>${esc(t('per_trucar'))}</span></h3><p class="mut">${esc(t('per_trucar_d'))}</p>${truca.map(p => targ(p, 'avisa')).join('')}</section>` : '')
+    + '<div id="perCobrar"></div>'
     + (ult.length ? `<section class="blc"><h3>${ic('list')}<span>${esc(t('ultims'))}</span></h3>${ult.map(p => targ(p)).join('')}</section>` : '');
+  if (window.pintaCobrar) pintaCobrar();
 }
 async function enviaClient() {
   if (!P) return;
