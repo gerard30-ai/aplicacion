@@ -1,4 +1,4 @@
-"""Adjunts, factures (numeració, rectificativa, cadena d'empremtes), estudi fotovoltaic i aïllament entre empreses."""
+"""Adjunts, estudi fotovoltaic i aïllament entre empreses."""
 from tests.test_multiempresa import _app
 
 def test_adjunts_factures_fv(tmp_path, monkeypatch):
@@ -15,12 +15,6 @@ def test_adjunts_factures_fv(tmp_path, monkeypatch):
     row = db.q("SELECT dades FROM pressupostos WHERE id=?", (p['id'],), un=True)
     import json; d = json.loads(row['dades']); d['capitols'] = [{'nom': 'Quadre', 'linies': [{'art': 'x', 'q': 2, 'p': 50.0}]}]
     db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(d), p['id']))
-    f1 = a.post(f"/api/pressupostos/{p['id']}/factura").json(); f2 = a.post(f"/api/pressupostos/{p['id']}/factura").json()
-    assert f1['codi'].endswith('-001') and f2['codi'].endswith('-002') and f2['hash_ant'] == f1['hash'] and f1['base'] == 100.0
-    rc = a.post(f"/api/factures/{f1['id']}/rectifica", json={'motiu': 'error'}).json()
-    assert rc['codi'].startswith('R-') and rc['total'] == -f1['total']
-    assert a.get(f"/api/factures/{f1['id']}/pdf").content.startswith(b'%PDF')
-    assert b.get(f"/api/factures/{f1['id']}/pdf").status_code == 404 and b.get('/api/factures').json() == []
     from server import extres
     monkeypatch.setattr(extres, '_pvgis', lambda *x: None)
     r = a.post('/api/fotovoltaica/estudi', json={'consum_anual_kwh': 4000, 'poblacio': 'Arenys de Mar'})

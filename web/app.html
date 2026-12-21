@@ -252,6 +252,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <button class="b" data-i="box" data-p="cataleg"><span data-t="material"></span></button>
   <button class="b" data-i="layers" data-p="partides"><span data-t="partides"></span></button>
   <button class="b" data-i="clock" data-p="parts"><span data-t="parts"></span></button>
+  <button class="b" data-i="receipt" data-p="factures" id="menuFac"><span data-t="factures"></span></button>
   <button class="b" data-i="chart" data-p="informes"><span data-t="informes"></span></button>
  </div>
  <div class="titol-sec" data-t="recents"></div>
@@ -316,6 +317,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   <div id="resParts" class="kpis" style="margin:14px 0"></div>
   <div class="card" style="padding:8px 16px" id="llParts"></div>
  </div></div>
+ <div id="p-factures" class="pag" style="display:none"><div class="col" style="max-width:820px"><h2 data-t="factures"></h2><div class="kpis" id="facKpi" style="margin:8px 0 22px"></div><div id="facLlista"></div></div></div>
  <div id="p-informes" class="pag" style="display:none"><div class="col" style="max-width:1100px">
   <h2 data-t="inf_titol"></h2><div id="kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0"></div>
   <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px"><div class="card" style="padding:8px 16px"><h3 style="margin:12px 0" data-t="per_client"></h3><table><thead><tr><th data-t="client"></th><th data-t="pressup"></th><th style="text-align:right" data-t="pressupostat"></th><th data-t="acceptats"></th><th style="text-align:right" data-t="acceptat"></th></tr></thead><tbody id="iCli"></tbody></table></div>
@@ -334,7 +336,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
   </div>
   <div class="pc-opc">
    <div class="seg"><button class="act" id="vClient" onclick="setVista('client')" data-t="client"></button><button id="vIntern" onclick="setVista('intern')" data-t="intern"></button></div>
-   <a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" hidden type="button" title="Crear factura d'aquest pressupost">Facturar</button>
+   <a class="b ico vora" id="pdfI" target="_blank" data-i="doc" data-tt="pdf_intern"></a><button class="b vora" id="facBtn" hidden type="button"></button>
    <label class="fin"><input type="checkbox" id="finCk"> <span data-t="financiacio"></span></label>
   </div>
  </div>
@@ -360,5 +362,5 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,s
  <div class="sec"><div class="fila"><div><h5 data-t="empresa"></h5><p class="desc" style="margin:0" data-t="empresa_desc"></p></div><a class="b vora" href="/configuracio" data-i="building"><span data-t="obrir"></span></a></div></div>
  <div class="sec"><button class="b perill" data-i="out" onclick="surt()"><span data-t="sortir"></span></button></div>
 </div></div>
-<script src="/static/js/comu.js"></script><script src="/static/js/i18n.js"></script><script src="/static/js/app.js"></script><div id="visor" onclick="this.classList.remove('obert')"><img alt=""></div>
+<script src="/static/js/comu.js"></script><script src="/static/js/i18n.js"></script><script src="/static/js/factures.js"></script><script src="/static/js/app.js"></script><div id="visor" onclick="this.classList.remove('obert')"><img alt=""></div>
 </body></html>
