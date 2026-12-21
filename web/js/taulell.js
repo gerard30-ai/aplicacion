@@ -157,7 +157,8 @@ function pintaMes() {
 
 // ---------- el document: el PDF de veritat (client) o el detall intern ----------
 let docTimer = null, docV = {};
-function refrescaDoc(ara) { clearTimeout(docTimer); docTimer = setTimeout(pintaDoc, ara ? 0 : 700); }
+let docTimer2 = null;
+function refrescaDoc(ara) { clearTimeout(docTimer); clearTimeout(docTimer2); docTimer = setTimeout(pintaDoc, ara ? 0 : 700); if (!ara) docTimer2 = setTimeout(pintaDoc, 3500); }   // el PDF es pot acabar d'escriure una mica després
 async function pintaDoc() {
   if (!P || !document.body.classList.contains('t-doc')) return;
   vIntern.style.display = esProp2() ? '' : 'none';
