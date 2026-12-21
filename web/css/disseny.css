@@ -1,0 +1,224 @@
+/* =====================================================================
+   DISSENY 4 · «Llamp» (21/12/2026)
+   Blau cobalt elèctric (confiança, energia) + taronja d'obra (calidesa, acció) + verd d'èxit.
+   Base clara i lluminosa; mode fosc en blau nit profund, no gris.
+   Es carrega l'ÚLTIM a totes les pàgines: mana sobre estil.css, marca.css i els estils de cada pàgina.
+   ===================================================================== */
+:root{
+  --bg:#f6f5f1;--side:#ffffff;--panel:#f2f1ec;--paper:#fff;--card:#fff;--bub:#fff;--input:#fff;--act:#eef2ff;
+  --fg:#0e1526;--mut:#566072;--line:#e4e1d8;--line2:#cfcabd;--hover:#efede6;
+  --petroli:#2b59ff;--petroli-2:#4a74ff;--petroli-fosc:#1c3fd1;--blau-suau:#e8eeff;
+  --coure:#c2410c;--coure-suau:#ffedd5;--ambre:#ff9f1c;--cian:#00a3ff;
+  --accent:#2b59ff;--accent2:#ff8a00;--acc:#2b59ff;--acc2:#ff8a00;
+  --grad:linear-gradient(135deg,#2b59ff 0%,#2448e6 55%,#1c3fd1 100%);
+  --grad-viu:linear-gradient(120deg,#2b59ff 0%,#00a3ff 55%,#ff9f1c 100%);
+  --ok:#0e8a4f;--warn:#b45309;--danger:#d92d20;--err:#d92d20;
+  --ombra:0 1px 2px #0e15260a,0 6px 20px #0e15260f;--ombra2:0 2px 8px #2b59ff14,0 20px 48px #2b59ff21;--r:20px;
+  --lletra:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --lletra-tit:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --logo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234a74ff'/%3E%3Cstop offset='1' stop-color='%231c3fd1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Cg stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M9 17v6M14.5 12.5v15M20 15.5v9'/%3E%3C/g%3E%3Cpath d='M28.5 9l-5 11h4.5l-2 11 7-13.5h-4.6l2.6-8.5z' fill='%23ff9f1c'/%3E%3C/svg%3E");
+  --mic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2.5' width='6' height='11.5' rx='3'/%3E%3Cpath d='M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4'/%3E%3C/svg%3E");
+  font-family:var(--lletra)}
+html[data-tema=fosc]{
+  --bg:#070b19;--side:#0a1022;--panel:#0a1022;--paper:#0f1730;--card:#0f1730;--bub:#131d3b;--input:#0c1430;--act:#16224a;
+  --fg:#eef2ff;--mut:#a6b0cf;--line:#1d2850;--line2:#2c3a6b;--hover:#131c3d;
+  --petroli:#3462ff;--petroli-2:#5b82ff;--petroli-fosc:#2448e6;--blau-suau:#16224a;
+  --coure:#ffb547;--coure-suau:#2a1e0b;
+  --accent:#8aa8ff;--accent2:#ffb547;--acc:#8aa8ff;--acc2:#ffb547;
+  --grad:linear-gradient(135deg,#3462ff 0%,#2a52f0 55%,#2448e6 100%);
+  --ok:#3ddc97;--warn:#ffb547;--danger:#ff6b5e;--err:#ff7a6e;
+  --ombra:0 1px 2px #0008,0 8px 24px #0009;--ombra2:0 2px 8px #0008,0 20px 50px #3462ff2e;color-scheme:dark}
+
+/* ---------- base ---------- */
+body{font-family:var(--lletra)!important;color:var(--fg);background:
+  radial-gradient(900px 520px at -5% -10%,color-mix(in srgb,var(--petroli) 9%,transparent),transparent 65%),
+  radial-gradient(700px 420px at 105% -5%,color-mix(in srgb,var(--ambre) 9%,transparent),transparent 65%),var(--bg)!important;background-attachment:fixed!important}
+html[data-tema=fosc] body{background:
+  radial-gradient(900px 560px at -5% -10%,#3462ff2e,transparent 65%),
+  radial-gradient(700px 440px at 105% -5%,#ff9f1c14,transparent 65%),var(--bg)!important}
+::selection{background:color-mix(in srgb,var(--petroli) 28%,transparent)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--petroli) 60%,transparent)!important;outline-offset:2px}
+h1,h2,h3,.modal-cap h3,.pag h2{font-family:var(--lletra-tit)!important;font-weight:800!important;letter-spacing:-.03em!important;color:var(--fg)}
+a{color:inherit}
+.mut,.desc,.sub{color:var(--mut)!important}
+html[data-tema=fosc] .err{color:var(--err)!important}
+
+/* ---------- marca (logo propi: ona de veu + llamp) ---------- */
+.marca{gap:10px!important;text-decoration:none}
+.marca i{width:34px!important;height:34px!important;border-radius:10px!important;background:var(--logo) center/contain no-repeat!important;box-shadow:0 4px 14px #2b59ff40!important}
+.marca span{font-family:var(--lletra-tit)!important;font-weight:800!important;letter-spacing:-.025em!important;font-size:17.5px}
+.xip{background:var(--blau-suau)!important;color:var(--petroli)!important;font-weight:700}
+html[data-tema=fosc] .xip{color:var(--accent)!important}
+
+/* ---------- botons ---------- */
+.btn,.b.ple,.bt.ple,.pan-cap .b.ple{background:var(--grad)!important;color:#fff!important;border:0!important;font-weight:700!important;box-shadow:0 6px 18px color-mix(in srgb,var(--petroli) 35%,transparent)!important;transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:hover,.b.ple:hover,.bt.ple:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 10px 26px color-mix(in srgb,var(--petroli) 45%,transparent)!important}
+.btn{border-radius:14px!important;min-height:50px;padding:12px 22px}
+.btn.sec,.bt:not(.ple){background:var(--paper)!important;color:var(--fg)!important;border:1.5px solid var(--line)!important;box-shadow:var(--ombra)!important}
+.btn.sec:hover,.bt:not(.ple):hover{border-color:color-mix(in srgb,var(--petroli) 45%,var(--line))!important}
+.btn.pet{min-height:40px;padding:8px 16px!important;font-size:15px!important}
+.btn.taronja{background:linear-gradient(135deg,#ffb020,#ff8a00)!important;color:#1b1200!important;box-shadow:0 8px 22px #ff8a0040!important}
+.b.vora{background:var(--paper);border:1.5px solid var(--line)!important;border-radius:14px}
+.b.vora:hover{border-color:color-mix(in srgb,var(--petroli) 40%,var(--line))!important;background:var(--paper)}
+.b.nou{background:var(--grad)!important;color:#fff!important;border-radius:16px!important;min-height:54px;font-weight:700;box-shadow:0 8px 22px color-mix(in srgb,var(--petroli) 38%,transparent)!important}
+.b.nou .cercle{background:#ffffff2e!important;color:#fff!important}
+
+/* ---------- camps ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{background:var(--input)!important;color:var(--fg)!important;border:1.5px solid var(--line2)!important;border-radius:14px!important}
+html[data-tema=fosc] input:not([type=checkbox]):not([type=radio]):not([type=range]),html[data-tema=fosc] textarea,html[data-tema=fosc] select{border-color:#2f3f75!important}
+input:focus,textarea:focus,select:focus{border-color:var(--petroli)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--petroli) 20%,transparent)!important;outline:none}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mut) 80%,transparent)}
+label{color:var(--fg)!important;font-weight:600}
+.cerca input,#txt,#filtre{border:0!important;box-shadow:none!important;background:none!important}
+input[type=checkbox],input[type=radio]{accent-color:var(--petroli)}
+
+/* ---------- targetes ---------- */
+.card,.bloc{background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--ombra)!important}
+html[data-tema=fosc] .card,html[data-tema=fosc] .bloc{background:linear-gradient(180deg,#121b3a,#0f1730)!important}
+table th{color:var(--mut)!important;font-weight:700!important;letter-spacing:.06em}
+pre{background:var(--hover)!important;color:var(--fg)}
+
+/* ---------- barra de dalt (web) ---------- */
+nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent)!important;backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+nav.top .enll a:not(.btn){color:var(--mut);font-weight:600}nav.top .enll a:not(.btn):hover{color:var(--fg)}
+
+/* ---------- «bola» → micro de marca (res d'esfera genèrica) ---------- */
+.bola .nucli{inset:14%!important;border-radius:50%!important;background:var(--mic) center/44% no-repeat,var(--grad)!important;box-shadow:inset 0 2px 0 #ffffff40,0 14px 34px color-mix(in srgb,var(--petroli) 45%,transparent)!important}
+.bola .aura{background:conic-gradient(from 0deg,#2b59ff88,#00a3ff66,#ff9f1c66,#2b59ff88)!important;filter:blur(18px)!important;opacity:.55!important}
+.bola::before,.bola::after{border-color:color-mix(in srgb,var(--petroli) 40%,transparent)!important}
+.bola.escolta .nucli{background:var(--mic) center/44% no-repeat,linear-gradient(135deg,#ff5a4e,#d92d20)!important}
+
+/* ---------- APP: barra lateral ---------- */
+#lateral{background:var(--side)!important;border-right:1px solid var(--line)!important}
+.cerca{background:var(--bg)!important;border:1.5px solid var(--line)!important;border-radius:14px!important}
+.titol-sec,#llista h4{color:var(--mut)!important;font-weight:800!important}
+.it{border-radius:14px!important}
+.it.act{background:var(--blau-suau)!important;border-color:color-mix(in srgb,var(--petroli) 30%,transparent)!important;box-shadow:inset 3px 0 0 var(--petroli)!important}
+.it .num,.tj .num{background:var(--coure-suau)!important;color:var(--coure)!important;font-weight:800!important}
+.lat-peu .b{color:var(--fg)!important;opacity:.85}.lat-peu .b:hover{opacity:1}
+.usuari{background:var(--bg)!important;border:1px solid var(--line)!important}
+.avatar{background:linear-gradient(135deg,#ffb020,#ff8a00)!important;color:#1b1200!important;font-weight:800!important}
+
+/* ---------- APP: capçalera, inici ---------- */
+.capcal{background:color-mix(in srgb,var(--bg) 80%,transparent)!important;backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line)!important}
+#botoPanell{background:var(--paper)!important;border:1.5px solid var(--line)!important;font-weight:700}
+#buit h1{font-size:46px!important;font-weight:850!important;letter-spacing:-.04em!important;color:var(--fg)!important;-webkit-text-fill-color:currentColor}
+#buit h1::after{width:64px!important;height:5px!important;background:var(--grad-viu)!important;border-radius:5px}
+#buit .bola{width:120px!important;height:120px!important}
+.blc h3{color:var(--mut)!important;font-weight:800!important;letter-spacing:.08em!important;font-family:var(--lletra)!important}
+.tj{border-radius:20px!important;border:1px solid var(--line)!important;background:var(--paper)!important;box-shadow:var(--ombra)!important}
+.tj:hover{border-color:color-mix(in srgb,var(--petroli) 40%,var(--line))!important;box-shadow:var(--ombra2)!important;transform:translateY(-2px)}
+.tj.avisa{background:linear-gradient(90deg,color-mix(in srgb,var(--ambre) 12%,var(--paper)),var(--paper))!important;border-color:color-mix(in srgb,var(--ambre) 45%,var(--line))!important}
+.exemples .tg{border-radius:18px!important;background:var(--paper)!important}
+.exemples .tg .ic{background:var(--blau-suau)!important;color:var(--petroli)!important}
+html[data-tema=fosc] .exemples .tg .ic{color:var(--accent)!important}
+
+/* ---------- APP: conversa ---------- */
+.m.jo{background:var(--grad)!important;color:#fff!important;border-radius:22px 22px 6px 22px!important;box-shadow:0 8px 22px color-mix(in srgb,var(--petroli) 30%,transparent)!important}
+.m.ia .av{background:var(--logo) center/contain no-repeat!important;border-radius:10px!important;box-shadow:0 4px 12px #2b59ff33!important;width:34px!important;height:34px!important}
+.m.ia .txt{background:var(--bub)!important;border:1px solid var(--line)!important;border-radius:6px 22px 22px 22px!important;box-shadow:var(--ombra)!important}
+.passos span.fet{color:var(--ok)!important}
+.peu #f{background:var(--paper)!important;border:1.5px solid var(--line)!important;border-radius:28px!important;box-shadow:var(--ombra2)!important}
+.peu #f:focus-within{border-color:color-mix(in srgb,var(--petroli) 60%,var(--line))!important}
+#mic,.bm.parla .cercle{background:var(--grad)!important;color:#fff!important;box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 45%,transparent)!important;animation:respiraMic 3s ease-in-out infinite}
+#mic.on,.bm.parla.on .cercle{background:linear-gradient(135deg,#ff5a4e,#d92d20)!important;animation:pols 1.4s infinite!important}
+@keyframes respiraMic{0%,100%{box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 40%,transparent),0 0 0 0 color-mix(in srgb,var(--petroli) 30%,transparent)}50%{box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 40%,transparent),0 0 0 10px transparent}}
+#env{background:var(--fg)!important;color:var(--bg)!important}
+#barraMobil{background:color-mix(in srgb,var(--paper) 92%,transparent)!important;backdrop-filter:blur(14px);border-top:1px solid var(--line)!important}
+.bm.parla .cercle{box-shadow:0 10px 28px color-mix(in srgb,var(--petroli) 50%,transparent),0 0 0 6px var(--paper)!important}
+
+/* ---------- APP: panell del pressupost ---------- */
+#panell{background:var(--panel)!important;border-left:1px solid var(--line)!important}
+.pan-cap{background:var(--paper)!important;border-bottom:1px solid var(--line)!important}
+.kpi{border-radius:18px!important;background:var(--paper)!important}
+.kpi.gran{background:var(--grad)!important;color:#fff!important;box-shadow:0 10px 26px color-mix(in srgb,var(--petroli) 35%,transparent)!important}
+.full{border-radius:18px!important;border:1px solid var(--line)!important;box-shadow:var(--ombra2)!important}
+.doc-cap{border-top:6px solid transparent!important;border-image:var(--grad-viu) 1!important;background:linear-gradient(180deg,color-mix(in srgb,var(--petroli) 6%,transparent),transparent)!important}
+.doc-cap .num b{color:var(--petroli)!important}html[data-tema=fosc] .doc-cap .num b{color:var(--accent)!important}
+.doc-tot div.t{background:var(--grad)!important;color:#fff!important}
+.full .cap td{background:var(--blau-suau)!important;color:var(--fg)}
+.full .cap td:first-child{border-left:4px solid var(--ambre)!important}
+.estat-sel select{border-radius:14px!important}
+.pill.entregat{color:#1c3fd1!important;background:#e8eeff!important}
+.pill.acceptat{color:#067647!important;background:#dcfae6!important}
+.pill.rebutjat{color:#b42318!important;background:#fee4e2!important}
+.pill.truca{color:#1b1200!important;background:#ffb020!important}
+html[data-tema=fosc] .pill.entregat{color:#a9beff!important;background:#16224a!important}
+html[data-tema=fosc] .pill.acceptat{color:#75e0b0!important;background:#0c2a1f!important}
+html[data-tema=fosc] .pill.rebutjat{color:#ffa39b!important;background:#341414!important}
+.avis{background:color-mix(in srgb,var(--ambre) 12%,var(--paper))!important;border:1px solid color-mix(in srgb,var(--ambre) 50%,transparent)!important;border-radius:16px!important}
+.avis .i{color:var(--coure)!important}
+
+/* ---------- APP: Ajustos i finestres ---------- */
+.modal{background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:24px!important;box-shadow:0 30px 80px #0e152640!important}
+.tema.act,.idiomes button.act{border-color:var(--petroli)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--petroli) 25%,transparent)!important}
+.interruptor input:checked+span{background:var(--petroli)!important}
+.toast{background:var(--fg)!important;color:var(--bg)!important;border-radius:16px!important}
+
+/* ---------- pàgines: preguntes d'inici, preus ---------- */
+.barra{background:var(--line)!important}.barra i{background:var(--grad-viu)!important}
+.xips button.on,.xips button.act,.ple:not(.b):not(.bt){background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
+.zona{border-color:color-mix(in srgb,var(--petroli) 35%,var(--line2))!important;background:color-mix(in srgb,var(--petroli) 4%,transparent);border-radius:20px!important}
+
+/* ---------- ADMIN ---------- */
+aside button{color:var(--fg)!important;font-weight:600;opacity:.8;margin-bottom:2px}
+aside button:hover{background:var(--hover)!important;opacity:1}
+aside button.act{background:var(--grad)!important;color:#fff!important;opacity:1;box-shadow:0 6px 16px color-mix(in srgb,var(--petroli) 35%,transparent)!important}
+aside{background:var(--side)}
+.ag{background:var(--paper)!important;color:var(--fg)}
+.ag.treballant{border-color:var(--petroli)!important}
+tr.clic:hover{background:var(--hover)!important}
+
+/* ---------- pantalla partida (entrar, contrasenya, doble factor) ---------- */
+.partida{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.partida .il{position:relative;overflow:hidden;color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;
+  background:radial-gradient(600px 400px at 85% 10%,#00a3ff55,transparent 60%),radial-gradient(500px 380px at 10% 95%,#ff9f1c40,transparent 60%),linear-gradient(150deg,#1c3fd1,#0b1a66 70%,#070b19)}
+.partida .il::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:40px 40px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
+.partida .il>*{position:relative}
+.partida .il .marca span{color:#fff}
+.partida .il h2{color:#fff!important;font-size:clamp(30px,3.2vw,44px);line-height:1.05;margin:0 0 14px}
+.partida .il h2 em{font-style:normal;color:#ffb547}
+.partida .il p{color:#d5defc;font-size:18px;max-width:440px;margin:0}
+.partida .il ul{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px;font-size:17px}
+.partida .il li{display:flex;gap:12px;align-items:center}.partida .il li::before{content:'';flex:none;width:26px;height:26px;border-radius:8px;background:#ffffff1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb547' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat}
+.partida .il svg.dib{width:min(100%,420px);height:auto;margin:30px auto 10px;display:block;filter:drop-shadow(0 30px 50px #0007)}
+.partida .form{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.partida .form>*{width:min(440px,100%)}
+.partida .form h1{font-size:38px;margin:0 0 8px}
+.partida .form .marca-mobil{display:none}
+@media(max-width:900px){
+  .partida{grid-template-columns:1fr}
+  .partida .il{display:none}
+  .partida .form{align-items:flex-start;padding:28px 20px 40px}
+  .partida .form .marca-mobil{display:flex;margin-bottom:28px}
+  .partida .form h1{font-size:32px}
+}
+.capbanda{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:0 auto 22px}
+
+/* ---------- mòbil ---------- */
+@media(max-width:800px){
+  #buit h1{font-size:34px!important}
+  #buit .bola{width:96px!important;height:96px!important}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body:has(.partida){padding:0!important;display:block!important;min-height:100vh}.partida .form main,.partida .form .caixa{max-width:460px!important;width:100%;margin:0!important}
+@media(max-width:700px){
+  #fu,.card form,form.card{grid-template-columns:1fr!important}
+  form .graella,form [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}
+  .lay aside{display:flex;gap:6px;overflow-x:auto;border-right:0!important;border-bottom:1px solid var(--line);padding:12px!important}
+  .lay aside button{white-space:nowrap;width:auto!important}
+  .cont{padding:18px!important}
+}
+@media(max-width:700px){main.wrap[style*="1fr 1.2fr"]{grid-template-columns:1fr!important;gap:20px!important;padding-top:36px!important}main.wrap form div[style*="1fr 1fr"]{grid-template-columns:1fr!important}}
+#lateral .marca span,nav.top .marca span{white-space:nowrap}#lateral .marca span{font-size:16px!important}@media(max-width:420px){nav.top .marca span{font-size:15.5px!important}}
+/* targeta del formulari (entrar, contrasenya, doble factor): aire per dins */
+.partida .form>form,.partida .form>div{background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:44px 40px 36px;box-shadow:var(--ombra2)}
+html[data-tema=fosc] .partida .form>form,html[data-tema=fosc] .partida .form>div{background:linear-gradient(180deg,#121b3a,#0f1730)}
+.partida .form h1{margin:0 0 10px!important;line-height:1.1}
+.partida .form label{margin:22px 0 8px!important;font-size:16px}
+.partida .form input{min-height:58px}
+.partida .form .btn{margin-top:30px!important}
+.partida .form p{line-height:1.5}
+@media(max-width:900px){.partida .form>form,.partida .form>div{padding:28px 22px 24px;border-radius:24px}}
+.partida .form>div form,.partida .form>div .caixa{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;max-width:none!important;width:100%!important}
+.partida .form>form,.partida .form>div{width:min(480px,100%)!important;box-sizing:border-box}

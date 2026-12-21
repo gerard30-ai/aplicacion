@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5563"><title>La teva contrasenya</title>
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b59ff"><title>La teva contrasenya</title>
 <script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:19px;padding:20px}
@@ -6,7 +6,25 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;fon
 label{display:block;font-weight:600;margin:16px 0 6px}input{width:100%;font-size:20px;padding:14px 16px;border-radius:14px;box-sizing:border-box}
 .btn{width:100%;min-height:58px;font-size:20px;margin-top:24px;justify-content:center}.err{color:#b3261e;margin-top:14px;min-height:1.4em}
 .veure{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:400}.veure input{width:24px;height:24px}
-</style><link rel="stylesheet" href="/static/css/marca.css"></head><body>
+</style><link rel="stylesheet" href="/static/css/marca.css"><link rel="stylesheet" href="/static/css/disseny.css"></head><body><div class="partida"><aside class="il"><a class="marca" href="/app"><i></i><span data-marca></span></a><div><svg class="dib" viewBox="0 0 420 300" fill="none" aria-hidden="true">
+ <defs><linearGradient id="ilg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a74ff"/><stop offset="1" stop-color="#1c3fd1"/></linearGradient></defs>
+ <rect x="128" y="14" width="164" height="276" rx="30" fill="#0b1440" stroke="#ffffff38" stroke-width="2"/>
+ <rect x="140" y="30" width="140" height="244" rx="20" fill="#f6f5f1"/>
+ <rect x="186" y="38" width="48" height="6" rx="3" fill="#d9d5ca"/>
+ <rect x="176" y="58" width="94" height="30" rx="12" fill="url(#ilg)"/><path d="M188 73h50M188 79h34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+ <rect x="150" y="98" width="100" height="40" rx="12" fill="#fff" stroke="#e4e1d8"/><path d="M160 112h70M160 120h52M160 128h60" stroke="#566072" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+ <rect x="150" y="148" width="120" height="76" rx="12" fill="#fff" stroke="#e4e1d8"/><rect x="150" y="148" width="120" height="6" rx="3" fill="#ff9f1c"/>
+ <path d="M160 168h60M160 182h48M160 196h56" stroke="#566072" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M240 168h20M244 182h16M240 196h20" stroke="#0e1526" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+ <rect x="150" y="206" width="120" height="18" rx="0" fill="url(#ilg)"/><path d="M160 215h40M232 215h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="210" cy="250" r="16" fill="url(#ilg)"/><rect x="205.5" y="241" width="9" height="13" rx="4.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M201 250a9 9 0 0 0 18 0M210 259v3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+ <g stroke="#8fb0ff" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M60 140v20M78 124v52M96 132v36M114 146v8"/></g>
+ <g stroke="#8fb0ff" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M306 146v8M324 128v44M342 138v24M360 146v8"/></g>
+ <path d="M362 34l-22 46h18l-8 44 30-56h-19l11-34z" fill="#ffb020"/>
+ <path d="M62 52c14 18 22 30 22 40a22 22 0 0 1-44 0c0-10 8-22 22-40z" fill="#00a3ff"/><path d="M54 92a10 10 0 0 0 9 9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+ <g transform="translate(330 214) rotate(-35)"><rect x="-6" y="-2" width="12" height="62" rx="6" fill="#d5defc"/><path d="M-16 -16a16 16 0 0 0 32 0l-8 0 0 10-16 0 0-10z" fill="#d5defc"/></g>
+ <g transform="translate(62 232)"><path d="M0 22l30-24 30 24v30H0z" fill="#ffffff1f" stroke="#ffffff66" stroke-width="2.5" stroke-linejoin="round"/><rect x="22" y="32" width="16" height="20" rx="3" fill="#ffffff40"/></g>
+</svg>
+<h2>Una contrasenya <em>només teva</em></h2><p>Així ningú més pot entrar als teus pressupostos.</p><ul><li>Mínim 10 lletres o números</li><li>Millor tres o quatre paraules seguides</li><li>La pots canviar quan vulguis a Ajustos</li></ul></div><small style="color:#b7c4f5">Pressupost per veu</small></aside><main class="form"><div><a class="marca marca-mobil" href="/app"><i></i><span data-marca></span></a>
 <form class="caixa" id="f">
  <h1>Posa la teva contrasenya</h1>
  <p id="txt">Tria una contrasenya que recordis. Com a mínim 10 lletres o números. Va bé posar-hi tres o quatre paraules seguides.</p>
@@ -17,6 +35,7 @@ label{display:block;font-weight:600;margin:16px 0 6px}input{width:100%;font-size
  <button class="btn ple" type="submit">Desa i entra</button>
  <div class="err" id="err" aria-live="polite"></div>
 </form>
+</div></main></div>
 <script src="/static/js/comu.js"></script>
 <script>
 let prov = true;
