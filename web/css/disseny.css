@@ -118,8 +118,8 @@ html[data-tema=fosc] .exemples .tg .ic{color:var(--accent)!important}
 .m.ia .av{background:var(--logo) center/contain no-repeat!important;border-radius:10px!important;box-shadow:0 4px 12px #2b59ff33!important;width:34px!important;height:34px!important}
 .m.ia .txt{background:var(--bub)!important;border:1px solid var(--line)!important;border-radius:6px 22px 22px 22px!important;box-shadow:var(--ombra)!important}
 .passos span.fet{color:var(--ok)!important}
-#f{background:var(--paper)!important;border:1.5px solid var(--line)!important;border-radius:28px!important;box-shadow:var(--ombra2)!important}
-#f:focus-within{border-color:color-mix(in srgb,var(--petroli) 60%,var(--line))!important}
+.peu #f{background:var(--paper)!important;border:1.5px solid var(--line)!important;border-radius:28px!important;box-shadow:var(--ombra2)!important}
+.peu #f:focus-within{border-color:color-mix(in srgb,var(--petroli) 60%,var(--line))!important}
 #mic,.bm.parla .cercle{background:var(--grad)!important;color:#fff!important;box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 45%,transparent)!important;animation:respiraMic 3s ease-in-out infinite}
 #mic.on,.bm.parla.on .cercle{background:linear-gradient(135deg,#ff5a4e,#d92d20)!important;animation:pols 1.4s infinite!important}
 @keyframes respiraMic{0%,100%{box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 40%,transparent),0 0 0 0 color-mix(in srgb,var(--petroli) 30%,transparent)}50%{box-shadow:0 8px 24px color-mix(in srgb,var(--petroli) 40%,transparent),0 0 0 10px transparent}}
@@ -211,3 +211,14 @@ body:has(.partida){padding:0!important;display:block!important;min-height:100vh}
 }
 @media(max-width:700px){main.wrap[style*="1fr 1.2fr"]{grid-template-columns:1fr!important;gap:20px!important;padding-top:36px!important}main.wrap form div[style*="1fr 1fr"]{grid-template-columns:1fr!important}}
 #lateral .marca span,nav.top .marca span{white-space:nowrap}#lateral .marca span{font-size:16px!important}@media(max-width:420px){nav.top .marca span{font-size:15.5px!important}}
+/* targeta del formulari (entrar, contrasenya, doble factor): aire per dins */
+.partida .form>form,.partida .form>div{background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:44px 40px 36px;box-shadow:var(--ombra2)}
+html[data-tema=fosc] .partida .form>form,html[data-tema=fosc] .partida .form>div{background:linear-gradient(180deg,#121b3a,#0f1730)}
+.partida .form h1{margin:0 0 10px!important;line-height:1.1}
+.partida .form label{margin:22px 0 8px!important;font-size:16px}
+.partida .form input{min-height:58px}
+.partida .form .btn{margin-top:30px!important}
+.partida .form p{line-height:1.5}
+@media(max-width:900px){.partida .form>form,.partida .form>div{padding:28px 22px 24px;border-radius:24px}}
+.partida .form>div form,.partida .form>div .caixa{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;max-width:none!important;width:100%!important}
+.partida .form>form,.partida .form>div{width:min(480px,100%)!important;box-sizing:border-box}
