@@ -6,6 +6,7 @@
  <form id="f" class="card apareix" style="animation-delay:.1s">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px"><div><label>Nom</label><input name="nom" required></div><div><label>Empresa</label><input name="empresa"></div>
   <div><label>Correu</label><input name="email" type="email" required></div><div><label>Telèfon</label><input name="telefon"></div></div>
+  <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Web<input name="web" tabindex="-1" autocomplete="off"></label></div>
   <label>Missatge</label><textarea name="missatge" rows="5" required placeholder="Som 3 instal·ladors, fem sobretot reformes de banys i aire condicionat..."></textarea>
   <button class="btn" style="margin-top:18px">Envia</button> <span id="estat" class="pet"></span>
  </form>
@@ -13,6 +14,6 @@
 <footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px"><span>© 2026 <span data-marca></span></span><span><a href="/contacte">Contacte</a> · <a href="/login">Accés clients</a></span></div></footer>
 <script src="/static/js/comu.js"></script><script>
 f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
-  try { await api('/api/contacte', {method: 'POST', body: Object.fromEntries(new FormData(f))}); f.innerHTML = '<h2>Gràcies!</h2><p class="mut">Hem rebut el missatge. Et contestarem aviat.</p>'; }
+  try { await api('/api/contacte', {method: 'POST', body: {...Object.fromEntries(new FormData(f)), temps: performance.now() / 1000}}); f.innerHTML = '<h2>Gràcies!</h2><p class="mut">Hem rebut el missatge. Et contestarem aviat.</p>'; }
   catch (x) { estat.textContent = x.message; estat.className = 'err pet'; b.disabled = false; } };
 </script></body></html>

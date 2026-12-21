@@ -5,7 +5,7 @@ import hashlib, hmac, json, os, re, secrets, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from . import db, us
+from . import db, us, seguretat as seg
 
 # DECISIÓ (Gery): preus i límits dels plans. Proposta meva (mercat d'instal·ladors a Espanya); es canvien aquí o amb PLANS_JSON.
 PLANS = {
@@ -107,16 +107,15 @@ def instala(app, cal_usuari, cal_propietari, cal_oficial, signer, pagina_pressup
     @app.post('/api/alta')
     async def alta(req: Request):
         if os.environ.get('ALTA_OBERTA', '1') != '1': raise HTTPException(403, 'Les altes estan tancades de moment')
+        seg.limita(req, 'alta', 5, 3600)
         d = await req.json(); email = (d.get('email') or '').strip().lower(); pw = d.get('contrasenya') or ''
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email): raise HTTPException(400, 'Correu no vàlid')
-        if len(pw) < 10: raise HTTPException(400, 'La contrasenya ha de tenir almenys 10 caràcters')
+        seg.valida_pw(pw, email)
         if not d.get('accepta'): raise HTTPException(400, "Cal acceptar les condicions i la política de privacitat")
         if db.q("SELECT 1 FROM usuaris WHERE email=?", (email,), un=True): raise HTTPException(409, 'Aquest correu ja té compte')
         uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol) VALUES (?,?,?,?, 'client')", (email, (d.get('nom') or '')[:80], (d.get('empresa') or '')[:120], db.hash_pw(pw)))
         db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari' WHERE id=?", (uid, uid)); comenca_prova(uid)
-        r = JSONResponse({'ok': True, 'desti': '/configuracio'})
-        r.set_cookie('sessio', signer.dumps(uid), httponly=True, samesite='lax', secure=os.environ.get('COOKIE_SEGURA', '0') == '1', max_age=60 * 60 * 24 * 14)
-        return r
+        return seg.posa_sessio(JSONResponse({'ok': True, 'desti': '/configuracio'}), signer, uid)
 
     # ---------- pressupost signat pel client ----------
     @app.post('/api/pressupostos/{pid}/enllac')

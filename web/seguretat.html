@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5563"><title>Doble factor</title>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+body{min-height:100vh;font-size:19px;padding:24px 20px 60px}main{max-width:480px;margin:0 auto}h1{font-size:30px;margin:0 0 8px}p{margin:0 0 18px;line-height:1.5}
+label{display:block;font-weight:600;margin:16px 0 6px}input{width:100%;font-size:20px;padding:14px 16px;border-radius:14px;box-sizing:border-box}
+.btn{width:100%;min-height:58px;font-size:20px;margin-top:20px;justify-content:center}.err{color:#b3261e;margin-top:14px;min-height:1.4em}html[data-tema=fosc] .err{color:#ffb4ab}
+#qr svg{display:block;width:230px;height:230px;margin:10px auto;border-radius:12px}.clau{font-family:Consolas,monospace;word-break:break-all;font-size:17px}
+ol{padding-left:26px}li{margin-bottom:12px}#llista{font-family:Consolas,monospace;font-size:20px;line-height:1.8;white-space:pre;padding:14px 18px;border:1px solid var(--line);border-radius:14px}
+#cb{font-size:26px;letter-spacing:.2em;text-align:center}
+</style><link rel="stylesheet" href="/static/css/marca.css"></head><body><main>
+<section id="p1" hidden><h1>Doble factor</h1><p id="t1">En entrar, a més de la contrasenya, l'app et demanarà 6 números que surten al teu mòbil.</p>
+ <ol><li>Al mòbil, instal·la <b>Google Authenticator</b> o <b>Microsoft Authenticator</b>.</li><li>Escriu aquí la teva contrasenya i prem «Continua».</li></ol>
+ <form id="f1"><label for="pw">La teva contrasenya</label><input id="pw" type="password" autocomplete="current-password" required><button class="btn">Continua</button></form></section>
+<section id="p2" hidden><h1>Escaneja el quadre</h1><p>Obre l'app d'autenticació, prem «+» i «Escaneja un codi QR».</p><div id="qr"></div>
+ <details><summary>No el puc escanejar</summary><p style="margin-top:10px">Tria «Introdueix una clau» i escriu:<br><span class="clau" id="clau"></span></p></details>
+ <form id="f2"><label for="cb">Els 6 números que surten al mòbil</label><input id="cb" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button class="btn">Activa</button></form></section>
+<section id="p3" hidden><h1>Activat!</h1><p><b>Guarda aquests codis en paper.</b> Si perds el mòbil, cada codi et deixa entrar una vegada. No es tornaran a mostrar.</p><div id="llista"></div>
+ <button class="btn" type="button" id="ja">Ja els he guardat</button></section>
+<section id="p4" hidden><h1>Doble factor activat</h1><p>Et queden <b id="queden"></b> codis de recuperació.</p>
+ <details><summary>Desactiva'l</summary><form id="f4"><label for="pw4">Contrasenya</label><input id="pw4" type="password" autocomplete="current-password" required><label for="c4">Codi del mòbil</label><input id="c4" autocomplete="one-time-code" required><button class="btn">Desactiva'l</button></form></details></section>
+<p id="err" class="err" aria-live="polite"></p><p><a href="/app" id="enrere">← Tornar a l'app</a></p>
+</main><script src="/static/js/comu.js"></script><script>
+const $ = i => document.getElementById(i), mostra = i => { ['p1', 'p2', 'p3', 'p4'].forEach(p => $(p).hidden = p !== i); $('err').textContent = ''; };
+const post = (u, b) => api('/api/seguretat/' + u, {method: 'POST', body: b});
+const envia = (id, fn) => $(id).onsubmit = async e => { e.preventDefault(); $('err').textContent = ''; try { await fn(); } catch (x) { $('err').textContent = x.message; } };
+async function carrega() {
+  const s = await api('/api/seguretat'); mostra(s.actiu ? 'p4' : 'p1'); $('queden').textContent = s.codis;
+  if (s.obligatori) { $('enrere').hidden = true; $('t1').textContent = "Com que ets l'administrador i l'app és a internet, cal activar-lo per entrar."; }
+}
+envia('f1', async () => { const d = await post('comenca', {contrasenya: $('pw').value}); $('pw').value = ''; $('qr').innerHTML = d.qr; $('clau').textContent = d.clau.match(/.{1,4}/g).join(' '); mostra('p2'); $('cb').focus(); });
+envia('f2', async () => { const d = await post('activa', {codi: $('cb').value}); $('llista').textContent = d.codis.join('\n'); $('enrere').hidden = true; mostra('p3'); });
+envia('f4', async () => { await post('treu', {contrasenya: $('pw4').value, codi: $('c4').value}); toast('Desactivat'); $('f4').reset(); carrega(); });
+$('ja').onclick = () => location.href = '/app';
+carrega().catch(() => location.href = '/login');
+</script></body></html>

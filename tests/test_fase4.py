@@ -26,7 +26,7 @@ def test_limit_ia_healthz_rgpd_i_login(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     c = TestClient(main.app)
     codis = [c.post('/api/login', json={'email': 'b@b.cat', 'contrasenya': 'mal'}).status_code for _ in range(10)]
-    assert codis[:8] == [401] * 8 and codis[8] == 429
+    assert codis[:5] == [401] * 5 and codis[5] == 429
 
 def test_backup(tmp_path, monkeypatch):
     main, db, crea, entra = _app(tmp_path, monkeypatch)

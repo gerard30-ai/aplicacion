@@ -1,10 +1,10 @@
-fastapi>=0.115
-uvicorn>=0.30
-python-multipart
+fastapi>=0.168
+uvicorn>=0.58
+python-multipart>=0.0.37
 itsdangerous
 pandas
 openpyxl
-pypdf
+pypdf>=7.4
 pdfplumber
 reportlab
 pillow
@@ -13,3 +13,7 @@ faster-whisper
 av>=11,<17
 pypdfium2
 truststore
+# Versions mínimes per seguretat (pip-audit, 21/12/2026)
+anyio>=4.14.2
+certifi>=2026.10.18
+starlette>=1.11
