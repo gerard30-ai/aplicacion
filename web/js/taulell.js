@@ -141,6 +141,7 @@ pintaInici = async function (ps) {
   tMes.onclick = e => { e.stopPropagation(); pintaMes(); mes.classList.toggle('obert'); };
   document.addEventListener('click', e => { if (!e.target.closest('.t-mes')) mes.classList.remove('obert'); });
   vClient.textContent = t('t_v_pres'); vIntern.textContent = t('t_v_int');
+  const se = envBtn.querySelector('[data-t=envia]'); if (se) se.textContent = t('envia');
   const pc = document.querySelector('#panell .pan-cos'); pc.insertAdjacentHTML('beforeend', '<div id="pdfPags"></div><div id="intDet" hidden></div>');
   const cc = document.querySelector('.capcal'); cc.insertAdjacentHTML('beforeend', `<span class="t-xat-et" hidden>${esc(t('t_xat'))}</span>`);
   cc.addEventListener('click', e => { if (innerWidth <= 860 && document.body.classList.contains('t-doc') && !e.target.closest('button,input,a')) document.body.classList.toggle('xat-obert'); });
