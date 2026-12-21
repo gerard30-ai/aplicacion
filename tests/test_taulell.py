@@ -1,0 +1,43 @@
+"""Taulell d'obra: el PDF del client en imatges i el detall intern (costos i marges) només per al propietari."""
+import json, os
+from tests.test_multiempresa import _app
+from tests.test_factures import _pres
+
+def test_pagines_i_detall_intern(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    ida = crea('a@a.cat', 'A'); crea('b@b.cat', 'B'); crea('o@a.cat', 'A', 'oficial', ida)
+    a, b, o = entra('a@a.cat'), entra('b@b.cat'), entra('o@a.cat')
+    pid = _pres(a, db)
+    # sense PDF encara: 0 pàgines, sense error
+    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v: None)
+    assert a.get(f'/api/pressupostos/{pid}/pagines/client').json() == {'v': 0, 'n': 0}
+    # amb un PDF de veritat: una imatge per pàgina
+    from reportlab.pdfgen import canvas
+    f = str(tmp_path / 'p.pdf'); c = canvas.Canvas(f); c.drawString(100, 700, 'Pagina 1'); c.showPage(); c.drawString(100, 700, 'Pagina 2'); c.save()
+    from server import taulell
+    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v: f)
+    import server.main as M2
+    app_rutes = {r.path for r in M2.app.routes}
+    assert '/api/pressupostos/{pid}/pagines/{versio}' in app_rutes
+    r = a.get(f'/api/pressupostos/{pid}/pagines/client').json()
+    assert r['n'] == 2 and r['v'] > 0
+    img = a.get(f'/api/pressupostos/{pid}/pagines/client/2.png')
+    assert img.status_code == 200 and img.content[:4] == b'\x89PNG'
+    assert a.get(f'/api/pressupostos/{pid}/pagines/client/3.png').status_code == 404
+    assert a.get(f'/api/pressupostos/{pid}/pagines/altre').status_code == 404
+    # el detall intern: només el propietari de l'empresa
+    assert o.get(f'/api/pressupostos/{pid}/pagines/intern').status_code == 403
+    assert o.get(f'/api/pressupostos/{pid}/intern').status_code == 403
+    assert b.get(f'/api/pressupostos/{pid}/intern').status_code == 404
+    assert b.get(f'/api/pressupostos/{pid}/pagines/client').status_code == 404
+    assert b.get(f'/api/pressupostos/{pid}/pagines/client/1.png').status_code == 404
+    d = a.get(f'/api/pressupostos/{pid}/intern').json()
+    assert d['sense_cost'] == 1 and d['benefici'] is None and d['cost_material'] is None   # sense descomptes no s'inventa el marge
+    # amb el descompte de l'empresa: cost, marge i benefici
+    dd = json.loads(db.q("SELECT dades FROM pressupostos WHERE id=?", (pid,), un=True)['dades'])
+    dd['descomptes'] = {'*': 40}; dd['ma_obra'] = {'oficial': 2}; dd['tarifes'] = {'oficial': 40}
+    db.q("UPDATE pressupostos SET dades=? WHERE id=?", (json.dumps(dd), pid))
+    d = a.get(f'/api/pressupostos/{pid}/intern').json(); l = d['linies'][0]
+    assert l['cost_u'] == 30.0 and l['cost'] == 60.0 and l['marge'] == 40.0 and l['marge_pct'] == 40.0
+    assert d['cost_material'] == 60.0 and d['ma_obra'] == 80 and d['benefici'] == 120.0 and d['benefici_pct'] == round(120 / 180 * 100, 1)
+    assert d['hores'][0]['hores'] == 2
