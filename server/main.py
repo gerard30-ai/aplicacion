@@ -870,6 +870,8 @@ from . import extres
 extres.instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari)
 from . import factures
 factures.instala(app, cal_propietari, config_usuari)
+from . import enviament
+enviament.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p: _pdf_client(e, p), config_usuari, None)
 @app.post('/api/adjunts/{aid}/analitza')
 async def api_adjunt_analitza(aid: int, req: Request, u=Depends(cal_oficial)):
     a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)
