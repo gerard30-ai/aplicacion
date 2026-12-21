@@ -9,7 +9,7 @@ def _app(tmp_path, monkeypatch):
     import server.agents.flux as flux; importlib.reload(flux)
     import server.main as main; importlib.reload(main)
     from fastapi.testclient import TestClient
-    db.inicia()
+    db.inicia(); main.seg._fets.clear()
     def crea(email, empresa, rol='propietari', emp=None):
         uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, configurat, empresa_id, rol_empresa) VALUES (?,?,?,?,1,?,?)",
                    (email, email.split('@')[0], empresa, db.hash_pw('pw'), emp, rol))
@@ -29,10 +29,9 @@ def test_dues_empreses_aillades(tmp_path, monkeypatch):
     part = a.post('/api/parts', json={'data': '2026-12-06', 'treballador': 'Marc', 'hores': 3}).json()
     a.post(f"/api/parts/{part['id']}/fotos", files=[('fotos', ('a.jpg', b'\xff\xd8\xff', 'image/jpeg'))])
     a.put('/api/configuracio', json={'descomptes': {'saltoki': 55}, 'empresa': {'nom': 'A SL'}})
-    csv = 'desc;preu\nCABLE SECRET A 3x2,5;1,50\n'.encode()
-    assert a.post('/api/tarifes/puja', files={'fitxer': ('tarifaA.csv', csv)}).status_code == 200
-    r = a.post('/api/tarifes/afegeix', json={'fitxer': 'tarifaA.csv', 'nom': 'Tarifa A', 'columnes': {'descripcio': 'desc', 'pvp': 'preu'}})
-    assert r.status_code == 200 and r.json()['articles'] == 1
+    csv = 'descripcio;preu\nCABLE SECRET A 3x2,5;1,50\n'.encode()
+    r = a.post('/api/tarifes/importa', files={'fitxer': ('tarifaA.csv', csv)})
+    assert r.status_code == 200 and r.json()['articles_total'] == 1, r.text
     assert any('SECRET' in x['descripcio'] for x in a.get('/api/cerca?q=cable secret').json()['resultats'])
     # B no veu res d'A
     assert b.get('/api/pressupostos').json() == []
@@ -63,13 +62,13 @@ def test_equip_i_rols(tmp_path, monkeypatch):
     assert TestClient(main.app).post('/api/login', json={'email': 'marc@a.cat', 'contrasenya': n['contrasenya']}).status_code == 200   # la contrasenya generada funciona
     # els membres comparteixen les dades de l'empresa A (no les de B)
     a.post('/api/pressupostos', json={'titol': 'Obra A'})
-    db.q("UPDATE usuaris SET hash=? WHERE email IN ('marc@a.cat','hugo@a.cat')", (db.hash_pw('pw'),))
+    db.q("UPDATE usuaris SET hash=?, canvia_pw=0 WHERE email IN ('marc@a.cat','hugo@a.cat')", (db.hash_pw('pw'),))
     marc, hugo = entra('marc@a.cat'), entra('hugo@a.cat')
     assert len(marc.get('/api/pressupostos').json()) == 1
     assert hugo.get('/api/pressupostos').status_code == 403            # l'ajudant no fa pressupostos
     assert marc.put('/api/configuracio', json={'iva': 4}).status_code == 403   # només el propietari configura
     assert marc.post('/api/equip', json={'email': 'z@a.cat'}).status_code == 403
-    assert marc.post('/api/tarifes/puja', files={'fitxer': ('t.csv', b'a;b\n1;2\n')}).status_code == 403
+    assert marc.post('/api/tarifes/importa', files={'fitxer': ('t.csv', b'a;b\n1;2\n')}).status_code == 403
     pid = marc.get('/api/pressupostos').json()[0]['id']
     assert marc.get(f"/api/pressupostos/{pid}/pdf/intern").status_code in (403,)   # detall intern: només el propietari
     # parts: cadascú veu només els seus; el propietari els veu tots

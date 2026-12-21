@@ -14,9 +14,11 @@ from .pressupost import model as M
 from .pressupost import estil as estil_mod
 from .pressupost import partides as PP
 from . import us, billing
+from . import seguretat as seg
 
 WEB = os.path.join(config.ARREL, 'web')
-app = FastAPI(title='Pressupostos per veu')
+app = FastAPI(title='Pressupostos per veu', docs_url=None, redoc_url=None, openapi_url=None)   # la llista d'adreces internes no és pública
+app.add_exception_handler(Exception, seg.error_intern)
 app.mount('/static', StaticFiles(directory=WEB), name='static')
 
 @app.middleware('http')
@@ -24,7 +26,7 @@ async def sense_memoria_cau(request, call_next):
     r = await call_next(request)
     if request.url.path.startswith('/static/') or not request.url.path.startswith('/api/'):
         r.headers['Cache-Control'] = 'no-cache'   # el navegador revalida: mai s'executa un app.js vell després d'una actualització
-    return r
+    return seg.capcaleres(r)
 signer = URLSafeTimedSerializer(config.SECRET, salt='sessio')
 db.inicia()
 
@@ -32,10 +34,12 @@ db.inicia()
 def usuari_actual(req: Request):
     tok = req.cookies.get('sessio')
     if not tok: return None
-    try: uid = signer.loads(tok, max_age=60 * 60 * 24 * 14)
-    except BadSignature: return None
-    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat, empresa_id, rol_empresa FROM usuaris WHERE id=?", (uid,), un=True)
+    try: uid, emp_pw = signer.loads(tok, max_age=86400 * seg.SESSIO_DIES)
+    except (BadSignature, TypeError, ValueError): return None
+    u = db.q("SELECT id, email, nom, empresa, rol, actiu, configurat, empresa_id, rol_empresa, canvia_pw, hash, totp FROM usuaris WHERE id=?", (uid,), un=True)
     if not u or not u['actiu']: return None
+    if seg.empremta(u.pop('hash')) != emp_pw: return None   # contrasenya canviada: les sessions d'abans ja no valen
+    u['te_2fa'] = bool(u.pop('totp'))
     # multiempresa: 'id' és la CLAU DE L'EMPRESA (id del propietari), de manera que totes les consultes per u['id'] ja queden aïllades per empresa;
     # 'uid' és la persona real que ha entrat.
     emp = u['empresa_id'] or u['id']
@@ -49,7 +53,14 @@ def usuari_actual(req: Request):
 def cal_usuari(req: Request):
     u = usuari_actual(req)
     if not u: raise HTTPException(401, 'Cal iniciar sessió')
+    cami = req.url.path
+    if u.get('canvia_pw') and cami not in ('/api/jo', '/api/contrasenya'): raise HTTPException(403, 'Primer posa la teva contrasenya')
+    if seg.cal_activar(u) and cami != '/api/jo' and cami != '/api/contrasenya' and not cami.startswith('/api/seguretat'): raise HTTPException(403, 'Primer activa el doble factor')
     return u
+
+def _primer(u):
+    """Pantalla obligatòria abans d'entrar: contrasenya pròpia i, a internet, doble factor de l'administrador."""
+    return '/contrasenya' if u.get('canvia_pw') else '/seguretat' if seg.cal_activar(u) else None
 
 def cal_propietari(u=Depends(cal_usuari)):
     if u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403, 'Només el propietari de l\'empresa pot fer això')
@@ -86,7 +97,7 @@ def contacte(): return pagina('contacte.html')
 @app.get('/login')
 def login_pg(req: Request):
     u = usuari_actual(req)
-    if u: return RedirectResponse('/admin' if u['rol'] == 'admin' else '/app')
+    if u: return RedirectResponse(_primer(u) or '/admin' if u['rol'] == 'admin' else '/app')
     return pagina('login.html')
 
 # ---------- pàgines privades ----------
@@ -94,6 +105,7 @@ def login_pg(req: Request):
 def app_pg(req: Request):
     u = usuari_actual(req)
     if not u: return RedirectResponse('/login')
+    if _primer(u): return RedirectResponse(_primer(u))
     if not u['configurat']: return RedirectResponse('/configuracio')
     return pagina('app.html')
 @app.get('/configuracio')
@@ -105,30 +117,55 @@ def config_pg(req: Request):
 def admin_pg(req: Request):
     u = usuari_actual(req)
     if not u or u['rol'] != 'admin': return RedirectResponse('/login')
+    if _primer(u): return RedirectResponse(_primer(u))
     return pagina('admin.html')
 
+@app.get('/seguretat')
+def seguretat_pg(req: Request):
+    u = usuari_actual(req)
+    if not u: return RedirectResponse('/login')
+    return RedirectResponse('/contrasenya') if u.get('canvia_pw') else pagina('seguretat.html')
+
 # ---------- API: sessió ----------
-_intents = {}
 @app.get('/healthz')
 def healthz():
     db.q("SELECT 1"); return {'ok': True}
 
+_HASH_FALS = db.hash_pw(db.contrasenya_aleatoria())
 @app.post('/api/login')
 async def api_login(req: Request):
-    import time
-    d = await req.json()
-    clau = ((d.get('email') or '').strip().lower(), req.client.host if req.client else '')
-    ara = time.time(); fets = [t for t in _intents.get(clau, []) if ara - t < 300]
-    if len(fets) >= 8: raise HTTPException(429, 'Massa intents. Espera 5 minuts i torna-ho a provar.')
-    _intents[clau] = fets
-    u = db.q("SELECT * FROM usuaris WHERE email=? AND actiu=1", ((d.get('email') or '').strip().lower(),), un=True)
-    if not u or not db.check_pw(d.get('contrasenya', ''), u['hash']):
-        _intents[clau].append(ara); raise HTTPException(401, 'Correu o contrasenya incorrectes')
-    _intents.pop(clau, None)
+    d = await req.json(); email = str(d.get('email') or '').strip().lower(); quin = seg.ip(req)
+    if seg.ple(('login', email, quin), 5, 900) or seg.ple(('login', quin), 30, 900): raise HTTPException(429, 'Massa intents. Espera 15 minuts i torna-ho a provar.')
+    def falla(text): seg.anota(('login', email, quin)); seg.anota(('login', quin)); raise HTTPException(401, text)
+    u = db.q("SELECT * FROM usuaris WHERE email=? AND actiu=1", (email,), un=True)
+    be = db.check_pw(str(d.get('contrasenya') or '')[:300], u['hash'] if u else _HASH_FALS)   # es comprova sempre: el temps de resposta no delata quins correus existeixen
+    if not u or not be: falla('Correu o contrasenya incorrectes')
+    if u['totp']:
+        if not d.get('codi'): return {'ok': False, 'cal_codi': True}
+        if not seg.comprova_codi(u['id'], d['codi']): falla('Aquest codi no és correcte')
+    seg.oblida(('login', email, quin))
     db.q("UPDATE usuaris SET ultim_acces=datetime('now') WHERE id=?", (u['id'],))
-    r = JSONResponse({'ok': True, 'desti': '/admin' if u['rol'] == 'admin' else '/app'})
-    r.set_cookie('sessio', signer.dumps(u['id']), httponly=True, samesite='lax', max_age=60 * 60 * 24 * 14)
+    u['te_2fa'] = bool(u['totp'])
+    r = seg.posa_sessio(JSONResponse({'ok': True, 'desti': _primer(u) or ('/admin' if u['rol'] == 'admin' else '/app')}), signer, u['id'])
     return r
+
+@app.get('/contrasenya')
+def contrasenya_pg(req: Request):
+    return pagina('contrasenya.html') if usuari_actual(req) else RedirectResponse('/login')
+
+@app.post('/api/contrasenya')
+async def api_contrasenya(req: Request, u=Depends(cal_usuari)):
+    """La persona que ha entrat posa la seva contrasenya. Amb contrasenya provisional no cal l'actual."""
+    d = await req.json(); nova = d.get('nova') or ''; seg.valida_pw(nova, u['email'])
+    if seg.ple(('pw', u['uid']), 5, 900): raise HTTPException(429, 'Massa intents. Espera 15 minuts.')
+    me = db.q("SELECT id, hash, canvia_pw FROM usuaris WHERE id=?", (u.get('uid') or u['id'],), un=True)
+    if not me['canvia_pw'] and not db.check_pw(d.get('actual') or '', me['hash']): seg.anota(('pw', u['uid'])); raise HTTPException(400, 'La contrasenya actual no és correcta')
+    if db.check_pw(nova, me['hash']): raise HTTPException(400, 'Posa una contrasenya diferent de la que tens ara')
+    db.q("UPDATE usuaris SET hash=?, canvia_pw=0 WHERE id=?", (db.hash_pw(nova), me['id']))
+    u = {**u, 'canvia_pw': 0}
+    return seg.posa_sessio(JSONResponse({'ok': True, 'desti': _primer(u) or ('/admin' if u['rol'] == 'admin' else '/app')}), signer, me['id'])
+
+seg.instala(app, cal_usuari, signer)
 
 @app.post('/api/logout')
 def api_logout():
@@ -140,7 +177,9 @@ def api_jo(u=Depends(cal_usuari)): return u
 # ---------- API: contacte ----------
 @app.post('/api/contacte')
 async def api_contacte(req: Request):
+    seg.limita(req, 'contacte', 5, 3600, "Ja hem rebut els teus missatges. Si és urgent, truca'ns.")
     d = await req.json()
+    if d.get('web') or not isinstance(d.get('temps'), (int, float)) or d['temps'] < 3: return {'ok': True}   # un robot: omple el camp amagat o envia en menys de 3 s. No es desa
     if not d.get('email') or not d.get('missatge'): raise HTTPException(400, 'Falten el correu o el missatge')
     camps = [str(d.get(k, ''))[:4000] for k in ('nom', 'email', 'telefon', 'empresa', 'missatge')]
     db.q("INSERT INTO contactes(nom, email, telefon, empresa, missatge) VALUES (?,?,?,?,?)", camps)
@@ -235,7 +274,7 @@ async def api_config_format(fitxer: UploadFile = File(...), tipus: str = 'pressu
     fact = tipus == 'factura'
     dirp = carpeta_usuari(u['id'], 'format_factura' if fact else 'format'); path = os.path.join(dirp, 'exemple.pdf'); open(path, 'wb').write(dades)
     try: perfil = await asyncio.to_thread(clona.analitza, path)
-    except Exception as e: raise HTTPException(422, f'No he pogut llegir aquest PDF: {str(e)[:100]}')
+    except Exception as e: raise HTTPException(422, f"No he pogut llegir aquest PDF (codi {seg.registra(e, 'format')})")
     if not perfil.get('ok'): raise HTTPException(422, perfil.get('error') or 'No he reconegut el format. Prova amb un pressupost amb una taula de línies.')
     json.dump(perfil, open(path + '.json', 'w', encoding='utf-8'), ensure_ascii=False)
     cfg = config_usuari(u['id']); cfg.setdefault('empresa', {})['format_factura_pdf' if fact else 'format_pdf'] = path; desa_config(u['id'], cfg)
@@ -361,14 +400,18 @@ async def api_partida_nova(req: Request, u=Depends(cal_propietari)):
     pid = db.q("INSERT INTO partides(usuari_id, nom, unitat, components, hores_oficial, hores_ajudant, notes) VALUES (?,?,?,?,?,?,?)", (u['id'], *v))
     return {'id': pid}
 
+def _partida(uid, pid):
+    if not db.q("SELECT 1 FROM partides WHERE id=? AND usuari_id=?", (pid, uid), un=True): raise HTTPException(404, 'Partida no trobada')
+
 @app.put('/api/partides/{pid}')
 async def api_partida_desa(pid: int, req: Request, u=Depends(cal_propietari)):
-    v = _partida_dades(await req.json())
+    v = _partida_dades(await req.json()); _partida(u['id'], pid)
     db.q("UPDATE partides SET nom=?, unitat=?, components=?, hores_oficial=?, hores_ajudant=?, notes=?, actualitzat=datetime('now') WHERE id=? AND usuari_id=?", (*v, pid, u['id']))
     return {'ok': True}
 
 @app.delete('/api/partides/{pid}')
 def api_partida_esborra(pid: int, u=Depends(cal_propietari)):
+    _partida(u['id'], pid)
     db.q("DELETE FROM partides WHERE id=? AND usuari_id=?", (pid, u['id'])); return {'ok': True}
 
 # ---------- API: pressupostos ----------
@@ -465,7 +508,7 @@ def api_pressupost_opcio(pid: int, u=Depends(cal_oficial)):
 @app.get('/api/pressupostos/{pid}/conversa')
 def api_conversa(pid: int, u=Depends(cal_oficial)):
     _pres(u['id'], pid)
-    return db.q("SELECT ordre, resposta, error, inici FROM execucions WHERE pressupost_id=? AND usuari_id=? ORDER BY id", (pid, u['id']))
+    return db.q("SELECT ordre, resposta, CASE WHEN error IS NULL OR error='' THEN NULL ELSE 'No ho he pogut fer' END AS error, inici FROM execucions WHERE pressupost_id=? AND usuari_id=? ORDER BY id", (pid, u['id']))
 
 @app.patch('/api/pressupostos/{pid}')
 async def api_pressupost_estat(pid: int, req: Request, u=Depends(cal_oficial)):
@@ -537,12 +580,13 @@ async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):
             r = flux.executa(u['id'], pid, ordre, empresa=cfg.get('empresa'), on_event=qq.put, config=cfg, idioma=idioma)
             if r.get('execucio'): db.q("UPDATE execucions SET resposta=? WHERE id=?", (r.get('resposta'), r['execucio']))
             qq.put({'tipus': 'fi', **r})
-        except Exception as e: qq.put({'tipus': 'fi', 'error': str(e)})
+        except Exception as e: qq.put({'tipus': 'fi', 'error': f"No ho he pogut fer. Torna-ho a provar. (codi {seg.registra(e, 'ordre')})"})
     threading.Thread(target=corre, daemon=True).start()
     async def gen():
         while True:
             ev = await asyncio.to_thread(qq.get)
             if ev.get('tipus') == 'pas': ev.pop('sortida', None)
+            if ev.get('error') and ev.get('tipus') != 'fi': ev = {**ev, 'error': 'No ho he pogut fer'}   # el detall queda al registre
             yield f"data: {json.dumps(ev, ensure_ascii=False, default=str)}\n\n"
             if ev.get('tipus') == 'fi': break
     return StreamingResponse(gen(), media_type='text/event-stream')
@@ -562,7 +606,7 @@ async def api_foto(pid: int, foto: UploadFile = File(...), idioma: str = 'ca', u
     try:
         return await asyncio.to_thread(visio.analitza, dades, mime, idioma if idioma in ('ca', 'es', 'en') else 'ca')
     except Exception as e:
-        raise HTTPException(502, f"No he pogut llegir la foto: {e}")
+        raise HTTPException(502, f"No he pogut llegir la foto (codi {seg.registra(e, 'foto')})")
 
 # ---------- API: dades de l'empresa (RGPD) i ús de la IA ----------
 @app.get('/api/us')
@@ -619,7 +663,7 @@ async def api_equip_nou(req: Request, u=Depends(cal_propietari)):
         raise HTTPException(402, f"El teu pla ({e['pla']}) no admet més usuaris. Canvia de pla a Ajustos > Subscripció.")
     if db.q("SELECT 1 FROM usuaris WHERE email=?", (email,), un=True): raise HTTPException(409, 'Aquest correu ja té compte')
     pw = db.contrasenya_aleatoria()
-    uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa) VALUES (?,?,?,?,'client',1,?,?)",
+    uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol, configurat, empresa_id, rol_empresa, canvia_pw) VALUES (?,?,?,?,'client',1,?,?,1)",
                (email, (d.get('nom') or '')[:80], u['empresa'], db.hash_pw(pw), u['id'], rol))
     return {'id': uid, 'email': email, 'rol': rol, 'contrasenya': pw}
 
@@ -631,7 +675,7 @@ async def api_equip_canvia(uid: int, req: Request, u=Depends(cal_propietari)):
     if 'actiu' in d: db.q("UPDATE usuaris SET actiu=? WHERE id=?", (1 if d['actiu'] else 0, uid))
     if d.get('rol') in ROLS_EQUIP: db.q("UPDATE usuaris SET rol_empresa=? WHERE id=?", (d['rol'], uid))
     if d.get('restableix'):
-        pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
+        pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=?, canvia_pw=1 WHERE id=?", (db.hash_pw(pw), uid)); return {'ok': True, 'contrasenya': pw}
     return {'ok': True}
 
 @app.delete('/api/equip/{uid}')
@@ -651,34 +695,6 @@ def api_tarifes(u=Depends(cal_oficial)):
     pc = os.path.join(_dir_fonts(u['id']), 'fonts.json')
     return json.load(open(pc, encoding='utf-8'))['fonts'] if os.path.exists(pc) else []
 
-@app.post('/api/tarifes/puja')
-async def api_tarifes_puja(fitxer: UploadFile = File(...), u=Depends(cal_propietari)):
-    import pandas as pd
-    nom = os.path.basename(fitxer.filename or 'tarifa').replace('..', '')
-    if not nom.lower().endswith(('.csv', '.xlsx', '.xls')): raise HTTPException(400, 'Cal un CSV o un Excel')
-    dirp = _dir_fonts(u['id']); os.makedirs(dirp, exist_ok=True); path = os.path.join(dirp, nom)
-    open(path, 'wb').write(await fitxer.read())
-    df = pd.read_csv(path, dtype=str, nrows=5, sep=None, engine='python') if nom.lower().endswith('.csv') else pd.read_excel(path, dtype=str, nrows=5)
-    return {'fitxer': nom, 'columnes': list(df.columns), 'mostra': df.fillna('').to_dict('records')}
-
-@app.post('/api/tarifes/afegeix')
-async def api_tarifes_afegeix(req: Request, u=Depends(cal_propietari)):
-    from .rag import index as rindex
-    d = await req.json(); col = {k: v for k, v in (d.get('columnes') or {}).items() if v}
-    if not d.get('fitxer') or not col.get('descripcio') or not col.get('pvp'): raise HTTPException(400, 'Cal el fitxer i les columnes de descripció i preu')
-    dirp = _dir_fonts(u['id']); fitxer = os.path.basename(d['fitxer'])
-    if not os.path.exists(os.path.join(dirp, fitxer)): raise HTTPException(404, 'Primer puja el fitxer')
-    pc = os.path.join(dirp, 'fonts.json')
-    conf = json.load(open(pc, encoding='utf-8')) if os.path.exists(pc) else {'fonts': []}
-    fid = re.sub(r'[^a-z0-9_]', '_', (d.get('id') or fitxer.rsplit('.', 1)[0]).lower())
-    conf['fonts'] = [f for f in conf['fonts'] if f['id'] != fid] + [{'id': fid, 'nom': d.get('nom') or fid, 'fitxer': fitxer, 'marca': d.get('marca', ''),
-        'prioritat': int(d.get('prioritat') or 3), 'columnes': col,
-        **({'separador': _separador(os.path.join(dirp, fitxer))} if fitxer.lower().endswith('.csv') else {})}]
-    json.dump(conf, open(pc, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
-    n = await asyncio.to_thread(rindex.construeix, os.path.join(dirp, 'cataleg.db'), dirp)
-    flux.reinicia_cercador(u['id'])
-    return {'ok': True, 'id': fid, 'articles': n}
-
 @app.post('/api/tarifes/importa')
 async def api_tarifes_importa(fitxer: UploadFile = File(...), marca: str = '', nom: str = '', u=Depends(cal_propietari)):
     """Un sol pas: puja una tarifa (Excel, CSV, BC3 o PDF), detecta les columnes i la deixa cercable. Només per a aquesta empresa."""
@@ -690,7 +706,7 @@ async def api_tarifes_importa(fitxer: UploadFile = File(...), marca: str = '', n
     if len(dades) > 60 * 1024 * 1024: raise HTTPException(413, 'Fitxer massa gran')
     open(path, 'wb').write(dades)
     try: files = await asyncio.to_thread(imp.importa, path, marca)
-    except Exception as e: raise HTTPException(422, f'No he pogut llegir la tarifa: {str(e)[:120]}')
+    except Exception as e: raise HTTPException(422, f"No he pogut llegir la tarifa (codi {seg.registra(e, 'tarifa')})")
     if not files: raise HTTPException(422, 'No hi he trobat cap article amb preu. Comprova que té columnes de descripció i preu.')
     pc = os.path.join(dirp, 'fonts.json')
     conf = json.load(open(pc, encoding='utf-8')) if os.path.exists(pc) else {'fonts': []}
@@ -736,12 +752,13 @@ async def adm_crea_usuari(req: Request, a=Depends(cal_admin)):
     pw = db.contrasenya_aleatoria()
     uid = db.q("INSERT INTO usuaris(email, nom, empresa, hash, rol) VALUES (?,?,?,?,?)",
                (email, d.get('nom', ''), d.get('empresa', ''), db.hash_pw(pw), 'admin' if d.get('rol') == 'admin' else 'client'))
-    db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari' WHERE id=?", (uid, uid))   # cada client nou és una empresa pròpia
+    db.q("UPDATE usuaris SET empresa_id=?, rol_empresa='propietari', canvia_pw=1 WHERE id=?", (uid, uid))   # cada client nou és una empresa pròpia; contrasenya provisional
     return {'id': uid, 'email': email, 'contrasenya': pw}
 
 @app.post('/api/admin/usuaris/{uid}/restableix')
 def adm_restableix(uid: int, a=Depends(cal_admin)):
-    pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=? WHERE id=?", (db.hash_pw(pw), uid))
+    pw = db.contrasenya_aleatoria(); db.q("UPDATE usuaris SET hash=?, canvia_pw=1 WHERE id=?", (db.hash_pw(pw), uid))
+    if uid != a['uid']: seg.treu_2fa(uid)   # ha perdut el mòbil o la contrasenya: torna a començar. El propi, mai des d'aquí
     return {'contrasenya': pw}
 
 @app.post('/api/admin/usuaris/{uid}/actiu')
