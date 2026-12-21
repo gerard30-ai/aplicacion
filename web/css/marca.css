@@ -16,7 +16,7 @@
 html[data-tema=fosc]{
   --bg:#0f1518;--side:#0b1013;--panel:#0d1316;--fg:#e9eef0;--mut:#a3b0b7;--line:#22313a;--line2:#33454f;--hover:#16222a;--act:#1a2730;--bub:#152027;--input:#121c22;--paper:#121a1f;--card:#121a1f;
   --accent:#5cc0cf;--accent2:#e39a63;--acc:#5cc0cf;--acc2:#e39a63;--coure-suau:#3a2416;
-  --grad:linear-gradient(135deg,#147585 0%,#0e5f6d 100%);--ok:#4cc27c;--warn:#e0a84a;--danger:#ff7a6e;--err:#ff7a6e;
+  --grad:linear-gradient(135deg,var(--petroli) 0%,#0e5f6d 100%);--ok:#4cc27c;--warn:#e0a84a;--danger:#ff7a6e;--err:#ff7a6e;
   --ombra:0 1px 2px #0007,0 6px 22px #0008;--ombra2:0 2px 6px #0008,0 18px 44px #0009;color-scheme:dark}
 body{font-family:var(--lletra)!important;font-size:17px;letter-spacing:-.003em}
 ::selection{background:color-mix(in srgb,var(--petroli) 25%,transparent)}
@@ -26,12 +26,12 @@ body{font-family:var(--lletra)!important;font-size:17px;letter-spacing:-.003em}
 .marca i{width:30px!important;height:30px!important;border-radius:9px!important;box-shadow:0 2px 8px #0b556333!important;
   background:var(--petroli) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10v4M10.5 7.5v9M14 9.5v5M17.5 11v2'/%3E%3C/svg%3E") center/20px no-repeat!important}
 .marca span{font-family:var(--lletra-tit);font-weight:700!important;letter-spacing:-.02em}
-html[data-tema=fosc] .marca i{background-color:#147585!important}
+html[data-tema=fosc] .marca i{background-color:var(--petroli)!important}
 
 /* ---------- botons ---------- */
 .b{border-radius:12px;font-weight:550;min-height:44px}
 .b.ple,.pan-cap .b.ple{background:var(--petroli)!important;color:#fff!important;border-color:transparent;box-shadow:0 2px 10px #0b556333}
-html[data-tema=fosc] .b.ple,html[data-tema=fosc] .pan-cap .b.ple{background:#147585!important}
+html[data-tema=fosc] .b.ple,html[data-tema=fosc] .pan-cap .b.ple{background:var(--petroli)!important}
 .b.ple:hover{filter:brightness(1.08)}
 .b.vora{background:var(--input);border:1.5px solid var(--line)}
 .b.ico{width:44px;height:44px}
@@ -39,7 +39,7 @@ html[data-tema=fosc] .b.ple,html[data-tema=fosc] .pan-cap .b.ple{background:#147
 /* ---------- barra lateral ---------- */
 #lateral{background:var(--side);border-right:1px solid var(--line)}
 .b.nou{background:var(--petroli)!important;color:#fff;box-shadow:0 4px 14px #0b556340!important;font-size:16px;min-height:52px}
-html[data-tema=fosc] .b.nou{background:#147585!important}
+html[data-tema=fosc] .b.nou{background:var(--petroli)!important}
 .b.nou:hover{filter:brightness(1.08)}
 .b.nou .cercle{background:#ffffff26!important}
 .cerca{min-height:46px}.cerca:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)!important}
@@ -88,7 +88,7 @@ html[data-tema=fosc] .tj .num{color:#f0b184}
 /* ---------- conversa ---------- */
 .m{font-size:17.5px}
 .m.jo{background:var(--petroli)!important;color:#fff;box-shadow:0 4px 14px #0b556330!important}
-html[data-tema=fosc] .m.jo{background:#147585!important}
+html[data-tema=fosc] .m.jo{background:var(--petroli)!important}
 .m.ia .av{background:radial-gradient(circle at 32% 28%,#d9f1f4,#5cb8c6 30%,#0b5563 65%)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--petroli) 14%,transparent)!important}
 .m.ia .txt{background:var(--bub);border-color:var(--line)}
 .passos span.treballant{color:var(--accent)!important}.passos span.treballant::before{background:var(--accent)!important}
@@ -96,7 +96,7 @@ html[data-tema=fosc] .m.jo{background:#147585!important}
 #f:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),var(--ombra2)!important}
 #txt{font-size:18px!important}
 #mic{background:var(--petroli)!important;box-shadow:0 4px 14px #0b556344!important;width:52px!important;height:52px!important}
-html[data-tema=fosc] #mic{background:#147585!important}
+html[data-tema=fosc] #mic{background:var(--petroli)!important}
 #mic.on{background:var(--danger)!important}
 .rod{width:46px;height:46px}
 
@@ -110,14 +110,14 @@ html[data-tema=fosc] #mic{background:#147585!important}
 .estat-sel{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 auto;font-size:14px;color:var(--mut)}
 .estat-sel select{min-height:48px;font-size:15.5px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--fg);padding:0 12px}
 .kpi.gran{background:var(--petroli)!important;color:#fff}
-html[data-tema=fosc] .kpi.gran{background:#147585!important}
+html[data-tema=fosc] .kpi.gran{background:var(--petroli)!important}
 .kpi b{font-size:22px}
 .full .cap td:first-child{border-left-color:var(--coure)!important}
 .doc-cap{background:linear-gradient(180deg,color-mix(in srgb,var(--petroli) 7%,transparent),transparent)!important;border-top:5px solid var(--petroli)}
 .doc-cap .num b{color:var(--petroli)}
 html[data-tema=fosc] .doc-cap .num b{color:var(--accent)}
 .doc-tot div.t{background:var(--petroli)!important;color:#fff!important}
-html[data-tema=fosc] .doc-tot div.t{background:#147585!important}
+html[data-tema=fosc] .doc-tot div.t{background:var(--petroli)!important}
 .avis{background:color-mix(in srgb,var(--coure) 10%,transparent);border-color:color-mix(in srgb,var(--coure) 40%,transparent)}.avis .i{color:var(--coure)}
 
 /* ---------- ajustos, toast, interruptors ---------- */
@@ -148,7 +148,7 @@ html[lang=es] body.sense-xarxa .capcal::after{content:'Sin cobertura'}html[lang=
   .bm:active{background:var(--hover)}
   .bm.parla{color:var(--fg);margin-top:-30px;gap:6px}
   .bm.parla .cercle{width:80px;height:80px;border-radius:50%;background:var(--petroli);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0b556355,0 0 0 6px var(--paper);transition:transform .15s,background .2s}
-  html[data-tema=fosc] .bm.parla .cercle{background:#147585}
+  html[data-tema=fosc] .bm.parla .cercle{background:var(--petroli)}
   .bm.parla .cercle .i{width:36px;height:36px}
   .bm.parla:active .cercle{transform:scale(.94)}
   .bm.parla.on .cercle{background:var(--danger);animation:pols 1.4s infinite}
@@ -174,7 +174,7 @@ html[lang=es] body.sense-xarxa .capcal::after{content:'Sin cobertura'}html[lang=
 /* ---------- pàgines amb estil.css (inici, accés, preus, configuració) ---------- */
 .btn{background:var(--petroli);border-color:var(--petroli);color:#fff;min-height:48px;font-weight:600}
 .btn.sec{background:transparent;color:var(--fg);border-color:var(--line)}
-html[data-tema=fosc] .btn{background:#147585;border-color:#147585;color:#fff}
+html[data-tema=fosc] .btn{background:var(--petroli);border-color:var(--petroli);color:#fff}
 input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .it .b{width:34px!important;height:34px!important;min-height:0!important;padding:6px!important}
 .it .txt{min-width:0;flex:1}
@@ -184,5 +184,5 @@ nav.top .enll a.btn{color:#fff}
 h1,h2,h3,.pas h2,.pag h2,.modal-cap h3{font-family:var(--lletra-tit)!important;letter-spacing:-.025em}
 h1,h2{font-weight:700!important}
 .ple:not(.b),.on:not(.tema):not(.act):not(.bm):not(.rod){background:var(--petroli)!important;color:#fff!important;border-color:var(--petroli)!important}
-html[data-tema=fosc] .ple:not(.b),html[data-tema=fosc] .on:not(.tema):not(.act):not(.bm):not(.rod){background:#147585!important;border-color:#147585!important}
+html[data-tema=fosc] .ple:not(.b),html[data-tema=fosc] .on:not(.tema):not(.act):not(.bm):not(.rod){background:var(--petroli)!important;border-color:var(--petroli)!important}
 .barra i{background:var(--coure)!important}

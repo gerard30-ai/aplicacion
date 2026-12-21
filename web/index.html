@@ -1,89 +1,179 @@
-<!DOCTYPE html><html lang="ca"><head><link rel="manifest" href="/static/pwa/manifest.webmanifest"><meta name="theme-color" content="#0b5563"><link rel="apple-touch-icon" href="/static/pwa/icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="ca"><head><link rel="manifest" href="/static/pwa/manifest.webmanifest"><meta name="theme-color" content="#2b59ff"><link rel="apple-touch-icon" href="/static/pwa/icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pressupost per veu · El pressupost de l'obra, dictat en un minut</title><meta name="description" content="Per a lampistes, electricistes i instal·ladors de clima. Dicta la feina i l'app fa el pressupost amb els teus preus, el teu logo i les hores que tu cobres.">
-<link rel="stylesheet" href="/static/css/estil.css"><link rel="stylesheet" href="/static/css/marca.css"><style>
-body{background:var(--bg)}
-.hero{padding:84px 0 56px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
-.etiq{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--coure);background:var(--coure-suau);padding:6px 12px;border-radius:99px}
-html[data-tema=fosc] .etiq{color:#f0b184}
-.hero h1{font-family:var(--lletra-tit);font-size:clamp(40px,5.6vw,66px);font-weight:750;letter-spacing:-.035em;line-height:1.02;margin:20px 0 18px}
-.hero h1 em{font-style:normal;color:var(--petroli);position:relative;white-space:nowrap}
-html[data-tema=fosc] .hero h1 em{color:var(--accent)}
-.hero h1 em::after{content:'';position:absolute;left:0;right:0;bottom:.02em;height:.12em;background:var(--coure);border-radius:4px;opacity:.85}
-.hero p.gran{font-size:20px;color:var(--mut);max-width:540px;line-height:1.55}
-.cta-fila{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}.cta-fila .btn{font-size:17px;padding:14px 24px}
-.confia{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;color:var(--mut);font-size:15px}.confia span{display:inline-flex;align-items:center;gap:8px}.confia span::before{content:'✓';color:var(--ok);font-weight:800}
-/* mòbil de mostra */
-.tel{position:relative;width:330px;max-width:100%;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:38px;padding:16px 14px 20px;box-shadow:0 30px 80px #0b556326,0 6px 18px #16202a14}
-.tel::before{content:'';display:block;width:90px;height:6px;border-radius:6px;background:var(--line);margin:0 auto 14px}
-.tel .bq{background:var(--petroli);color:#fff;border-radius:18px 18px 6px 18px;padding:11px 14px;font-size:15px;margin-left:34px;box-shadow:0 6px 16px #0b556333}
-.tel .rs{display:flex;gap:10px;margin:14px 0}.tel .rs i{flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d9f1f4,#5cb8c6 30%,#0b5563 65%)}
-.tel .rs div{background:var(--bg);border:1px solid var(--line);border-radius:6px 16px 16px 16px;padding:10px 12px;font-size:14px;line-height:1.45}
-.tel .ppt{border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.tel .ppt .cp{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-top:4px solid var(--petroli);background:color-mix(in srgb,var(--petroli) 6%,transparent)}
-.tel .ppt .cp b{font-size:20px;color:var(--petroli)}html[data-tema=fosc] .tel .ppt .cp b{color:var(--accent)}
-.tel .ppt .l{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;border-top:1px solid var(--line);font-size:13px}
-.tel .ppt .l span:last-child{color:var(--mut);white-space:nowrap}
-.tel .ppt .t{display:flex;justify-content:space-between;padding:11px 14px;background:var(--petroli);color:#fff;font-weight:700}
-html[data-tema=fosc] .tel .ppt .t,html[data-tema=fosc] .tel .bq{background:#147585}
-.tel .mic{width:64px;height:64px;border-radius:50%;margin:16px auto 0;background:var(--petroli);display:grid;place-items:center;box-shadow:0 0 0 8px color-mix(in srgb,var(--petroli) 14%,transparent);animation:polsm 2.4s ease-out infinite}
-@keyframes polsm{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--petroli) 30%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
-.tel .mic svg{width:28px;height:28px}
-.flota{position:absolute;right:-18px;top:46%;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:var(--ombra2);display:flex;align-items:center;gap:8px;font-weight:600}
-.flota::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--ok)}
-section{padding:64px 0}section>.wrap>h2{font-family:var(--lletra-tit);font-size:36px;letter-spacing:-.025em;margin-bottom:8px}
-.sub{color:var(--mut);font-size:18px;margin:0 0 30px;max-width:640px}
-.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.pas{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--ombra)}
-.pas .n{width:40px;height:40px;border-radius:12px;background:var(--coure-suau);color:var(--coure);font-weight:800;display:grid;place-items:center;margin-bottom:14px}
-html[data-tema=fosc] .pas .n{color:#f0b184}
-.pas h3{font-size:21px;margin:0 0 6px}.pas p{color:var(--mut);margin:0;font-size:16.5px}
-.feines{display:flex;flex-wrap:wrap;gap:10px}.feines span{background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-size:16px}
-.graella{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 32px}
-.graella h3{font-size:19px;margin:0 0 6px;display:flex;align-items:center;gap:10px}.graella h3::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--coure);transform:rotate(45deg)}
-.graella p{color:var(--mut);margin:0;font-size:16.5px}
-.cta{text-align:center;padding:64px 24px;border-radius:28px;background:var(--petroli);color:#fff;position:relative;overflow:hidden}
-html[data-tema=fosc] .cta{background:#0e5f6d}
-.cta::after{content:'';position:absolute;inset:auto -40px -60px auto;width:260px;height:260px;border-radius:50%;border:26px solid #ffffff12}
-.cta h2{font-size:36px;color:#fff}.cta p{color:#d7ecef;font-size:18px}
-.cta .btn{background:#fff;color:var(--petroli);border-color:#fff;font-size:17px;padding:14px 26px;margin-top:10px}
-@media(max-width:900px){.hero,.passos,.graella{grid-template-columns:1fr}.hero{padding-top:44px;gap:36px}.flota{right:4px}}
+<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<link rel="stylesheet" href="/static/css/estil.css"><link rel="stylesheet" href="/static/css/marca.css"><link rel="stylesheet" href="/static/css/disseny.css"><style>
+body{font-size:17px}
+svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav.top.fosca{position:absolute;left:0;right:0;background:transparent!important;border:0!important;backdrop-filter:none}
+nav.top.fosca .marca span,nav.top.fosca .enll a:not(.btn){color:#fff!important}nav.top.fosca .enll a:not(.btn){opacity:.85}
+.heroi{position:relative;overflow:hidden;color:#fff;padding:120px 0 100px;
+  background:radial-gradient(700px 480px at 88% 18%,#00a3ff4d,transparent 60%),radial-gradient(620px 420px at 8% 100%,#ff9f1c38,transparent 60%),linear-gradient(160deg,#1c3fd1 0%,#0b1a66 55%,#070b19 100%)}
+.heroi::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 75%)}
+.heroi .wrap{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.etiq{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#1b1200;background:linear-gradient(135deg,#ffc04d,#ff9f1c);padding:7px 14px;border-radius:99px;box-shadow:0 8px 24px #ff9f1c40}
+.heroi h1{color:#fff!important;font-size:clamp(42px,6vw,76px);line-height:.98;margin:22px 0 20px;letter-spacing:-.045em!important}
+.heroi h1 em{font-style:normal;background:linear-gradient(100deg,#ffc04d,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.heroi p.gran{font-size:20px;color:#d5defc;max-width:560px;line-height:1.55;margin:0}
+.cta-fila{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}.cta-fila .btn{font-size:18px;min-height:58px;padding:14px 28px}
+.btn.vidre{background:#ffffff14!important;color:#fff!important;border:1.5px solid #ffffff40!important;box-shadow:none!important;backdrop-filter:blur(6px)}
+.confia{display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;color:#c9d4fb;font-size:16px}.confia span{display:inline-flex;align-items:center;gap:8px}.confia svg{color:#ffb547;width:20px;height:20px}
+.escena{position:relative}
+.tel{position:relative;width:340px;max-width:100%;margin:auto;background:#0b1440;border:2px solid #ffffff30;border-radius:44px;padding:12px;box-shadow:0 40px 90px #0009,0 0 0 8px #ffffff0a;transform:rotate(-2deg);animation:flota 7s ease-in-out infinite}
+@keyframes flota{50%{transform:rotate(-2deg) translateY(-10px)}}
+.pant{background:#f6f5f1;border-radius:34px;padding:18px 14px 16px;color:#0e1526}
+.pant .barra-t{width:84px;height:6px;border-radius:6px;background:#d9d5ca;margin:0 auto 14px}
+.bq{background:linear-gradient(135deg,#2b59ff,#1c3fd1);color:#fff;border-radius:20px 20px 6px 20px;padding:11px 14px;font-size:14.5px;margin-left:30px;box-shadow:0 8px 18px #2b59ff40}
+.rs{display:flex;gap:9px;margin:12px 0}.rs i{flex:none;width:28px;height:28px;border-radius:8px;background:var(--logo) center/contain}
+.rs div{background:#fff;border:1px solid #e4e1d8;border-radius:6px 16px 16px 16px;padding:9px 12px;font-size:13.5px;line-height:1.45}
+.ppt{background:#fff;border:1px solid #e4e1d8;border-radius:16px;overflow:hidden;box-shadow:0 10px 24px #0e152614}
+.ppt .cp{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:5px solid #ff9f1c}
+.ppt .cp small{font-size:11px;font-weight:800;letter-spacing:.1em;color:#566072}.ppt .cp b{font-size:19px;color:#2b59ff}
+.ppt .l{display:flex;justify-content:space-between;gap:10px;padding:7px 14px;border-top:1px solid #efede6;font-size:13px}.ppt .l span:last-child{color:#566072;white-space:nowrap}
+.ppt .t{display:flex;justify-content:space-between;padding:11px 14px;background:linear-gradient(135deg,#2b59ff,#1c3fd1);color:#fff;font-weight:800}
+.micm{width:62px;height:62px;border-radius:50%;margin:14px auto 0;background:var(--mic) center/28px no-repeat,linear-gradient(135deg,#2b59ff,#1c3fd1);animation:polsm 2.2s ease-out infinite}
+@keyframes polsm{0%{box-shadow:0 0 0 0 #2b59ff66}100%{box-shadow:0 0 0 20px #2b59ff00}}
+.xapa{position:absolute;background:#fff;color:#0e1526;border-radius:16px;padding:10px 14px;font-size:14.5px;font-weight:700;box-shadow:0 20px 40px #0006;display:flex;align-items:center;gap:10px}
+.xapa small{display:block;font-weight:500;color:#566072;font-size:12.5px}
+.xapa .pt{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.xapa.a{right:-24px;top:58%;animation:flota2 6s ease-in-out infinite}.xapa.a .pt{background:#0e8a4f}
+.xapa.b{left:-34px;top:16%;animation:flota2 7s ease-in-out infinite reverse}.xapa.b .pt{background:#ff9f1c;color:#1b1200}
+@keyframes flota2{50%{transform:translateY(-8px)}}
+.xifres{position:relative;z-index:2;margin-top:-44px}
+.xifres .wrap{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:var(--ombra2);padding:8px}
+.xifra{padding:22px 24px;border-left:1px solid var(--line)}.xifra:first-child{border-left:0}
+.xifra b{display:block;font-family:var(--lletra-tit);font-size:40px;font-weight:850;letter-spacing:-.04em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-tema=fosc] .xifra b{background:linear-gradient(120deg,#8aa8ff,#ffb547);-webkit-background-clip:text;background-clip:text}
+.xifra span{display:block;color:var(--mut);margin-top:8px;font-size:15.5px}
+section{padding:84px 0}
+.cap-sec{max-width:700px;margin-bottom:36px}
+.cap-sec .ante{font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--coure)}
+.cap-sec h2{font-size:clamp(32px,4vw,46px);margin:10px 0 10px;line-height:1.05}
+.cap-sec p{color:var(--mut);font-size:19px;margin:0}
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pas{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:var(--ombra);transition:transform .2s,box-shadow .25s}
+.pas:hover{transform:translateY(-4px);box-shadow:var(--ombra2)}
+.pas .ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:18px;color:#fff;background:var(--grad);box-shadow:0 10px 24px #2b59ff40}
+.pas:nth-child(2) .ico{background:linear-gradient(135deg,#00a3ff,#2b59ff)}.pas:nth-child(3) .ico{background:linear-gradient(135deg,#ffb020,#ff8a00);color:#1b1200;box-shadow:0 10px 24px #ff8a0040}
+.pas .n{position:absolute;top:22px;right:26px;font-family:var(--lletra-tit);font-size:44px;font-weight:850;color:var(--line);line-height:1}
+.pas h3{font-size:23px;margin:0 0 8px}.pas p{color:var(--mut);margin:0;font-size:17px}
+.feines{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.feina{display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;font-weight:650;font-size:16.5px;box-shadow:var(--ombra)}
+.feina i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.f-aigua i{background:#e0f2ff;color:#0069b4}.f-llum i{background:#fff1d6;color:#9a4b00}.f-clima i{background:#e8eeff;color:#1c3fd1}.f-sol i{background:#fff4c2;color:#8a5a00}
+html[data-tema=fosc] .feina i{background:#16224a!important;color:#ffb547!important}
+.graella{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.punt{padding:26px;border-radius:22px;background:var(--paper);border:1px solid var(--line)}
+.punt .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--blau-suau);color:var(--petroli);margin-bottom:14px}
+html[data-tema=fosc] .punt .ico{color:var(--accent)}
+.punt h3{font-size:20px;margin:0 0 6px}.punt p{color:var(--mut);margin:0;font-size:16.5px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.pla{background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:30px;display:flex;flex-direction:column;box-shadow:var(--ombra)}
+.pla h3{font-size:22px;margin:0}.pla .preu{font-family:var(--lletra-tit);font-size:52px;font-weight:850;letter-spacing:-.04em;margin:14px 0 4px}.pla .preu small{font-size:17px;color:var(--mut);font-weight:600;letter-spacing:0}
+.pla p{color:var(--mut);margin:0 0 18px}.pla ul{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:10px;flex:1;align-content:start}
+.pla li{display:flex;gap:10px;align-items:flex-start}.pla li svg{color:var(--ok);width:20px;height:20px;margin-top:3px}
+.pla.top{background:linear-gradient(165deg,#1c3fd1,#0b1a66);color:#fff;border:0;transform:translateY(-10px);box-shadow:0 30px 60px #1c3fd150}
+.pla.top h3,.pla.top .preu{color:#fff!important}.pla.top p,.pla.top .preu small{color:#c9d4fb!important}.pla.top li svg{color:#ffb547}
+.pla.top .etiq{align-self:flex-start;margin-bottom:10px;font-size:13px;padding:5px 12px}
+.pla .btn{justify-content:center;width:100%}
+.nota{color:var(--mut);font-size:15px;margin-top:18px;text-align:center}
+.cta{position:relative;overflow:hidden;text-align:center;padding:72px 28px;border-radius:32px;color:#fff;background:radial-gradient(500px 300px at 90% 0%,#00a3ff55,transparent 60%),radial-gradient(500px 300px at 0% 100%,#ff9f1c40,transparent 60%),linear-gradient(150deg,#2b59ff,#1c3fd1 60%,#0b1a66)}
+.cta h2{color:#fff!important;font-size:clamp(32px,4vw,48px);margin:0 0 12px}.cta p{color:#d5defc;font-size:19px;margin:0 0 26px}
+footer{margin-top:20px}
+@media(max-width:960px){
+  .heroi{padding:100px 0 80px}.heroi .wrap,.passos,.graella,.plans{grid-template-columns:1fr}
+  .xifres .wrap{grid-template-columns:1fr 1fr}.xifra:nth-child(3){border-left:0}.xifra{border-top:1px solid var(--line)}.xifra:nth-child(-n+2){border-top:0}
+  .xapa.a{right:0}.xapa.b{left:0}.pla.top{transform:none}section{padding:64px 0}
+  nav.top.fosca .enll a.amaga{display:none}
+}
+@media(max-width:480px){.heroi h1{font-size:42px}.cta-fila .btn{width:100%;justify-content:center}.xifra{padding:18px}.xifra b{font-size:32px}.tel{width:300px}}
 </style></head><body>
-<nav class="top"><div class="wrap"><a class="marca" href="/"><i></i><span data-marca></span></a><div class="enll"><a class="amaga" href="/#com">Com funciona</a><a class="amaga" href="/#feines">Feines</a><a href="/contacte">Contacte</a><a class="btn pet" href="/login">Entrar</a></div></div></nav>
-<header class="wrap hero">
- <div class="apareix"><span class="etiq">Per a lampistes, electricistes i clima</span>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></symbol>
+ <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+ <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 2.5c4 5 6.5 8.6 6.5 11.5a6.5 6.5 0 0 1-13 0c0-2.9 2.5-6.5 6.5-11.5z"/></symbol>
+ <symbol id="i-flama" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7z"/></symbol>
+ <symbol id="i-vent" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></symbol>
+ <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+ <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3z"/><path d="M9 21v-6h6v6"/></symbol>
+ <symbol id="i-endoll" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+ <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+ <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+ <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+ <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+ <symbol id="i-escut" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-sensexarxa" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-1.7-1.3M12 20h.01"/></symbol>
+ <symbol id="i-aixeta" viewBox="0 0 24 24"><path d="M4 9h9a4 4 0 0 1 4 4v1h3v3h-6v-4a1 1 0 0 0-1-1H4zM8 9V5M5 5h6"/></symbol>
+</defs></svg>
+<nav class="top fosca"><div class="wrap"><a class="marca" href="/"><i></i><span data-marca></span></a><div class="enll"><a class="amaga" href="/#com">Com funciona</a><a class="amaga" href="/#preus">Preus</a><a class="amaga" href="/contacte">Contacte</a><a class="btn pet" href="/login">Entrar</a></div></div></nav>
+<header class="heroi"><div class="wrap">
+ <div class="apareix"><span class="etiq"><svg class="ic" style="width:18px;height:18px"><use href="#i-zap"/></svg>Per a lampistes, electricistes i clima</span>
   <h1>Dicta la feina.<br>El pressupost <em>es fa sol.</em></h1>
   <p class="gran">Ho expliques com a un company, des de l'obra i amb el mòbil. L'app hi posa el material de les tarifes, les hores que tu cobres i el teu logo. En un minut el tens a punt per enviar per WhatsApp.</p>
-  <div class="cta-fila"><a class="btn" href="/contacte">Prova-ho 14 dies gratis</a><a class="btn sec" href="#com">Com funciona</a></div>
-  <div class="confia"><span>Sense formularis</span><span>Lletra grossa</span><span>Funciona al mòbil</span></div>
+  <div class="cta-fila"><a class="btn taronja" href="/contacte">Prova-ho 14 dies gratis</a><a class="btn vidre" href="#com">Mira com funciona</a></div>
+  <div class="confia"><span><svg class="ic"><use href="#i-ok"/></svg>Sense formularis</span><span><svg class="ic"><use href="#i-ok"/></svg>Lletra grossa</span><span><svg class="ic"><use href="#i-ok"/></svg>Funciona al mòbil</span></div>
  </div>
- <div class="apareix" style="position:relative;animation-delay:.12s">
-  <div class="tel">
+ <div class="escena apareix" style="animation-delay:.12s">
+  <div class="tel"><div class="pant"><div class="barra-t"></div>
    <div class="bq">Canvi de termo de 80 litres a casa la Marta, amb la vàlvula</div>
-   <div class="rs"><i></i><div>Fet. He posat el termo, la vàlvula de seguretat, els latiguillos i 4,5 hores. Vols que l'enviï a la Marta?</div></div>
-   <div class="ppt"><div class="cp"><span class="mut" style="font-size:12px;font-weight:700;letter-spacing:.08em">PRESSUPOST</span><b>352</b></div>
-    <div class="l"><span>Termo elèctric 80 L</span><span>1</span></div><div class="l"><span>Vàlvula de seguretat 1/2"</span><span>1</span></div><div class="l"><span>Latiguillo inox 3/8" 30 cm</span><span>2</span></div><div class="l"><span>Mà d'obra</span><span>4,5 h</span></div>
+   <div class="rs"><i></i><div>Fet. He posat el termo, la vàlvula, els latiguillos i 4,5 hores. Vols que l'enviï a la Marta?</div></div>
+   <div class="ppt"><div class="cp"><small>PRESSUPOST</small><b>Nº 352</b></div>
+    <div class="l"><span>Termo elèctric 80 L</span><span>1 u</span></div><div class="l"><span>Vàlvula de seguretat 1/2"</span><span>1 u</span></div><div class="l"><span>Latiguillo inox 3/8" 30 cm</span><span>2 u</span></div><div class="l"><span>Mà d'obra</span><span>4,5 h</span></div>
     <div class="t"><span>Total IVA inclòs</span><span>598,90 €</span></div></div>
-   <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg></div>
-  </div>
-  <div class="flota">Acceptat i signat</div>
+   <div class="micm"></div></div></div>
+  <div class="xapa b"><span class="pt"><svg class="ic" style="width:18px;height:18px"><use href="#i-mic"/></svg></span><span>Dictat en 40 s<small>des de l'obra</small></span></div>
+  <div class="xapa a"><span class="pt"><svg class="ic" style="width:18px;height:18px"><use href="#i-ok"/></svg></span><span>Acceptat i signat<small>la Marta, fa 2 min</small></span></div>
  </div>
-</header>
-<section id="com"><div class="wrap"><h2>Tres passos, cap formulari</h2><p class="sub">Pensat perquè el faci servir qualsevol, també qui no s'hi entén amb els ordinadors.</p><div class="passos">
- <div class="pas"><div class="n">1</div><h3>Prem i parla</h3><p>«Bany complet a cal Joan: inodor, lavabo amb moble i plat de dutxa.» També ho pots escriure o fer una foto.</p></div>
- <div class="pas"><div class="n">2</div><h3>L'app ho prepara</h3><p>Busca cada peça a les tarifes, hi afegeix el petit material que sempre cal i calcula les hores com tu les cobres.</p></div>
- <div class="pas"><div class="n">3</div><h3>Envia'l i cobra</h3><p>El corregeixes parlant («treu el sifó», «puja la mà d'obra a 300») i l'envies. El client l'accepta i el signa des del mòbil.</p></div>
-</div></div></section>
-<section id="feines"><div class="wrap"><h2>Sap fer les feines de cada dia</h2><p class="sub">Amb el material i les hores de cada feina. Tu ho canvies a «Els meus preus» i l'app ho recorda.</p>
- <div class="feines"><span>Bany complet</span><span>Fuites</span><span>Canvi de termo</span><span>Calderes</span><span>Escalfadors de gas</span><span>Baixants</span><span>Cuines</span><span>Aire condicionat</span><span>Aerotèrmia</span><span>Plaques solars</span><span>Quadres elèctrics</span><span>Pis sencer segons el REBT</span><span>Endolls i llums</span></div>
+</div></header>
+<div class="xifres"><div class="wrap">
+ <div class="xifra"><b>1 minut</b><span>per tenir el pressupost fet</span></div>
+ <div class="xifra"><b>190.000</b><span>preus de fabricant a punt</span></div>
+ <div class="xifra"><b>0</b><span>formularis per omplir</span></div>
+ <div class="xifra"><b>1 clic</b><span>i el client el signa des del mòbil</span></div>
+</div></div>
+<section id="com"><div class="wrap">
+ <div class="cap-sec"><div class="ante">Com funciona</div><h2>Tres passos. Cap formulari.</h2><p>Pensat perquè el faci servir qualsevol, també qui no s'hi entén amb els ordinadors.</p></div>
+ <div class="passos">
+  <div class="pas"><span class="n">1</span><div class="ico"><svg class="ic" style="width:28px;height:28px"><use href="#i-mic"/></svg></div><h3>Prem i parla</h3><p>«Bany complet a cal Joan: inodor, lavabo amb moble i plat de dutxa.» També ho pots escriure o fer una foto del croquis.</p></div>
+  <div class="pas"><span class="n">2</span><div class="ico"><svg class="ic" style="width:28px;height:28px"><use href="#i-zap"/></svg></div><h3>L'app ho prepara</h3><p>Busca cada peça a les tarifes, hi afegeix el petit material que sempre cal i calcula les hores com tu les cobres.</p></div>
+  <div class="pas"><span class="n">3</span><div class="ico"><svg class="ic" style="width:28px;height:28px"><use href="#i-send"/></svg></div><h3>Envia'l i cobra</h3><p>El corregeixes parlant («treu el sifó», «puja la mà d'obra a 300») i l'envies. El client l'accepta i el signa.</p></div>
+ </div>
 </div></section>
-<section><div class="wrap"><h2>Fet per a l'ofici</h2><p class="sub">Res de coses que no fan servir els instal·ladors.</p><div class="graella">
- <div><h3>Els teus preus</h3><p>El preu per hora i el marge que poses tu. L'app els aprèn dels teus pressupostos antics.</p></div>
- <div><h3>Les teves marques</h3><p>Si treballes amb una marca, surt sempre aquella. La més barata només te la comenta.</p></div>
- <div><h3>El teu format</h3><p>Amb el teu logo i les teves condicions. Un PDF que sembla fet per un despatx.</p></div>
- <div><h3>Seguiment</h3><p>Veus quins estan enviats, acceptats o perduts, i et recorda a qui has de trucar.</p></div>
- <div><h3>Normativa al dia</h3><p>REBT, RITE i CTE: t'avisa si falta un diferencial o una protecció.</p></div>
- <div><h3>Sense cobertura?</h3><p>Ho dictes igual a l'obra. Quan torna el senyal, s'envia sol.</p></div>
-</div></div></section>
-<section><div class="wrap"><div class="cta"><h2>Prova-ho amb la teva feina</h2><p>14 dies gratis. Et deixem l'app preparada amb les teves tarifes i el teu logo.</p><a class="btn" href="/contacte">Vull provar-ho</a></div></div></section>
+<section id="feines" style="padding-top:0"><div class="wrap">
+ <div class="cap-sec"><div class="ante">Les feines de cada dia</div><h2>Sap de lampisteria, llum i clima.</h2><p>Amb el material i les hores de cada feina. Tu ho canvies a «Els meus preus» i l'app ho recorda.</p></div>
+ <div class="feines">
+  <div class="feina f-aigua"><i><svg class="ic"><use href="#i-aixeta"/></svg></i>Bany complet</div>
+  <div class="feina f-aigua"><i><svg class="ic"><use href="#i-gota"/></svg></i>Fuites i baixants</div>
+  <div class="feina f-llum"><i><svg class="ic"><use href="#i-flama"/></svg></i>Calderes i termos</div>
+  <div class="feina f-clima"><i><svg class="ic"><use href="#i-vent"/></svg></i>Aire condicionat</div>
+  <div class="feina f-clima"><i><svg class="ic"><use href="#i-vent"/></svg></i>Aerotèrmia</div>
+  <div class="feina f-sol"><i><svg class="ic"><use href="#i-sol"/></svg></i>Plaques solars</div>
+  <div class="feina f-llum"><i><svg class="ic"><use href="#i-zap"/></svg></i>Quadres elèctrics</div>
+  <div class="feina f-llum"><i><svg class="ic"><use href="#i-endoll"/></svg></i>Endolls i llums</div>
+  <div class="feina f-clima"><i><svg class="ic"><use href="#i-casa"/></svg></i>Pis sencer segons el REBT</div>
+ </div>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+ <div class="cap-sec"><div class="ante">Fet per a l'ofici</div><h2>Res de coses que no fas servir.</h2></div>
+ <div class="graella">
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-tag"/></svg></div><h3>Els teus preus</h3><p>El preu per hora i el marge que poses tu. L'app els aprèn dels teus pressupostos antics.</p></div>
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-estrella"/></svg></div><h3>Les teves marques</h3><p>Si treballes amb una marca, surt sempre aquella. La més barata només te la comenta.</p></div>
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-doc"/></svg></div><h3>El teu format</h3><p>Amb el teu logo i les teves condicions. Un PDF que sembla fet per un despatx.</p></div>
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-campana"/></svg></div><h3>Seguiment</h3><p>Veus quins estan enviats, acceptats o perduts, i et recorda a qui has de trucar.</p></div>
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-escut"/></svg></div><h3>Normativa al dia</h3><p>REBT, RITE i CTE: t'avisa si falta un diferencial o una protecció.</p></div>
+  <div class="punt"><div class="ico"><svg class="ic"><use href="#i-sensexarxa"/></svg></div><h3>Sense cobertura?</h3><p>Ho dictes igual a l'obra. Quan torna el senyal, s'envia sol.</p></div>
+ </div>
+</div></section>
+<section id="preus" style="padding-top:0"><div class="wrap">
+ <div class="cap-sec"><div class="ante">Preus</div><h2>Es paga sol amb una feina.</h2><p>Sense permanència. Els primers 14 dies, gratis.</p></div>
+ <div class="plans">
+  <div class="pla"><h3>Bàsic</h3><div class="preu">39 €<small> /mes</small></div><p>Per a qui treballa sol.</p><ul><li><svg class="ic"><use href="#i-ok"/></svg>Pressupostos per veu</li><li><svg class="ic"><use href="#i-ok"/></svg>Tarifes de fabricant</li><li><svg class="ic"><use href="#i-ok"/></svg>El teu logo al PDF</li></ul><a class="btn sec" href="/contacte">Començar</a></div>
+  <div class="pla top"><span class="etiq">El més triat</span><h3>Pro</h3><div class="preu">69 €<small> /mes</small></div><p>Amb els teus preus i descomptes.</p><ul><li><svg class="ic"><use href="#i-ok"/></svg>Tot el del Bàsic</li><li><svg class="ic"><use href="#i-ok"/></svg>Els teus descomptes i la teva tarifa</li><li><svg class="ic"><use href="#i-ok"/></svg>Signatura del client i seguiment</li><li><svg class="ic"><use href="#i-ok"/></svg>Avisos de normativa</li></ul><a class="btn taronja" href="/contacte">Prova-ho gratis</a></div>
+  <div class="pla"><h3>Equip</h3><div class="preu">99 €<small> /mes</small></div><p>Per a empreses amb oficials.</p><ul><li><svg class="ic"><use href="#i-ok"/></svg>Tot el del Pro</li><li><svg class="ic"><use href="#i-ok"/></svg>Oficials i ajudants amb el seu accés</li><li><svg class="ic"><use href="#i-ok"/></svg>Parts de feina amb fotos</li></ul><a class="btn sec" href="/contacte">Parlem-ne</a></div>
+ </div>
+ <p class="nota">Preus sense IVA.</p>
+</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="cta"><h2>Prova-ho amb la teva feina.</h2><p>14 dies gratis. Et deixem l'app preparada amb les teves tarifes i el teu logo.</p><a class="btn taronja" href="/contacte" style="font-size:18px;min-height:58px;padding:14px 30px">Vull provar-ho</a></div></div></section>
 <footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px"><span>© 2026 <span data-marca></span></span><span><a href="/contacte">Contacte</a> · <a href="/login">Accés clients</a></span></div></footer>
 <script src="/static/js/comu.js"></script></body></html>
