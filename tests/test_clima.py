@@ -22,3 +22,8 @@ def test_ajusta():
     r = C.detecta('aerotèrmia per a calefacció amb radiadors')
     n = C.ajusta(r, 'fa 140 m2'); assert n['m2'] == 140 and n['kw'] == 12 and n['suposat'] == []
     assert C.ajusta(r, "afegeix-hi un endoll") is None
+
+
+def test_llista_de_peces_no_es_recepta():
+    assert C.detecta("Aerotèrmia monobloc de 16 kW amb posada en marxa, separador de fangs, 2 vàlvules antigel i 20 metres de multicapa de 50 amb coquilla") is None
+    assert C.detecta("vull posar aerotèrmia amb terra radiant a un pis de 90 m2")['tipus'] == 'aerotermia'

@@ -25,6 +25,9 @@ def _num(pat, t):
 def detecta(ordre):
     o = ordre or ''
     m2 = _num(r'(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats?|metros? cuadrados?)', o)
+    # una llista de peces concretes («aerotèrmia X amb separador de fangs, 2 vàlvules antigel i 20 m de multicapa») la munta el model, no la recepta
+    peces = re.findall(r"(?i)\b(separador\w*|v[aà]lvul\w*|multicapa|coquilla|aïllament|vas d.expansi\w*|bomba circul\w*|filtre\w*|posada en marxa|puesta en marcha|\d+\s*(?:metres|metros|m)\b(?!2|²))", o)
+    if len(set(x.lower()[:6] for x in peces)) >= 2: return None
     if AERO.search(o) and not (NOMES_ACS.search(o) and not CALEF.search(o)):
         kw = _num(r'(\d+(?:[.,]\d+)?)\s*kw', o)
         sup = [] if m2 and 25 <= m2 <= 400 else ['m2']
