@@ -253,12 +253,17 @@ def _gira(pdfmetrics, text, font, size, ample):
 
 ESCALA = 3   # 216 ppp: nítid en pantalla i en paper
 
+import threading
+PDFIUM = threading.RLock()   # pdfium no es pot fer servir des de dos fils alhora (el procés peta): tothom passa per aquí
+
 def _fons_net(perfil, exemple_pdf):
     """Renderitza la pàgina d'exemple i esborra (amb el color del voltant) tot el que és variable. Retorna un ImageReader."""
     import pypdfium2 as pdfium
     from PIL import ImageDraw
     from reportlab.lib.utils import ImageReader
-    pdf = pdfium.PdfDocument(exemple_pdf); img = pdf[int(perfil.get('pag_idx', 0))].render(scale=ESCALA).to_pil().convert('RGB'); pdf.close()
+    with PDFIUM:
+        pdf = pdfium.PdfDocument(exemple_pdf); pg = pdf[int(perfil.get('pag_idx', 0))]
+        img = pg.render(scale=ESCALA).to_pil().convert('RGB'); pg.close(); pdf.close()
     caixes = [c['caixa'] for k, c in (perfil.get('camps') or {}).items()] + list(perfil.get('mask_cos', [])) + [t['caixa'] for t in perfil.get('totals', {}).values()] \
         + [q['caixa'] for q in perfil.get('peu', [])] + ([perfil['condicions']['caixa']] if 'condicions' in perfil else [])
     d = ImageDraw.Draw(img); px = img.load(); Wp, Hp = img.size

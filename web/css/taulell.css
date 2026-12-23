@@ -170,3 +170,4 @@ body.t-inici #msgs{display:none}
   #p-informes .kpis{grid-template-columns:1fr 1fr!important}#p-informes table{display:block;overflow-x:auto}
   #p-partides .graella,#p-partides [style*="grid-template-columns"]{grid-template-columns:1fr!important}
 }
+.feina .pe b small.iva{font-size:13px;font-weight:600;color:var(--mut);font-family:var(--lletra)!important}

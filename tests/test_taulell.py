@@ -9,13 +9,13 @@ def test_pagines_i_detall_intern(tmp_path, monkeypatch):
     a, b, o = entra('a@a.cat'), entra('b@b.cat'), entra('o@a.cat')
     pid = _pres(a, db)
     # sense PDF encara: 0 pàgines, sense error
-    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v: None)
+    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v, r=True: None)
     assert a.get(f'/api/pressupostos/{pid}/pagines/client').json() == {'v': 0, 'n': 0}
     # amb un PDF de veritat: una imatge per pàgina
     from reportlab.pdfgen import canvas
     f = str(tmp_path / 'p.pdf'); c = canvas.Canvas(f); c.drawString(100, 700, 'Pagina 1'); c.showPage(); c.drawString(100, 700, 'Pagina 2'); c.save()
     from server import taulell
-    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v: f)
+    monkeypatch.setattr(main, '_pdf_versio', lambda e, p, v, r=True: f)
     import server.main as M2
     app_rutes = {r.path for r in M2.app.routes}
     assert '/api/pressupostos/{pid}/pagines/{versio}' in app_rutes

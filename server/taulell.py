@@ -1,11 +1,11 @@
 """Vista «Taulell d'obra»: el PDF del pressupost en imatges (el mateix que rep el client, amb el format propi)
 i el detall intern amb costos i marges (només el propietari; mai al PDF del client ni a l'enllaç /p/)."""
-import os, threading
+import os
 from fastapi import HTTPException, Depends
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from .pressupost import model as M
 
-_lock = threading.Lock()
+from .pressupost.clona import PDFIUM as _lock
 
 def _pagines(pdf):
     """Renderitza (un cop per versió del PDF) cada pàgina a PNG al costat del PDF. Torna la llista de fitxers."""
@@ -18,10 +18,13 @@ def _pagines(pdf):
             if f.startswith(os.path.basename(pdf[:-4]) + '.v') and f.endswith('.png'):
                 try: os.remove(os.path.join(os.path.dirname(pdf), f))
                 except OSError: pass
-        d = P.PdfDocument(pdf); out = []
-        for i in range(len(d)):
-            f = f'{base}.p{i + 1:02d}.png'; d[i].render(scale=1.8).to_pil().save(f, optimize=True); out.append(f)
-        d.close(); return v, out
+        d = P.PdfDocument(open(pdf, 'rb').read()); out = []   # des de memòria: si el PDF es reescriu mentrestant, no es llegeix a mitges
+        try:
+            for i in range(len(d)):
+                pg = d[i]; f = f'{base}.p{i + 1:02d}.png'
+                pg.render(scale=1.8).to_pil().save(f + '.tmp', format='PNG', optimize=True); pg.close(); os.replace(f + '.tmp', f); out.append(f)
+        finally: d.close()
+        return v, out
 
 def detall_intern(d, desc_empresa=None):
     t = d.get('tarifes') or {}; desc = d.get('descomptes') or desc_empresa or {}; files = []
@@ -68,11 +71,13 @@ def instala(app, cal_propietari, cal_oficial, pres, pdf_path, config_usuari=lamb
     def pagina(pid: int, versio: str, n: int, u=Depends(cal_oficial)):
         if versio not in ('client', 'intern'): raise HTTPException(404)
         if versio == 'intern' and u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403)
-        pres(u['id'], pid); f = pdf_path(u['id'], pid, versio)
+        pres(u['id'], pid); f = pdf_path(u['id'], pid, versio, refresca=False)
         if not f or not os.path.exists(f): raise HTTPException(404)
-        v, ps = _pagines(f)
-        if not 1 <= n <= len(ps): raise HTTPException(404)
-        return FileResponse(ps[n - 1], media_type='image/png', headers={'Cache-Control': 'private, max-age=86400'})
+        with _lock:   # es llegeix dins el pany: un PDF nou podria esborrar les imatges velles just ara
+            v, ps = _pagines(f)
+            if not 1 <= n <= len(ps): raise HTTPException(404)
+            dades = open(ps[n - 1], 'rb').read()
+        return Response(dades, media_type='image/png', headers={'Cache-Control': 'private, max-age=86400'})
 
     @app.get('/api/pressupostos/{pid}/intern')
     def intern(pid: int, u=Depends(cal_propietari)):

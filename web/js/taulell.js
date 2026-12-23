@@ -1,6 +1,6 @@
 // «Taulell d'obra»: barra de dalt, inici amb les feines per estat, feina oberta amb el PDF real a l'esquerra
 // i el xat fix a la dreta. Es carrega després d'app.js i envia.js i en reaprofita les funcions.
-Object.assign(TEXTOS.ca, {t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_treu: "Treu l'oferta de finançament", envia: 'Envia-ho al client',
+Object.assign(TEXTOS.ca, {t_sense_iva: 'sense IVA', t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_treu: "Treu l'oferta de finançament", envia: 'Envia-ho al client',
   t_feines: 'Feines', t_material: 'Material', t_partides: 'Partides', t_parts: 'Parts de feina', t_informes: 'Informes', t_ajustos: 'Ajustos', t_mes_m: 'Més',
   t_per_fer: 'Per fer', t_enviats: 'Enviats', t_acceptats: 'Acceptats', t_cobrats: 'Cobrats', t_buit_c: 'Cap feina aquí',
   t_pressupostat: 'Pressupostat aquest mes', t_acceptat: 'Acceptat', t_per_cobrar: 'Per cobrar', t_busca: 'Busca client, obra o número',
@@ -12,7 +12,7 @@ Object.assign(TEXTOS.ca, {t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_t
   i_mo: 'Mà d\'obra', i_hores: '{q} h {qui} a {p} €/h', i_sense_dte: 'No sabem el teu descompte de {n} materials: el cost i el marge d\'aquests no hi són. Posa els teus descomptes a «Preguntes d\'inici».',
   i_privat: 'Només ho veus tu. No surt mai al PDF del client ni a l\'enllaç que li envies.', i_comissio: 'Comissió', i_preu_tancat: 'Preu tancat'
 });
-Object.assign(TEXTOS.es, {t_m_fin: "Añadir la oferta de financiación", t_m_fin_treu: "Quitar la oferta de financiación", envia: 'Envíalo al cliente',
+Object.assign(TEXTOS.es, {t_sense_iva: 'sin IVA', t_m_fin: "Añadir la oferta de financiación", t_m_fin_treu: "Quitar la oferta de financiación", envia: 'Envíalo al cliente',
   t_feines: 'Trabajos', t_material: 'Material', t_partides: 'Partidas', t_parts: 'Partes de trabajo', t_informes: 'Informes', t_ajustos: 'Ajustes', t_mes_m: 'Más',
   t_per_fer: 'Por hacer', t_enviats: 'Enviados', t_acceptats: 'Aceptados', t_cobrats: 'Cobrados', t_buit_c: 'Ningún trabajo aquí',
   t_pressupostat: 'Presupuestado este mes', t_acceptat: 'Aceptado', t_per_cobrar: 'Por cobrar', t_busca: 'Busca cliente, obra o número',
@@ -24,7 +24,7 @@ Object.assign(TEXTOS.es, {t_m_fin: "Añadir la oferta de financiación", t_m_fin
   i_mo: 'Mano de obra', i_hores: '{q} h {qui} a {p} €/h', i_sense_dte: 'No sabemos tu descuento de {n} materiales: su coste y margen no salen. Pon tus descuentos en «Preguntas iniciales».',
   i_privat: 'Solo lo ves tú. Nunca sale en el PDF del cliente ni en el enlace que le envías.', i_comissio: 'Comisión', i_preu_tancat: 'Precio cerrado'
 });
-Object.assign(TEXTOS.en, {t_m_fin: "Add the financing offer", t_m_fin_treu: "Remove the financing offer", 
+Object.assign(TEXTOS.en, {t_sense_iva: 'excl. VAT', t_m_fin: "Add the financing offer", t_m_fin_treu: "Remove the financing offer", 
   t_feines: 'Jobs', t_material: 'Materials', t_partides: 'Bundles', t_parts: 'Timesheets', t_informes: 'Reports', t_ajustos: 'Settings', t_mes_m: 'More',
   t_per_fer: 'To do', t_enviats: 'Sent', t_acceptats: 'Accepted', t_cobrats: 'Paid', t_buit_c: 'No jobs here',
   t_pressupostat: 'Quoted this month', t_acceptat: 'Accepted', t_per_cobrar: 'To collect', t_busca: 'Search client, job or number',
@@ -77,6 +77,10 @@ function obreMesMobil() {
   document.body.append(fons);
 }
 
+// la salutació només porta el nom si és un nom de persona (no «Administrador»)
+salut = function () { const h = new Date().getHours(), n = (JO.nom || '').split(' ')[0];
+  return t(h < 14 ? 'salutacio_mati' : h < 21 ? 'salutacio_tarda' : 'salutacio_nit') + (n && !/^(admin|administrador|administrator)$/i.test(n) ? ', ' + n : ''); };
+
 // ---------- estat de la pantalla ----------
 function vistaT() {
   const b = document.body, doc = paginaAct === 'xat' && !!P;
@@ -118,11 +122,11 @@ pintaInici = async function (ps) {
     return `<span>${esc(d === 0 ? t('t_avui') : d === 1 ? t('t_ahir') : t('t_fa', {d}))}</span>`; };
   const targ = p => `<button type="button" class="feina" onclick="obre(${p.id})"><span class="ofi">${ic(ofici(p))}</span>
       <span class="nm">${esc(p.client || t('sense_client'))}</span><span class="ob">${esc(p.obra || t('sense_titol'))} · ${esc(p.numero)}</span>
-      <span class="pe"><b>${eur(p.total || 0)}</b>${quan(p)}</span></button>`;
+      <span class="pe"><b>${eur(p.total || 0)} <small class="iva">+ IVA</small></b>${quan(p)}</span></button>`;
   const NOMS = {esborrany: 't_per_fer', entregat: 't_enviats', acceptat: 't_acceptats', cobrat: 't_cobrats'};
   const voltes = document.activeElement && document.activeElement.id === 'tBusca';
   el.innerHTML = `<div class="tb-cap"><h1>${esc(salut())}<small>${esc(resumT(truca, C.esborrany.length))}</small></h1>
-      <div class="tb-xif"><div><small>${esc(t('t_pressupostat'))}</small><b>${eur(sum(delMes))}</b></div><div class="ac"><small>${esc(t('t_acceptat'))}</small><b>${eur(sum(delMes.filter(p => p.estat === 'acceptat')))}</b></div>
+      <div class="tb-xif"><div><small>${esc(t('t_pressupostat'))} · ${esc(t('t_sense_iva'))}</small><b>${eur(sum(delMes))}</b></div><div class="ac"><small>${esc(t('t_acceptat'))}</small><b>${eur(sum(delMes.filter(p => p.estat === 'acceptat')))}</b></div>
       ${esProp2() ? `<div><small>${esc(t('t_per_cobrar'))}</small><b>${eur(perCobrar)}</b></div>` : ''}</div></div>
     <div class="tb-eines"><input id="tBusca" type="search" placeholder="${esc(t('t_busca'))}" value="${esc(q)}" oninput="pintaInici(PS)"><button class="b nou" type="button" onclick="demanaNou()">${ic('plus')}<span>${esc(t('t_nova'))}</span></button></div>
     <div class="tb-tabs">${Object.keys(C).map(k => `<button type="button" class="${k === CARRIL ? 'act' : ''}" onclick="CARRIL='${k}';pintaInici(PS)">${esc(t(NOMS[k]))} ${C[k].length}</button>`).join('')}</div>

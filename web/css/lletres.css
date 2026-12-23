@@ -1,0 +1,8 @@
+/* Lletres pròpies (llicència SIL Open Font License, textos a /static/fonts/OFL-*.txt). Allotjades aquí: res es carrega de fora. */
+@font-face{font-family:"Barlow";src:url(/static/fonts/Barlow-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/static/fonts/Barlow-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/static/fonts/Barlow-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/static/fonts/Barlow-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/static/fonts/Barlow-ExtraBold.ttf) format("truetype");font-weight:800 900;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(/static/fonts/AtkinsonHyperlegible-Regular.ttf) format("truetype");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(/static/fonts/AtkinsonHyperlegible-Bold.ttf) format("truetype");font-weight:600 900;font-display:swap}

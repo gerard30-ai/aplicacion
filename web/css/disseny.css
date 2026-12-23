@@ -243,3 +243,8 @@ body,html[data-tema=fosc] body{background:var(--bg)!important}
 .btn.taronja{background:var(--ambre)!important;color:#1a1505!important;box-shadow:none!important}
 .marca i{box-shadow:none!important}
 h1,h2,h3,.modal-cap h3,.pag h2{letter-spacing:-.015em!important}
+/* Lletra: Atkinson Hyperlegible per llegir (feta per a gent amb poca vista: cada lletra es distingeix) i Barlow als títols (lletra de rètol d'obra) */
+:root{--lletra:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;--lletra-tit:"Barlow","Segoe UI",system-ui,sans-serif}
+body,button,input,textarea,select{font-family:var(--lletra)!important}
+h1,h2,h3,h4,h5,.marca span,#tNav button,.feina .nm,.tb-xif b,.feina .pe b,.kpi b,.carril h3,.btn,.b.ple,#envBtn,.int-kpis b{font-family:var(--lletra-tit)!important}
+h1,h2,h3{letter-spacing:-.01em!important}
