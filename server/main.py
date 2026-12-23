@@ -859,6 +859,8 @@ async def adm_directe(req: Request, a=Depends(cal_admin)):
 # ---------- parts de feina (server/parts.py) ----------
 from . import parts as _parts
 _parts.instala(app, cal_usuari)
+from . import agenda as _agenda
+_agenda.instala(app, cal_usuari, cal_oficial)
 
 # ---------- subscripcions, alta i pressupostos signats (server/billing.py) ----------
 def _pdf_client(eid, pid):

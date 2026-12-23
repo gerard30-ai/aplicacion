@@ -1,0 +1,75 @@
+// Agenda de feines: què toca cada dia, a quina hora i qui hi va. Mòbil primer, molt senzill.
+ICONES.cal = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
+Object.assign(TEXTOS.ca, {ag_t: 'Agenda', ag_nova: 'Nova feina a l\'agenda', ag_dia: 'Dia', ag_hora: 'Hora', ag_durada: 'Hores previstes', ag_qui: 'Qui hi va', ag_client: 'Client', ag_obra: 'Obra o adreça',
+  ag_nota: 'Què cal fer', ag_desa: 'Desa', ag_res: 'Res a l\'agenda aquests dies.', ag_avui: 'Avui', ag_dema: 'Demà', ag_fet: 'Fet', ag_part: 'Fes el part', ag_pres: 'Obre el pressupost',
+  ag_esb: 'Esborrar aquesta feina de l\'agenda?', ag_desat: 'Desat a l\'agenda', ag_ant: '← Abans', ag_seg: 'Després →', ag_prog: 'Posa-ho a l\'agenda', ag_tot_dia: 'Tot el dia'});
+Object.assign(TEXTOS.es, {ag_t: 'Agenda', ag_nova: 'Nuevo trabajo en la agenda', ag_dia: 'Día', ag_hora: 'Hora', ag_durada: 'Horas previstas', ag_qui: 'Quién va', ag_client: 'Cliente', ag_obra: 'Obra o dirección',
+  ag_nota: 'Qué hay que hacer', ag_desa: 'Guardar', ag_res: 'Nada en la agenda estos días.', ag_avui: 'Hoy', ag_dema: 'Mañana', ag_fet: 'Hecho', ag_part: 'Hacer el parte', ag_pres: 'Abrir el presupuesto',
+  ag_esb: '¿Borrar este trabajo de la agenda?', ag_desat: 'Guardado en la agenda', ag_ant: '← Antes', ag_seg: 'Después →', ag_prog: 'Ponerlo en la agenda', ag_tot_dia: 'Todo el día'});
+Object.assign(TEXTOS.en, {ag_t: 'Schedule', ag_nova: 'New job in the schedule', ag_dia: 'Day', ag_hora: 'Time', ag_durada: 'Planned hours', ag_qui: 'Who goes', ag_client: 'Customer', ag_obra: 'Job or address',
+  ag_nota: 'What to do', ag_desa: 'Save', ag_res: 'Nothing scheduled these days.', ag_avui: 'Today', ag_dema: 'Tomorrow', ag_fet: 'Done', ag_part: 'Make the timesheet', ag_pres: 'Open the quote',
+  ag_esb: 'Delete this job from the schedule?', ag_desat: 'Saved to the schedule', ag_ant: '← Earlier', ag_seg: 'Later →', ag_prog: 'Add to schedule', ag_tot_dia: 'All day'});
+
+let AG_DES = null, AG_L = [];
+(function () {
+  const pg = document.createElement('div'); pg.id = 'p-agenda'; pg.className = 'pag'; pg.style.display = 'none';
+  pg.innerHTML = `<div class="col" style="max-width:900px"><div class="ag-cap"><h2>${esc(t('ag_t'))}</h2><button class="b ple" onclick="agForm()">${ic('plus')}<span>${esc(t('ag_nova'))}</span></button></div>
+    <div id="agEd" style="display:none"></div><div class="ag-nav"><button class="b" onclick="agMou(-7)">${esc(t('ag_ant'))}</button><b id="agRang"></b><button class="b" onclick="agMou(7)">${esc(t('ag_seg'))}</button></div><div id="agLl"></div></div>`;
+  (document.getElementById('p-parts') || document.body).after(pg);
+  const nav = document.querySelector('#tNav [data-tp2="factures"]');
+  if (nav) { const b = document.createElement('button'); b.dataset.tp2 = 'agenda'; b.textContent = t('ag_t'); b.onclick = () => pagina('agenda'); nav.before(b); }
+  const mob = document.querySelector('#tBaix [data-tp2="cataleg"]');
+  if (mob) { const b = document.createElement('button'); b.dataset.tp2 = 'agenda'; b.innerHTML = `${ic('cal')}<span>${esc(t('ag_t'))}</span>`; b.onclick = () => pagina('agenda'); mob.after(b); }
+})();
+const _paginaAg = pagina;
+pagina = function (p) {
+  _paginaAg(p);
+  document.getElementById('p-agenda').style.display = p === 'agenda' ? '' : 'none';
+  document.querySelectorAll('[data-tp2]').forEach(b => b.classList.toggle('act', b.dataset.tp2 === p));
+  if (p === 'agenda') { AG_DES = AG_DES || avuiISO(); carregaAgenda(); }
+};
+const agISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function agSuma(iso, n) { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return agISO(d); }
+function agMou(n) { AG_DES = agSuma(AG_DES || avuiISO(), n); carregaAgenda(); }
+function agNomDia(iso) {
+  if (iso === avuiISO()) return t('ag_avui'); if (iso === agSuma(avuiISO(), 1)) return t('ag_dema');
+  return new Date(iso + 'T12:00').toLocaleDateString(IDIOMA === 'en' ? 'en-GB' : IDIOMA === 'es' ? 'es-ES' : 'ca-ES', {weekday: 'long', day: 'numeric', month: 'long'});
+}
+async function carregaAgenda() {
+  const fins = agSuma(AG_DES, 13); const r = await api(`/api/agenda?des=${AG_DES}&fins=${fins}`); AG_L = r.cites;
+  agRang.textContent = `${AG_DES.split('-').reverse().join('/')} – ${fins.split('-').reverse().join('/')}`;
+  const dies = {}; AG_L.forEach(c => (dies[c.data] = dies[c.data] || []).push(c));
+  const html = Object.keys(dies).sort().map(d => `<div class="ag-dia${d === avuiISO() ? ' avui' : ''}"><h3>${esc(agNomDia(d))}</h3>` + dies[d].map(c => `
+    <div class="ag-c${c.fet ? ' fet' : ''}"><div class="ag-h">${esc(c.hora || t('ag_tot_dia'))}${c.durada ? `<small>${String(c.durada).replace('.', ',')} h</small>` : ''}</div>
+      <div class="ag-q"><b>${esc([c.client, c.obra].filter(Boolean).join(' · ') || c.nota)}</b>${c.treballador ? `<span class="ag-qui">${esc(c.treballador)}</span>` : ''}${c.nota && (c.client || c.obra) ? `<small>${esc(c.nota)}</small>` : ''}
+        <div class="ag-acc"><button class="b${c.fet ? ' ple' : ''}" onclick="agFet(${c.id}, ${c.fet ? 0 : 1})">${ic('check')}<span>${esc(t('ag_fet'))}</span></button><button class="b" onclick="agPart(${c.id})">${ic('clock')}<span>${esc(t('ag_part'))}</span></button>
+        ${c.pressupost_id ? `<button class="b" onclick="obre(${c.pressupost_id})">${ic('doc')}<span>${esc(t('ag_pres'))}</span></button>` : ''}<button class="b ico" onclick="agForm(${c.id})" aria-label="${esc(t('editar'))}">${ic('edit')}</button><button class="b ico perill" onclick="agEsb(${c.id})" aria-label="${esc(t('esborrar'))}">${ic('trash')}</button></div></div></div>`).join('') + '</div>').join('');
+  agLl.innerHTML = html || `<p class="mut" style="padding:20px 4px;font-size:17px">${esc(t('ag_res'))}</p>`;
+}
+function agForm(id, previ) {
+  const c = id ? AG_L.find(x => x.id === id) : (previ || {}); const noms = typeof treballadorsConeguts === 'function' ? treballadorsConeguts() : [];
+  agEd.style.display = '';
+  agEd.innerHTML = `<div class="pform ag-form"><div><label>${esc(t('ag_dia'))}</label><input type="date" id="agD" value="${esc(c.data || AG_DES || avuiISO())}"></div>
+    <div><label>${esc(t('ag_hora'))}</label><input type="time" id="agH" value="${esc(c.hora || '')}"></div>
+    <div><label>${esc(t('ag_qui'))}</label><input id="agQ" list="agNoms" value="${esc(c.treballador || '')}"><datalist id="agNoms">${noms.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div><label>${esc(t('ag_durada'))}</label><input id="agDu" type="number" step="0.5" min="0" max="24" inputmode="decimal" value="${c.durada || ''}"></div>
+    <div><label>${esc(t('ag_client'))}</label><input id="agC" value="${esc(c.client || '')}"></div><div><label>${esc(t('ag_obra'))}</label><input id="agO" value="${esc(c.obra || '')}"></div>
+    <div class="tot"><label>${esc(t('ag_nota'))}</label><textarea id="agN" rows="2">${esc(c.nota || '')}</textarea></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 18px"><button class="b" onclick="agEd.style.display='none'">${esc(t('cancela'))}</button><button class="b ple" id="agDesa">${esc(t('ag_desa'))}</button></div>`;
+  agDesa.onclick = async () => {
+    const cos = {data: agD.value, hora: agH.value, treballador: agQ.value.trim(), durada: agDu.value, client: agC.value.trim(), obra: agO.value.trim(), nota: agN.value.trim(), pressupost_id: c.pressupost_id || null};
+    try { await api(id ? '/api/agenda/' + id : '/api/agenda', {method: id ? 'PUT' : 'POST', body: cos}); agEd.style.display = 'none'; toast(t('ag_desat')); AG_DES = AG_DES && cos.data >= AG_DES && cos.data <= agSuma(AG_DES, 13) ? AG_DES : cos.data; carregaAgenda(); }
+    catch (x) { toast(x.message); } };
+  agEd.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+async function agFet(id, v) { await api('/api/agenda/' + id, {method: 'PUT', body: {fet: v}}); carregaAgenda(); }
+async function agEsb(id) { if (!confirm(t('ag_esb'))) return; await api('/api/agenda/' + id, {method: 'DELETE'}); carregaAgenda(); }
+function agPart(id) {
+  const c = AG_L.find(x => x.id === id); pagina('parts');
+  setTimeout(() => nouPart(0, {data: c.data, treballador: c.treballador, client: c.client, obra: c.obra, hores: c.durada || '', descripcio: c.nota}), 400);
+}
+// des d'un pressupost: «Més… → Posa-ho a l'agenda»
+function programaP() {
+  if (!P) return; const cl = P.client || ((P.dades || {}).client || [])[0] || '';
+  pagina('agenda'); setTimeout(() => agForm(0, {client: cl, obra: P.obra || (P.dades || {}).titol || '', pressupost_id: P.id, data: agSuma(avuiISO(), 1)}), 300);
+}

@@ -157,7 +157,7 @@ function pintaMes() {
   tMesL.innerHTML = it(`window.open('/api/pressupostos/${P.id}/pdf/client','_blank')`, 'download', 't_m_pdf') + it('duplica()', 'dup', 't_m_dup')
     + it('opcioMillor()', 'layers', o ? 't_m_opc2' : 't_m_opc') + (esProp2() ? it(`window.open('/api/pressupostos/${P.id}/pdf/intern','_blank')`, 'doc', 't_m_int') : '')
     + (innerWidth <= 860 ? it('finCk.click()', finCk.checked ? 'check' : 'plus', finCk.checked ? 't_m_fin_treu' : 't_m_fin') : '')
-    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
+    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + (typeof programaP === 'function' ? it('programaP()', 'clock', 'ag_prog') : '') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
 }
 
 // ---------- el document: el PDF de veritat (client) o el detall intern ----------
