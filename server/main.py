@@ -867,6 +867,8 @@ from . import clients as _clients
 _clients.instala(app, cal_oficial, cal_propietari)
 from . import despeses as _desp
 _desp.instala(app, cal_oficial, cal_propietari)
+from . import avisos as _avisos
+_avisos.instala(app, cal_oficial, cal_propietari)
 
 # ---------- subscripcions, alta i pressupostos signats (server/billing.py) ----------
 def _pdf_client(eid, pid):

@@ -283,3 +283,10 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
 @media (max-width:800px){#inici .ag-ban,#inici .sg-ban{margin:10px 16px 0}}
 .cl-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.cl-k>div{border:1px solid var(--linia,#333);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .cl-k small{color:var(--mut);font-size:13px}.cl-k b{font-size:19px}.cl-l>span:last-child,.cl-eur{white-space:nowrap;font-weight:700}
+/* avisos de clients */
+.av-t{font:700 18px var(--lletra-tit);margin:6px 0 8px}
+.av-c{border:1px solid var(--linia,#333);border-radius:14px;padding:12px 14px;margin-bottom:8px;background:var(--c2,#1a1a1a)}.av-c.urg{border-color:#e5484d}
+.av-q{display:flex;flex-direction:column;gap:4px}.av-q b{font-size:17px}.av-q small{color:var(--mut)}
+.av-u{background:#e5484d;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}.av-n{background:var(--accent,#4a7ab5);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}
+.av-enl{margin:6px 0 16px;border:1px dashed var(--linia,#444);border-radius:12px;padding:10px 14px}.av-enl summary{cursor:pointer;font-weight:600}.av-enl input{width:100%;font-size:14px;padding:8px;margin:6px 0}
+.av-crea{width:100%;min-height:50px;margin:4px 0 16px;justify-content:center}

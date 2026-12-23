@@ -91,7 +91,7 @@ function vistaT() {
 const _pagina = pagina;
 pagina = function (p) { _pagina(p); vistaT(); };
 togglePanell = function () {};   // el document sempre és a la vista quan hi ha una feina oberta
-function anarInici() { P = null; previes = new Set(); _pagina('xat'); buida(); posaTitol(); vistaT(); carregaLlista(); document.body.classList.remove('xat-obert'); }
+function anarInici() { P = null; previes = new Set(); _pagina('xat'); document.querySelectorAll('.pag').forEach(x => { if (x.id !== 'p-xat') x.style.display = 'none'; }); document.querySelectorAll('[data-tp2]').forEach(b => b.classList.toggle('act', b.dataset.tp2 === 'xat')); buida(); posaTitol(); vistaT(); carregaLlista(); document.body.classList.remove('xat-obert'); }
 const _obre = obre;
 obre = async function (id) { await _obre(id); vistaT(); refrescaDoc(true); };
 const _nou = nouPressupost;
