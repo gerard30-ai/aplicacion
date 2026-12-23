@@ -157,7 +157,7 @@ def per_xat(q, cercador, cfg, n=1):
     for p in carrega():
         w = normalitza(p['nom']).split()
         pos = [min((i for i, x in enumerate(w) if any(x.startswith(t) for t in g)), default=None) for g in grups]
-        if None not in pos: res.append((sum(pos), 0 if re.search(r'(?i)senzill|b[àa]sic', p['nom']) else 1, len(w), p))
+        if None not in pos and _specs_ok(q, p['nom']) and not (_SPEC.findall(q) and not _SPEC.findall(p['nom'])): res.append((sum(pos), 0 if re.search(r'(?i)senzill|b[àa]sic', p['nom']) else 1, len(w), p))
     res = [x[-1] for x in sorted(res, key=lambda x: x[:3])]   # el que comença per la feina demanada i té el nom més curt
     return [candidat(p, cercador, cfg) for p in res[:n]]
 
