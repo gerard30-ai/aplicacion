@@ -56,3 +56,22 @@ def test_cost_de_partida_amb_components():
     assert l['cost'] is None                                   # el de Simon no se sap
     l = detall_intern(d, {'saltoki': 50, '*': 20})['linies'][0]
     assert l['tipus'] == 'partida' and l['cost_u'] == 11 and l['cost'] == 22 and l['marge'] == 78
+
+
+def test_despeses_tiquets(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    ida = crea('a@a.cat', 'A'); crea('b@b.cat', 'B')
+    a, b = entra('a@a.cat'), entra('b@b.cat')
+    pid = _pres(a, db)
+    assert a.post('/api/despeses', data={'import': '10'}).status_code == 400
+    assert a.post('/api/despeses', data={'concepte': 'x', 'import': 'molt'}).status_code == 400
+    r = a.post('/api/despeses', data={'concepte': 'Cable', 'proveidor': 'Magatzem', 'import': '1.234,50', 'pressupost_id': str(pid)},
+               files={'foto': ('t.jpg', b'\xff\xd8\xff\xe0' + b'0' * 20, 'image/jpeg')}).json()
+    assert r['import'] == 1234.5 and r['foto']
+    a.post('/api/despeses', data={'concepte': 'Tubs', 'import': '15,5', 'pressupost_id': str(pid)})
+    L = a.get(f'/api/despeses?pressupost_id={pid}').json(); assert L['total'] == 1250.0 and len(L['despeses']) == 2
+    assert a.get(f"/api/despeses/{r['id']}/foto").status_code == 200
+    assert a.get(f'/api/pressupostos/{pid}/intern').json()['despeses']['import'] == 1250.0
+    assert b.get('/api/despeses').json()['despeses'] == [] and b.get(f"/api/despeses/{r['id']}/foto").status_code == 404
+    assert b.post('/api/despeses', data={'concepte': 'x', 'import': '1', 'pressupost_id': str(pid)}).status_code == 404
+    assert b.delete(f"/api/despeses/{r['id']}").status_code == 404 and a.delete(f"/api/despeses/{r['id']}").json() == {'ok': True}

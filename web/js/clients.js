@@ -23,7 +23,7 @@ pagina = function (p) {
   _paginaCl(p);
   document.getElementById('p-clients').style.display = p === 'clients' ? '' : 'none';
   document.querySelectorAll('#tNav [data-tp2], #tBaix [data-tp2]').forEach(b => b.classList.toggle('act', b.dataset.tp2 === p));
-  if (p === 'clients') { clFx.style.display = 'none'; clLl.style.display = ''; carregaClients(); }
+  if (p === 'clients') { clFx.style.display = 'none'; clLl.style.display = ''; clQ.style.display = ''; carregaClients(); }
 };
 // també al menú «Més» del mòbil
 const _obreMesCl = obreMesMobil;
@@ -44,11 +44,11 @@ async function obreClient(clau, nom) {
   const f = await api(`/api/clients/fitxa?c=${encodeURIComponent(clau || '')}&nom=${encodeURIComponent(nom || '')}`);
   const tel = (f.telefon || '').replace(/[^\d+]/g, ''), telN = tel.replace(/^\+?34/, '');
   const sec = (tit, html) => `<section class="cl-sec"><h3>${esc(tit)}</h3>${html || `<p class="mut">${esc(t('cl_res'))}</p>`}</section>`;
-  clLl.style.display = 'none'; clFx.style.display = '';
-  clFx.innerHTML = `<button class="b" onclick="clFx.style.display='none';clLl.style.display=''">${ic('back')}<span>${esc(t('cl_t'))}</span></button>
+  clLl.style.display = 'none'; clQ.style.display = 'none'; clFx.style.display = '';
+  clFx.innerHTML = `<button class="b" onclick="clFx.style.display='none';clLl.style.display='';clQ.style.display=''">${ic('back')}<span>${esc(t('cl_t'))}</span></button>
     <div class="cl-cap"><span class="cl-av gran">${esc((f.nom || '?')[0])}</span><div><h2>${esc(f.nom)}</h2>${f.adreca ? `<p class="mut">${esc(f.adreca)}</p>` : ''}${tel ? `<p class="mut">${esc(f.telefon)}</p>` : ''}</div></div>
     <div class="cl-acc">${tel ? `<a class="b vora" href="tel:${esc(tel)}">${ic('phone')}<span>${esc(t('cl_truca'))}</span></a><a class="b vora" target="_blank" rel="noopener" href="https://wa.me/34${esc(telN)}">${ic('send')}<span>${esc(t('cl_wa'))}</span></a>` : ''}</div>
-    <div class="kpis cl-k">${'total' in f ? `<div><small>${esc(t('cl_tot'))}</small><b>${eur(f.total)}</b></div><div><small>${esc(t('cl_acc'))}</small><b>${eur(f.acceptat)}</b></div>` : ''}${f.pendent ? `<div><small>${esc(t('cl_pend'))}</small><b>${eur(f.pendent)}</b></div>` : ''}<div><small>${esc(t('cl_hores'))}</small><b>${String(f.hores || 0).replace('.', ',')} h</b></div></div>
+    <div class="cl-k">${'total' in f ? `<div><small>${esc(t('cl_tot'))}</small><b>${eur(f.total)}</b></div><div><small>${esc(t('cl_acc'))}</small><b>${eur(f.acceptat)}</b></div>` : ''}${f.pendent ? `<div><small>${esc(t('cl_pend'))}</small><b>${eur(f.pendent)}</b></div>` : ''}<div><small>${esc(t('cl_hores'))}</small><b>${String(f.hores || 0).replace('.', ',')} h</b></div></div>
     ${sec(t('cl_pres'), f.pressupostos.map(p => `<button type="button" class="cl-l" onclick="obre(${p.id})"><span><b>${esc(p.obra || p.numero)}</b><small>${esc(p.numero)} · ${dmy(p.data)} · ${esc(t('est_' + p.estat) || p.estat)}</small></span><span>${eur(p.total)}</span></button>`).join(''))}
     ${esProp2() ? sec(t('cl_fac'), f.factures.map(x => `<div class="cl-l"><span><b>${esc(x.codi)}</b><small>${dmy(x.data)} · ${esc(x.estat)}</small></span><span>${eur(x.total)}</span></div>`).join('')) : ''}
     ${sec(t('cl_parts'), f.parts.map(x => `<div class="cl-l"><span><b>${esc(x.obra || x.descripcio || '')}</b><small>${dmy(x.data)} · ${esc(x.treballador || '')}${x.signat_at ? ' · ✓' : ''}</small></span><span>${String(x.hores || 0).replace('.', ',')} h</span></div>`).join(''))}

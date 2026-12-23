@@ -157,7 +157,7 @@ function pintaMes() {
   tMesL.innerHTML = it(`window.open('/api/pressupostos/${P.id}/pdf/client','_blank')`, 'download', 't_m_pdf') + it('duplica()', 'dup', 't_m_dup')
     + it('opcioMillor()', 'layers', o ? 't_m_opc2' : 't_m_opc') + (esProp2() ? it(`window.open('/api/pressupostos/${P.id}/pdf/intern','_blank')`, 'doc', 't_m_int') : '')
     + (innerWidth <= 860 ? it('finCk.click()', finCk.checked ? 'check' : 'plus', finCk.checked ? 't_m_fin_treu' : 't_m_fin') : '')
-    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + (typeof programaP === 'function' ? it('programaP()', 'clock', 'ag_prog') : '') + (typeof obreClient === 'function' && P && P.client ? it("obreClient('', P.client)", 'user', 'cl_fitxa') : '') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
+    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + (typeof programaP === 'function' ? it('programaP()', 'clock', 'ag_prog') : '') + (typeof obreDespeses === 'function' ? it('obreDespeses()', 'camera', 'dp_m') : '') + (typeof obreClient === 'function' && P && P.client ? it("obreClient('', P.client)", 'user', 'cl_fitxa') : '') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
 }
 
 // ---------- el document: el PDF de veritat (client) o el detall intern ----------
@@ -210,6 +210,7 @@ async function pintaIntern() {
     <div class="int-kpis"><div><small>${esc(t('i_venda'))}</small><b>${eur(d.base)}</b></div><div><small>${esc(t('i_cost'))}${d.aprox ? ' *' : ''}</small><b>${n(d.cost_material)}</b></div>
       <div class="bo"><small>${esc(t('i_benefici'))}${d.aprox ? ' *' : ''}</small><b>${n(d.benefici)}</b></div><div class="bo"><small>${esc(t('i_marge'))}${d.aprox ? ' *' : ''}</small><b>${d.benefici_pct == null ? '—' : pct(d.benefici_pct)}</b></div></div>
     ${d.sense_cost ? `<p class="nota">${esc(t('i_sense_dte', {n: d.sense_cost}))}</p>` : ''}
+    ${d.despeses ? `<div class="int-reals ${d.despeses.previst != null && d.despeses.import > d.despeses.previst ? 'mal' : 'be'}">${ic('camera')}<span>${esc(t('i_desp', {r: eur(d.despeses.import), p: d.despeses.previst == null ? '—' : eur(d.despeses.previst)}))}</span></div>` : ''}
     ${d.reals ? `<div class="int-reals ${d.reals.hores > d.reals.previstes ? 'mal' : 'be'}">${ic('clock')}<span>${esc(t('i_reals', {r: String(d.reals.hores).replace('.', ','), p: String(d.reals.previstes).replace('.', ','), n: d.reals.parts}))}${d.reals.diferencia_eur != null && d.reals.previstes ? ' · <b>' + (d.reals.diferencia_eur >= 0 ? '+' : '') + eur(d.reals.diferencia_eur) + '</b>' : ''}</span></div>` : ''}
     ${dteForm(d)}
     <table><thead><tr><th>${esc(t('i_art'))}</th><th>${esc(t('i_q'))}</th><th class="c-opt">${esc(t('i_pvp'))}</th><th class="c-opt">${esc(t('i_dte'))}</th><th class="c-opt">${esc(t('i_costu'))}</th><th>${esc(t('i_cost_t'))}</th><th>${esc(t('i_venda_t'))}</th><th>${esc(t('i_marge_t'))}</th></tr></thead>

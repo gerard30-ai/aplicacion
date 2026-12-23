@@ -277,3 +277,9 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
 .int-reals.be{background:color-mix(in srgb,#3ddc97 14%,transparent)}.int-reals.mal{background:color-mix(in srgb,#e5484d 16%,transparent)}
 .ag-ban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 10px;padding:12px 16px;border-radius:14px;border:1px solid var(--linia,#333);background:var(--c2,#1a1a1a);color:inherit;cursor:pointer}
 .ag-ban span{display:flex;flex-direction:column;gap:2px;min-width:0}.ag-ban b{font-size:16px}.ag-ban small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.dp-form label{display:flex;flex-direction:column;gap:4px;font-size:14px}.dp-form input{font-size:17px;padding:10px}
+.dp-foto{grid-column:1/-1;min-height:56px;justify-content:center;font-size:17px;cursor:pointer}.dp-form>.b.ple{grid-column:1/-1;min-height:52px;font-size:17px}.dp-tot{text-align:right;font-size:16px}
+#inici .ag-ban,#inici .sg-ban{width:auto;margin:12px 28px 0}
+@media (max-width:800px){#inici .ag-ban,#inici .sg-ban{margin:10px 16px 0}}
+.cl-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.cl-k>div{border:1px solid var(--linia,#333);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cl-k small{color:var(--mut);font-size:13px}.cl-k b{font-size:19px}.cl-l>span:last-child,.cl-eur{white-space:nowrap;font-weight:700}

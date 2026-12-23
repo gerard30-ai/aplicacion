@@ -97,4 +97,10 @@ def instala(app, cal_propietari, cal_oficial, pres, pdf_path, config_usuari=lamb
             preu_h = (sum(float(h['import']) for h in d['hores']) / prev) if prev else 0
             d['reals'] = {'hores': round(reals['h'], 2), 'parts': reals['n'], 'previstes': round(prev, 2),
                           'diferencia_eur': round((prev - reals['h']) * preu_h, 2) if preu_h else None}
+        try:
+            from . import despeses
+            dp = despeses.suma_obra(u['id'], pid)
+        except Exception: dp = None
+        if dp:   # el que s'ha gastat de veritat (tiquets) contra el cost de material previst
+            d['despeses'] = dict(dp, previst=d.get('cost_material'))
         return d
