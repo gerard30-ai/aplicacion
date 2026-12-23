@@ -1,7 +1,7 @@
 // «Taulell d'obra»: barra de dalt, inici amb les feines per estat, feina oberta amb el PDF real a l'esquerra
 // i el xat fix a la dreta. Es carrega després d'app.js i envia.js i en reaprofita les funcions.
 Object.assign(TEXTOS.ca, {t_m_uni: 'Esquema unifilar del quadre', t_uni_desc: 'Descarrega l\'esquema', t_uni_no: 'Aquest pressupost no té quadre', i_dte_t: 'Els teus descomptes de compra', i_dte_d: 'Posa el descompte que et fa cada proveïdor. Serveix per a tots els pressupostos i només el veus tu.', i_dte_tots: 'General (la resta)', i_dte_desa: 'Desa els descomptes', i_dte_ok: 'Descomptes desats', t_m_com: 'Llista de material per al magatzem', t_com_t: 'Material per demanar', t_com_cp: 'Copia', t_com_wa: 'Envia per WhatsApp', t_com_ok: 'Copiat', t_com_buit: 'Aquest pressupost encara no té material.', t_sense_iva: 'sense IVA', t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_treu: "Treu l'oferta de finançament", envia: 'Envia-ho al client',
-  t_feines: 'Feines', i_reals: 'Hores reals (parts): {r} h de {p} h pressupostades ({n} parts)', t_material: 'Material', t_partides: 'Partides', t_parts: 'Parts de feina', t_informes: 'Informes', t_ajustos: 'Ajustos', t_mes_m: 'Més',
+  t_feines: 'Feines', t_m_cie: 'Esborrany del butlletí (CIE)', i_reals: 'Hores reals (parts): {r} h de {p} h pressupostades ({n} parts)', t_material: 'Material', t_partides: 'Partides', t_parts: 'Parts de feina', t_informes: 'Informes', t_ajustos: 'Ajustos', t_mes_m: 'Més',
   t_per_fer: 'Per fer', t_enviats: 'Enviats', t_acceptats: 'Acceptats', t_cobrats: 'Cobrats', t_buit_c: 'Cap feina aquí',
   t_pressupostat: 'Pressupostat aquest mes', t_acceptat: 'Acceptat', t_per_cobrar: 'Per cobrar', t_busca: 'Busca client, obra o número',
   t_nova: 'Nova feina', t_resum: 'Tens {a} per trucar i {b} per començar.', t_resum0: 'Prem el micro i explica la feina.',
@@ -13,7 +13,7 @@ Object.assign(TEXTOS.ca, {t_m_uni: 'Esquema unifilar del quadre', t_uni_desc: 'D
   i_privat: 'Només ho veus tu. No surt mai al PDF del client ni a l\'enllaç que li envies.', i_comissio: 'Comissió', i_preu_tancat: 'Preu tancat'
 });
 Object.assign(TEXTOS.es, {t_m_uni: 'Esquema unifilar del cuadro', t_uni_desc: 'Descargar el esquema', t_uni_no: 'Este presupuesto no tiene cuadro', i_dte_t: 'Tus descuentos de compra', i_dte_d: 'Pon el descuento que te hace cada proveedor. Sirve para todos los presupuestos y solo lo ves tú.', i_dte_tots: 'General (el resto)', i_dte_desa: 'Guardar descuentos', i_dte_ok: 'Descuentos guardados', t_m_com: 'Lista de material para el almacén', t_com_t: 'Material para pedir', t_com_cp: 'Copiar', t_com_wa: 'Enviar por WhatsApp', t_com_ok: 'Copiado', t_com_buit: 'Este presupuesto aún no tiene material.', t_sense_iva: 'sin IVA', t_m_fin: "Añadir la oferta de financiación", t_m_fin_treu: "Quitar la oferta de financiación", envia: 'Envíalo al cliente',
-  t_feines: 'Trabajos', i_reals: 'Horas reales (partes): {r} h de {p} h presupuestadas ({n} partes)', t_material: 'Material', t_partides: 'Partidas', t_parts: 'Partes de trabajo', t_informes: 'Informes', t_ajustos: 'Ajustes', t_mes_m: 'Más',
+  t_feines: 'Trabajos', t_m_cie: 'Borrador del boletín (CIE)', i_reals: 'Horas reales (partes): {r} h de {p} h presupuestadas ({n} partes)', t_material: 'Material', t_partides: 'Partidas', t_parts: 'Partes de trabajo', t_informes: 'Informes', t_ajustos: 'Ajustes', t_mes_m: 'Más',
   t_per_fer: 'Por hacer', t_enviats: 'Enviados', t_acceptats: 'Aceptados', t_cobrats: 'Cobrados', t_buit_c: 'Ningún trabajo aquí',
   t_pressupostat: 'Presupuestado este mes', t_acceptat: 'Aceptado', t_per_cobrar: 'Por cobrar', t_busca: 'Busca cliente, obra o número',
   t_nova: 'Nuevo trabajo', t_resum: 'Tienes {a} por llamar y {b} por empezar.', t_resum0: 'Pulsa el micro y explica el trabajo.',
@@ -25,7 +25,7 @@ Object.assign(TEXTOS.es, {t_m_uni: 'Esquema unifilar del cuadro', t_uni_desc: 'D
   i_privat: 'Solo lo ves tú. Nunca sale en el PDF del cliente ni en el enlace que le envías.', i_comissio: 'Comisión', i_preu_tancat: 'Precio cerrado'
 });
 Object.assign(TEXTOS.en, {t_m_uni: 'Single-line diagram of the panel', t_uni_desc: 'Download the diagram', t_uni_no: 'This quote has no panel', i_dte_t: 'Your purchase discounts', i_dte_d: 'Enter the discount each supplier gives you. It applies to all quotes and only you see it.', i_dte_tots: 'General (the rest)', i_dte_desa: 'Save discounts', i_dte_ok: 'Discounts saved', t_m_com: 'Material list for the supplier', t_com_t: 'Material to order', t_com_cp: 'Copy', t_com_wa: 'Send by WhatsApp', t_com_ok: 'Copied', t_com_buit: 'This quote has no material yet.', t_sense_iva: 'excl. VAT', t_m_fin: "Add the financing offer", t_m_fin_treu: "Remove the financing offer", 
-  t_feines: 'Jobs', i_reals: 'Actual hours (timesheets): {r} h of {p} h quoted ({n} sheets)', t_material: 'Materials', t_partides: 'Bundles', t_parts: 'Timesheets', t_informes: 'Reports', t_ajustos: 'Settings', t_mes_m: 'More',
+  t_feines: 'Jobs', t_m_cie: 'Electrical certificate draft (CIE)', i_reals: 'Actual hours (timesheets): {r} h of {p} h quoted ({n} sheets)', t_material: 'Materials', t_partides: 'Bundles', t_parts: 'Timesheets', t_informes: 'Reports', t_ajustos: 'Settings', t_mes_m: 'More',
   t_per_fer: 'To do', t_enviats: 'Sent', t_acceptats: 'Accepted', t_cobrats: 'Paid', t_buit_c: 'No jobs here',
   t_pressupostat: 'Quoted this month', t_acceptat: 'Accepted', t_per_cobrar: 'To collect', t_busca: 'Search client, job or number',
   t_nova: 'New job', t_resum: '{a} to call and {b} to start.', t_resum0: 'Press the mic and describe the job.',
@@ -157,7 +157,7 @@ function pintaMes() {
   tMesL.innerHTML = it(`window.open('/api/pressupostos/${P.id}/pdf/client','_blank')`, 'download', 't_m_pdf') + it('duplica()', 'dup', 't_m_dup')
     + it('opcioMillor()', 'layers', o ? 't_m_opc2' : 't_m_opc') + (esProp2() ? it(`window.open('/api/pressupostos/${P.id}/pdf/intern','_blank')`, 'doc', 't_m_int') : '')
     + (innerWidth <= 860 ? it('finCk.click()', finCk.checked ? 'check' : 'plus', finCk.checked ? 't_m_fin_treu' : 't_m_fin') : '')
-    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + (typeof programaP === 'function' ? it('programaP()', 'clock', 'ag_prog') : '') + (typeof obreDespeses === 'function' ? it('obreDespeses()', 'camera', 'dp_m') : '') + (typeof obreClient === 'function' && P && P.client ? it("obreClient('', P.client)", 'user', 'cl_fitxa') : '') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
+    + it('comandaMat()', 'list', 't_m_com') + it('unifilar()', 'list', 't_m_uni') + it('obreCie()', 'doc', 't_m_cie') + (typeof programaP === 'function' ? it('programaP()', 'clock', 'ag_prog') : '') + (typeof obreDespeses === 'function' ? it('obreDespeses()', 'camera', 'dp_m') : '') + (typeof obreClient === 'function' && P && P.client ? it("obreClient('', P.client)", 'user', 'cl_fitxa') : '') + it('editaNom()', 'edit', 't_m_nom') + (esProp2() ? it('esborraP()', 'trash', 't_m_esb', 'perill') : '');
 }
 
 // ---------- el document: el PDF de veritat (client) o el detall intern ----------
@@ -226,6 +226,7 @@ vistaT();
 addEventListener('resize', () => document.body.classList.remove('sense-lateral'));
 
 // ---------- llista de material per al magatzem ----------
+function obreCie() { if (!P) return; const w = window.open('', '_blank'); fetch(`/api/pressupostos/${P.id}/cie.pdf`, {credentials: 'same-origin'}).then(async r => { if (!r.ok) { if (w) w.close(); let e = ''; try { e = (await r.json()).detail; } catch (x) {} toast(e || t('t_uni_no')); return; } const u = URL.createObjectURL(await r.blob()); if (w) w.location = u; else location.href = u; }); }
 async function unifilar() {
   if (!P) return; const url = `/api/pressupostos/${P.id}/unifilar.svg?t=${Date.now()}`;
   const r = await fetch(url, {credentials: 'same-origin'});
