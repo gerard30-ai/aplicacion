@@ -248,3 +248,4 @@ h1,h2,h3,.modal-cap h3,.pag h2{letter-spacing:-.015em!important}
 body,button,input,textarea,select{font-family:var(--lletra)!important}
 h1,h2,h3,h4,h5,.marca span,#tNav button,.feina .nm,.tb-xif b,.feina .pe b,.kpi b,.carril h3,.btn,.b.ple,#envBtn,.int-kpis b{font-family:var(--lletra-tit)!important}
 h1,h2,h3{letter-spacing:-.01em!important}
+@media (max-width:480px){.dalt .marca span{display:none}.dalt .salta{white-space:nowrap}}
