@@ -240,6 +240,9 @@ Purga i equilibrat de la instal·lació|ud|1.5|0|
 Desmuntar i tornar a muntar un radiador (per pintar)|ud|0.75|0|
 Terra radiant (per m²)|m²|0.25|0.2|tubo pex 16@5@1.3; panel aislante suelo radiante@1@12; film polietileno@1@0.5; banda perimetral@0.5@1
 Col·lector de terra radiant (6 circuits)|ud|4|0|colector suelo radiante 6 vias@1@350; armario colector@1@70
+Morter autonivellant sobre terra radiant (per m²)|m²|0.08|0.12|!mortero autonivelante suelo radiante@1@14|preu orientatiu; sovint el fa el paleta
+Termòstat d'ambient per zona de terra radiant (amb capçal)|ud|0.6|0|termostato ambiente@1@45; cabezal electrotermico@1@28
+Neteja i purga del circuit de radiadors|ud|2|0|liquido limpiador calefaccion@1@25|abans de connectar una màquina nova
 Rentat químic de la instal·lació de calefacció|ud|3|0|limpiador circuito calefaccion@1@30; inhibidor circuito calefaccion@1@30
 Radiador elèctric d'oli o fluid tèrmic|ud|0.6|0|emisor termico 1000W@1@200
 Acumulador elèctric dinàmic|ud|1.5|0|acumulador electrico dinamico@1@600
@@ -403,6 +406,7 @@ Canvi d'escalfador atmosfèric per estanc|ud|5|1|calentador gas estanco 11@1@450
 Connexió de cuina a gas natural|ud|1|0|tubo flexible gas@1@25; llave gas@1@12
 Pas de butà a gas natural (cuina + escalfador)|ud|6|0|llave gas@2@12; tubo cobre 22@6@14; inyectores gas natural@1@20
 Revisió d'instal·lació de gas (cada 5 anys, acompanyament)|ud|1|0|
+Anul·lació de la connexió de gas (tap i prova)|ud|1|0|tapon laton 1/2@1@4
 
 ## Obra auxiliar|Desmuntatges i retirades|0
 Desmuntatge d'aparell sanitari|ud|0.5|0.5|

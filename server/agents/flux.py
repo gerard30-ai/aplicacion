@@ -590,11 +590,18 @@ def cerca(entrada, ex: Execucio):
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     ja = ' | '.join(str(l.get('art', '')) for c in ((entrada.get('estat') or {}).get('capitols') or []) for l in c.get('linies', []))
     accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {}, ja)
+    _rf = None
     from ..pressupost import reformes as RF   # cuina o bany sencers «clau en mà»: tots els oficis amb partides de la biblioteca
     try:
         accions, _rf = RF.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui, (entrada.get('estat') or {}).get('reforma'))
         if _rf: ex.log('cercador', f"Recepta reforma {_rf['tipus']} {_rf['variant']}: {sum(1 for x in accions if x.get('recepta') == 'reforma')} partides")
     except Exception as e_: ex.log('cercador', f'Recepta reforma: error {e_}')
+    if not _rf:
+        from ..pressupost import clima as CL   # aerotèrmia, terra radiant, enllumenat d'escala: receptes senceres
+        try:
+            accions, _cl = CL.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui, (entrada.get('estat') or {}).get('clima'))
+            if _cl: ex.log('cercador', f"Recepta clima {_cl['tipus']}: {sum(1 for x in accions if x.get('recepta') == 'clima')} partides")
+        except Exception as e_: ex.log('cercador', f'Recepta clima: error {e_}')
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
@@ -735,6 +742,8 @@ def ma_obra_auto(entrada, ex):
     if any(a['op'] == 'ma_obra' for a in acc) or (mo_ja and not suma) or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
+    # receptes senceres (reforma, clima): les hores ja van dins de cada partida
+    if any(a.get('recepta') in ('reforma', 'clima') for a in acc) and not any(a['op'] == 'afegir' and not a.get('recepta') for a in acc): return acc
     if suma:
         acc_nou = [a for a in acc if not a.get('hereta_q') and not a.get('recepta')]
         if not any(a['op'] == 'afegir' for a in acc_nou) and not RC_hores(acc, ordre, entrada.get('config')): return acc
@@ -847,6 +856,7 @@ def redacta(entrada, ex: Execucio):
         if op == 'treure_capitols':   # reforma recalculada: fora els capítols de l'anterior
             d['capitols'] = [c for c in d['capitols'] if c['nom'] not in set(a.get('noms') or [])]; continue
         if op == 'reforma': d['reforma'] = a.get('params'); continue
+        if op == 'clima': d['clima'] = a.get('params'); continue
         if op == 'client' and a.get('nom') and FEINA_NOM.search(str(a['nom'])): a = {**a, 'nom': None}   # «desembussar la pica» no és un client
         if op == 'afegir' and a.get('linia') and a.get('hereta_q') and q_tret:   # «canvia X per Y»: Y amb la quantitat que tenia X
             a['linia']['q'] = q_tret
