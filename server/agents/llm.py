@@ -1,6 +1,6 @@
 """Connector del model d'IA. Per defecte local (Ollama); opcionalment API (Anthropic) o Azure OpenAI (Microsoft Foundry).
 Sense SDK: crides HTTP directes, perquè l'app no depengui de res extern per arrencar."""
-import base64, json, urllib.request, urllib.error
+import base64, json, time, urllib.request, urllib.error
 from .. import config
 
 class ErrorLLM(Exception):
@@ -39,7 +39,8 @@ def _azure(sistema, missatges, json_mode, temperatura, desplegament=None):
         sis += '\n\nRespon NOMÉS amb un objecte JSON.'
     msgs = ([{'role': 'system', 'content': sis}] if sis else []) + missatges
     cos = _cos_azure(msgs, json_mode, temperatura, desplegament)
-    for _ in range(3):   # alguns models (gpt-5...) no accepten temperature o reasoning_effort: es treu i es torna a provar
+    esperes = [2, 5, 10]   # 429 (massa peticions) o error passatger d'Azure: s'espera i es torna a provar
+    for _ in range(3 + len(esperes)):   # alguns models (gpt-5...) no accepten temperature o reasoning_effort: es treu i es torna a provar
         req = urllib.request.Request(_url_azure(desplegament), data=json.dumps(cos).encode(),
                                      headers={'Content-Type': 'application/json', 'api-key': config.AZURE_OPENAI_API_KEY})
         try:
@@ -52,8 +53,14 @@ def _azure(sistema, missatges, json_mode, temperatura, desplegament=None):
             if e.code == 400 and tret:
                 for k in tret: cos.pop(k)
                 continue
+            if e.code in (408, 429, 500, 502, 503, 504) and esperes:
+                try: w = min(20.0, float(e.headers.get('retry-after') or 0)) or esperes[0]
+                except Exception: w = esperes[0]
+                esperes.pop(0); time.sleep(w); continue
             raise ErrorLLM(f"Azure OpenAI ha respost {e.code}: {cos_err[:300]}")
         except Exception as e:
+            if esperes and isinstance(e, (TimeoutError, ConnectionError, urllib.error.URLError, OSError)):
+                time.sleep(esperes.pop(0)); continue
             raise ErrorLLM(f"No s'ha pogut parlar amb Azure OpenAI: {e}")
     raise ErrorLLM("Azure OpenAI no ha acceptat la petició")
 
