@@ -17,7 +17,10 @@ def inicia():
             client TEXT, obra TEXT, pressupost_id INTEGER, hores REAL DEFAULT 0, materials TEXT DEFAULT '', descripcio TEXT DEFAULT '',
             creat TEXT DEFAULT (datetime('now')), actualitzat TEXT DEFAULT (datetime('now')));
             CREATE INDEX IF NOT EXISTS parts_usuari ON parts(usuari_id, data);""")
-        if 'autor_id' not in [r[1] for r in c.execute('PRAGMA table_info(parts)')]: c.execute('ALTER TABLE parts ADD COLUMN autor_id INTEGER')
+        cols = [r[1] for r in c.execute('PRAGMA table_info(parts)')]
+        if 'autor_id' not in cols: c.execute('ALTER TABLE parts ADD COLUMN autor_id INTEGER')
+        if 'signat_nom' not in cols: c.execute('ALTER TABLE parts ADD COLUMN signat_nom TEXT')
+        if 'signat_at' not in cols: c.execute('ALTER TABLE parts ADD COLUMN signat_at TEXT')
 
 def _neteja(d):
     def txt(k, n=300): return str(d.get(k) or '').strip()[:n]
@@ -41,7 +44,7 @@ def _part(uid, pid, autor=None):
 
 def _fotos(uid, pid):
     c = os.path.join(config.DADES, 'usuaris', str(uid), 'parts', str(int(pid)))
-    return sorted(os.listdir(c)) if os.path.isdir(c) else []
+    return sorted(x for x in os.listdir(c) if x != 'signatura.png') if os.path.isdir(c) else []
 
 def _filtre(uid, treballador='', obra='', des='', fins='', autor=None):
     w, a = ["usuari_id=?"], [uid]
@@ -75,7 +78,8 @@ def instala(app, cal_usuari):
 
     @app.put('/api/parts/{pid}')
     async def canvia(pid: int, req: Request, u=Depends(cal_usuari)):
-        _part(u['id'], pid, _aut(u)); v = _neteja(await req.json())
+        if _part(u['id'], pid, _aut(u)).get('signat_at'): raise HTTPException(409, 'El client ja ha signat aquest part: no es pot canviar')
+        v = _neteja(await req.json())
         db.q("UPDATE parts SET data=?, treballador=?, client=?, obra=?, pressupost_id=?, hores=?, materials=?, descripcio=?, actualitzat=datetime('now') WHERE id=?", (*v, pid))
         return _part(u['id'], pid, _aut(u))
 
@@ -105,6 +109,55 @@ def instala(app, cal_usuari):
         _part(u['id'], pid, _aut(u))
         if nom not in _fotos(u['id'], pid): raise HTTPException(404)
         return FileResponse(os.path.join(config.DADES, 'usuaris', str(u['id']), 'parts', str(pid), nom))
+
+    @app.post('/api/parts/{pid}/signatura')
+    async def signa(pid: int, req: Request, u=Depends(cal_usuari)):
+        """El client signa al mòbil: es guarda la imatge de la signatura, el nom i l'hora (no es pot canviar després)."""
+        import base64, datetime
+        p = _part(u['id'], pid, _aut(u)); cos = await req.json()
+        if p.get('signat_at'): raise HTTPException(409, 'Aquest part ja està signat')
+        nom = str(cos.get('nom') or '').strip()[:80]
+        m = re.match(r'^data:image/png;base64,([A-Za-z0-9+/=]+)$', str(cos.get('imatge') or ''))
+        if not nom or not m: raise HTTPException(400, 'Falta el nom o la signatura')
+        png = base64.b64decode(m.group(1))
+        if len(png) > 2 * 1024 * 1024 or not png.startswith(b'\x89PNG'): raise HTTPException(400, 'Signatura no vàlida')
+        open(os.path.join(_carpeta(u['id'], pid), 'signatura.png'), 'wb').write(png)
+        ara = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+        db.q("UPDATE parts SET signat_nom=?, signat_at=? WHERE id=? AND usuari_id=?", (nom, ara, pid, u['id']))
+        return {'ok': True, 'signat_nom': nom, 'signat_at': ara}
+
+    @app.get('/api/parts/{pid}/signatura.png')
+    def signatura(pid: int, u=Depends(cal_usuari)):
+        _part(u['id'], pid, _aut(u)); f = os.path.join(config.DADES, 'usuaris', str(u['id']), 'parts', str(pid), 'signatura.png')
+        if not os.path.exists(f): raise HTTPException(404)
+        return FileResponse(f, media_type='image/png')
+
+    @app.get('/api/parts/{pid}/pdf')
+    def part_pdf(pid: int, u=Depends(cal_usuari)):
+        """Full del part (per donar al client o arxivar): dades, material, fotos i signatura."""
+        from reportlab.lib.pagesizes import A4
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib import colors
+        p = _part(u['id'], pid, _aut(u)); st = getSampleStyleSheet(); c = os.path.join(config.DADES, 'usuaris', str(u['id']), 'parts', str(pid))
+        emp = (db.q("SELECT empresa FROM usuaris WHERE id=?", (u['id'],), un=True) or {}).get('empresa') or ''
+        b = io.BytesIO(); doc = SimpleDocTemplate(b, pagesize=A4, leftMargin=40, rightMargin=40, topMargin=36, bottomMargin=36)
+        e = lambda x: (x or '').replace('&', '&amp;').replace('<', '&lt;').replace('\n', '<br/>')
+        fl = [Paragraph(f'Part de feina · {e(emp)}', st['Title'])]
+        t = Table([['Data', p['data'] or ''], ['Treballador', p['treballador'] or ''], ['Client', p['client'] or ''], ['Obra', p['obra'] or ''], ['Hores', f"{p['hores'] or 0:g}".replace('.', ',')]], colWidths=[90, 380])
+        t.setStyle(TableStyle([('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'), ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#cccccc')), ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+        fl += [t, Spacer(1, 10)]
+        if p['descripcio']: fl += [Paragraph('<b>Feina feta</b>', st['BodyText']), Paragraph(e(p['descripcio']), st['BodyText']), Spacer(1, 6)]
+        if p['materials']: fl += [Paragraph('<b>Material</b>', st['BodyText']), Paragraph(e(p['materials']), st['BodyText']), Spacer(1, 6)]
+        fotos = [Image(os.path.join(c, f), width=160, height=120, kind='proportional') for f in _fotos(u['id'], pid)[:6]]
+        if fotos:
+            fl += [Paragraph('<b>Fotos</b>', st['BodyText']), Table([fotos[i:i + 3] for i in range(0, len(fotos), 3)]), Spacer(1, 8)]
+        sg = os.path.join(c, 'signatura.png')
+        if p.get('signat_at') and os.path.exists(sg):
+            fl += [Paragraph('<b>Conformitat del client</b>', st['BodyText']), Image(sg, width=220, height=90, kind='proportional'),
+                   Paragraph(f"Signat per {e(p['signat_nom'])} el {e(p['signat_at'])}", st['BodyText'])]
+        doc.build(fl); b.seek(0)
+        return StreamingResponse(b, media_type='application/pdf', headers={'Content-Disposition': f'inline; filename="part_{pid}.pdf"'})
 
     @app.post('/api/parts/interpreta')
     async def interpreta(req: Request, u=Depends(cal_usuari)):

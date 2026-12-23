@@ -466,7 +466,8 @@ async function carregaParts() {
   resParts.innerHTML = `<div class="kpi gran"><small>${esc(t('total_hores'))}</small><b>${String(r.hores_total).replace('.', ',')} h</b></div>` + trb;
   llParts.innerHTML = r.parts.length ? r.parts.map(p => `<div class="part"><div><b>${esc(p.data.split('-').reverse().join('/'))}</b><small>${esc(p.treballador || '—')}</small></div>
     <div><b>${esc([p.client, p.obra].filter(Boolean).join(' · ') || '—')}</b>${p.descripcio ? `<small>${esc(p.descripcio)}</small>` : ''}${p.materials ? `<div class="mat">${esc(p.materials)}</div>` : ''}
-     <div class="fo" id="fo${p.id}"></div></div>
+     <div class="fo" id="fo${p.id}"></div>
+     <div class="signa-r">${p.signat_at ? `<span class="signat">✓ ${esc(t('signat_per', {n: p.signat_nom, d: p.signat_at.split(' ')[0].split('-').reverse().join('/')}))}</span>` : `<button class="b ple signa-b" onclick="signaPart(${p.id})">✍ ${esc(t('fes_signar'))}</button>`}<a class="b" target="_blank" href="/api/parts/${p.id}/pdf">PDF</a></div></div>
     <div><div class="h">${String(p.hores).replace('.', ',')} h</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px"><button class="b ico" title="${esc(t('editar'))}" onclick="nouPart(${p.id})">${ic('edit')}</button><button class="b ico perill" title="${esc(t('esborrar'))}" onclick="esborraPart(${p.id})">${ic('trash')}</button></div></div></div>`).join('')
     : `<p class="mut" style="padding:18px 4px">${esc(t('sense_parts'))}</p>`;
   r.parts.filter(p => p.fotos).forEach(async p => { const f = await api(`/api/parts/${p.id}/fotos`); const el = document.getElementById('fo' + p.id); if (!el) return;
@@ -492,5 +493,26 @@ async function nouPart(id, previ) {
       if (pFotos.files.length) { const fd = new FormData(); [...pFotos.files].forEach(f => fd.append('fotos', f)); await fetch(`/api/parts/${r.id}/fotos`, {method: 'POST', body: fd}); }
       edParts.style.display = 'none'; toast(t('part_desat')); iniciaParts(); } catch (x) { toast(x.message); } };
   ed.scrollIntoView({behavior: 'smooth', block: 'nearest'}); (id ? pHores : pDicta).focus();
+}
+function signaPart(id) {
+  const p = PARTS_L.find(x => x.id === id) || {};
+  const m = document.createElement('div'); m.className = 'signa-fons'; document.body.appendChild(m);
+  m.innerHTML = `<div class="signa-caixa"><h3>${esc(t('signa_t'))}</h3><p class="mut">${esc([p.client, p.obra].filter(Boolean).join(' · '))} · ${esc(String(p.hores || 0).replace('.', ','))} h</p>
+    <label>${esc(t('signa_nom'))}<input id="sgNom" value="${esc(p.client || '')}" autocomplete="name"></label>
+    <canvas id="sgCv"></canvas><p class="mut pet">${esc(t('signa_ajuda'))}</p>
+    <div class="signa-peu"><button class="b" id="sgEsb">${esc(t('signa_esborra'))}</button><span style="flex:1"></span><button class="b" id="sgNo">${esc(t('cancela'))}</button><button class="b ple" id="sgOk">${esc(t('signa_ok'))}</button></div></div>`;
+  const cv = sgCv, r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
+  const g = cv.getContext('2d'); g.scale(r, r); g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111';
+  let dib = false, tocat = false; const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { dib = true; tocat = true; cv.setPointerCapture(e.pointerId); g.beginPath(); g.moveTo(...pos(e)); };
+  cv.onpointermove = e => { if (dib) { g.lineTo(...pos(e)); g.stroke(); } };
+  cv.onpointerup = cv.onpointercancel = () => { dib = false; };
+  sgEsb.onclick = () => { g.clearRect(0, 0, cv.width, cv.height); tocat = false; };
+  sgNo.onclick = () => m.remove();
+  sgOk.onclick = async () => {
+    if (!sgNom.value.trim() || !tocat) { toast(t('signa_falta')); return; }
+    const w = document.createElement('canvas'); w.width = cv.width; w.height = cv.height; const wg = w.getContext('2d'); wg.fillStyle = '#fff'; wg.fillRect(0, 0, w.width, w.height); wg.drawImage(cv, 0, 0);
+    try { await api(`/api/parts/${id}/signatura`, {method: 'POST', body: {nom: sgNom.value.trim(), imatge: w.toDataURL('image/png')}}); m.remove(); toast(t('signa_fet')); carregaParts(); } catch (x) { toast(x.message); }
+  };
 }
 async function esborraPart(id) { if (!confirm(t('esborra_part'))) return; await api('/api/parts/' + id, {method: 'DELETE'}); iniciaParts(); }

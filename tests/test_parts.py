@@ -38,3 +38,24 @@ def test_parts_crud_filtres_i_privacitat(tmp_path, monkeypatch):
     main.app.dependency_overrides[main.cal_usuari] = lambda: {'id': u1, 'rol': 'client'}
     assert c.delete(f"/api/parts/{a['id']}").json() == {'ok': True}
     main.app.dependency_overrides.clear()
+
+
+def test_signatura_del_client(tmp_path, monkeypatch):
+    import base64, io
+    from PIL import Image
+    main, c, u1, u2 = _client(tmp_path, monkeypatch)
+    main.app.dependency_overrides[main.cal_usuari] = lambda: {'id': u1, 'rol': 'client'}
+    a = c.post('/api/parts', json={'data': '2026-12-05', 'treballador': 'Marc', 'client': 'Maria', 'hores': 2, 'descripcio': 'Endolls'}).json()
+    b = io.BytesIO(); Image.new('RGB', (40, 20), 'white').save(b, 'PNG')
+    png = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+    assert c.post(f"/api/parts/{a['id']}/signatura", json={'nom': '', 'imatge': png}).status_code == 400
+    r = c.post(f"/api/parts/{a['id']}/signatura", json={'nom': 'Maria Puig', 'imatge': png}).json()
+    assert r['signat_nom'] == 'Maria Puig'
+    assert c.post(f"/api/parts/{a['id']}/signatura", json={'nom': 'X', 'imatge': png}).status_code == 409   # no es pot tornar a signar
+    assert c.put(f"/api/parts/{a['id']}", json={'data': '2026-12-06'}).status_code == 409                 # ni canviar el part signat
+    assert c.get(f"/api/parts/{a['id']}/signatura.png").content[:4] == b'\x89PNG'
+    assert c.get(f"/api/parts/{a['id']}/fotos").json()['fotos'] == []                                       # la signatura no és una foto
+    assert c.get(f"/api/parts/{a['id']}/pdf").content[:4] == b'%PDF'
+    main.app.dependency_overrides[main.cal_usuari] = lambda: {'id': u2, 'rol': 'client'}
+    assert c.get(f"/api/parts/{a['id']}/signatura.png").status_code == 404
+    main.app.dependency_overrides.clear()

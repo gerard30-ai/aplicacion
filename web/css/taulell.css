@@ -237,3 +237,11 @@ body.t-inici #msgs{display:none}
 .dte-c{display:flex;align-items:center;gap:6px;background:var(--c3,#222);border-radius:10px;padding:6px 10px}
 .dte-c span{flex:1;font-size:14px}.dte-c input{width:70px;font-size:16px;padding:6px 8px;text-align:right}.dte-c i{font-style:normal;color:var(--mut)}
 .com-caixa.uni{max-width:min(1100px,96vw)}.uni-cos{overflow:auto;background:#fff;border-radius:10px}.uni-cos img{display:block;min-width:640px;width:100%;height:auto}
+/* signatura del client al part */
+.signa-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.signa-b{font-size:15px}.signat{color:var(--ok,#3ddc97);font-weight:700;font-size:14px}
+.signa-fons{position:fixed;inset:0;z-index:300;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px}
+.signa-caixa{background:var(--c2,#1c1c1c);color:inherit;border-radius:16px;padding:18px;width:min(640px,100%);display:flex;flex-direction:column;gap:10px}
+.signa-caixa h3{margin:0;font:700 22px var(--lletra-tit)}.signa-caixa label{display:flex;flex-direction:column;gap:6px;font-size:15px}.signa-caixa input{font-size:18px;padding:10px 12px}
+#sgCv{width:100%;height:220px;background:#fff;border-radius:12px;touch-action:none;cursor:crosshair}
+.signa-peu{display:flex;gap:8px;align-items:center}
+@media (max-width:600px){.signa-fons{padding:0}.signa-caixa{border-radius:0;height:100%;justify-content:center}#sgCv{height:46vh}}
