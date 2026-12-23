@@ -1,5 +1,6 @@
 """Vista «Taulell d'obra»: el PDF del pressupost en imatges (el mateix que rep el client, amb el format propi)
 i el detall intern amb costos i marges (només el propietari; mai al PDF del client ni a l'enllaç /p/)."""
+from . import db
 import os
 from fastapi import HTTPException, Depends
 from fastapi.responses import Response
@@ -87,4 +88,13 @@ def instala(app, cal_propietari, cal_oficial, pres, pdf_path, config_usuari=lamb
 
     @app.get('/api/pressupostos/{pid}/intern')
     def intern(pid: int, u=Depends(cal_propietari)):
-        return detall_intern(pres(u['id'], pid)['dades'], (config_usuari(u['id']) or {}).get('descomptes'))
+        d = detall_intern(pres(u['id'], pid)['dades'], (config_usuari(u['id']) or {}).get('descomptes'))
+        # rendibilitat real: hores dels parts de feina d'aquesta obra contra les pressupostades
+        try: reals = db.q("SELECT COALESCE(SUM(hores),0) h, COUNT(*) n FROM parts WHERE usuari_id=? AND pressupost_id=?", (u['id'], pid), un=True)
+        except Exception: reals = {'h': 0, 'n': 0}
+        prev = sum(float(h['hores'] or 0) * (2 if h['qui'] == 'parella' else 1) for h in d['hores'])
+        if reals and reals['n']:
+            preu_h = (sum(float(h['import']) for h in d['hores']) / prev) if prev else 0
+            d['reals'] = {'hores': round(reals['h'], 2), 'parts': reals['n'], 'previstes': round(prev, 2),
+                          'diferencia_eur': round((prev - reals['h']) * preu_h, 2) if preu_h else None}
+        return d

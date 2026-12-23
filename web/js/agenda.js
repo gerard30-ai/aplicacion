@@ -1,12 +1,12 @@
 // Agenda de feines: què toca cada dia, a quina hora i qui hi va. Mòbil primer, molt senzill.
 ICONES.cal = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
-Object.assign(TEXTOS.ca, {ag_t: 'Agenda', ag_nova: 'Nova feina a l\'agenda', ag_dia: 'Dia', ag_hora: 'Hora', ag_durada: 'Hores previstes', ag_qui: 'Qui hi va', ag_client: 'Client', ag_obra: 'Obra o adreça',
+Object.assign(TEXTOS.ca, {ag_inici: 'Avui a l\'agenda: {n}', ag_inici1: 'Avui a l\'agenda: 1 feina', ag_rep: 'Es repeteix (manteniment)', ag_rep0: 'No', ag_rep1: 'Cada mes', ag_rep3: 'Cada 3 mesos', ag_rep6: 'Cada 6 mesos', ag_rep12: 'Cada any', ag_rep24: 'Cada 2 anys', ag_rep_b: 'Manteniment', ag_t: 'Agenda', ag_nova: 'Nova feina a l\'agenda', ag_dia: 'Dia', ag_hora: 'Hora', ag_durada: 'Hores previstes', ag_qui: 'Qui hi va', ag_client: 'Client', ag_obra: 'Obra o adreça',
   ag_nota: 'Què cal fer', ag_desa: 'Desa', ag_res: 'Res a l\'agenda aquests dies.', ag_avui: 'Avui', ag_dema: 'Demà', ag_fet: 'Fet', ag_part: 'Fes el part', ag_pres: 'Obre el pressupost',
   ag_esb: 'Esborrar aquesta feina de l\'agenda?', ag_desat: 'Desat a l\'agenda', ag_ant: '← Abans', ag_seg: 'Després →', ag_prog: 'Posa-ho a l\'agenda', ag_tot_dia: 'Tot el dia'});
-Object.assign(TEXTOS.es, {ag_t: 'Agenda', ag_nova: 'Nuevo trabajo en la agenda', ag_dia: 'Día', ag_hora: 'Hora', ag_durada: 'Horas previstas', ag_qui: 'Quién va', ag_client: 'Cliente', ag_obra: 'Obra o dirección',
+Object.assign(TEXTOS.es, {ag_inici: 'Hoy en la agenda: {n}', ag_inici1: 'Hoy en la agenda: 1 trabajo', ag_rep: 'Se repite (mantenimiento)', ag_rep0: 'No', ag_rep1: 'Cada mes', ag_rep3: 'Cada 3 meses', ag_rep6: 'Cada 6 meses', ag_rep12: 'Cada año', ag_rep24: 'Cada 2 años', ag_rep_b: 'Mantenimiento', ag_t: 'Agenda', ag_nova: 'Nuevo trabajo en la agenda', ag_dia: 'Día', ag_hora: 'Hora', ag_durada: 'Horas previstas', ag_qui: 'Quién va', ag_client: 'Cliente', ag_obra: 'Obra o dirección',
   ag_nota: 'Qué hay que hacer', ag_desa: 'Guardar', ag_res: 'Nada en la agenda estos días.', ag_avui: 'Hoy', ag_dema: 'Mañana', ag_fet: 'Hecho', ag_part: 'Hacer el parte', ag_pres: 'Abrir el presupuesto',
   ag_esb: '¿Borrar este trabajo de la agenda?', ag_desat: 'Guardado en la agenda', ag_ant: '← Antes', ag_seg: 'Después →', ag_prog: 'Ponerlo en la agenda', ag_tot_dia: 'Todo el día'});
-Object.assign(TEXTOS.en, {ag_t: 'Schedule', ag_nova: 'New job in the schedule', ag_dia: 'Day', ag_hora: 'Time', ag_durada: 'Planned hours', ag_qui: 'Who goes', ag_client: 'Customer', ag_obra: 'Job or address',
+Object.assign(TEXTOS.en, {ag_inici: 'Today on the schedule: {n}', ag_inici1: 'Today on the schedule: 1 job', ag_rep: 'Repeats (maintenance)', ag_rep0: 'No', ag_rep1: 'Monthly', ag_rep3: 'Every 3 months', ag_rep6: 'Every 6 months', ag_rep12: 'Yearly', ag_rep24: 'Every 2 years', ag_rep_b: 'Maintenance', ag_t: 'Schedule', ag_nova: 'New job in the schedule', ag_dia: 'Day', ag_hora: 'Time', ag_durada: 'Planned hours', ag_qui: 'Who goes', ag_client: 'Customer', ag_obra: 'Job or address',
   ag_nota: 'What to do', ag_desa: 'Save', ag_res: 'Nothing scheduled these days.', ag_avui: 'Today', ag_dema: 'Tomorrow', ag_fet: 'Done', ag_part: 'Make the timesheet', ag_pres: 'Open the quote',
   ag_esb: 'Delete this job from the schedule?', ag_desat: 'Saved to the schedule', ag_ant: '← Earlier', ag_seg: 'Later →', ag_prog: 'Add to schedule', ag_tot_dia: 'All day'});
 
@@ -41,7 +41,7 @@ async function carregaAgenda() {
   const dies = {}; AG_L.forEach(c => (dies[c.data] = dies[c.data] || []).push(c));
   const html = Object.keys(dies).sort().map(d => `<div class="ag-dia${d === avuiISO() ? ' avui' : ''}"><h3>${esc(agNomDia(d))}</h3>` + dies[d].map(c => `
     <div class="ag-c${c.fet ? ' fet' : ''}"><div class="ag-h">${esc(c.hora || t('ag_tot_dia'))}${c.durada ? `<small>${String(c.durada).replace('.', ',')} h</small>` : ''}</div>
-      <div class="ag-q"><b>${esc([c.client, c.obra].filter(Boolean).join(' · ') || c.nota)}</b>${c.treballador ? `<span class="ag-qui">${esc(c.treballador)}</span>` : ''}${c.nota && (c.client || c.obra) ? `<small>${esc(c.nota)}</small>` : ''}
+      <div class="ag-q"><b>${esc([c.client, c.obra].filter(Boolean).join(' · ') || c.nota)}</b><span class="ag-tags">${c.treballador ? `<span class="ag-qui">${esc(c.treballador)}</span>` : ''}${c.repeteix ? `<span class="ag-qui rep">↻ ${esc(t('ag_rep' + c.repeteix))}</span>` : ''}</span>${c.nota && (c.client || c.obra) ? `<small>${esc(c.nota)}</small>` : ''}
         <div class="ag-acc"><button class="b${c.fet ? ' ple' : ''}" onclick="agFet(${c.id}, ${c.fet ? 0 : 1})">${ic('check')}<span>${esc(t('ag_fet'))}</span></button><button class="b" onclick="agPart(${c.id})">${ic('clock')}<span>${esc(t('ag_part'))}</span></button>
         ${c.pressupost_id ? `<button class="b" onclick="obre(${c.pressupost_id})">${ic('doc')}<span>${esc(t('ag_pres'))}</span></button>` : ''}<button class="b ico" onclick="agForm(${c.id})" aria-label="${esc(t('editar'))}">${ic('edit')}</button><button class="b ico perill" onclick="agEsb(${c.id})" aria-label="${esc(t('esborrar'))}">${ic('trash')}</button></div></div></div>`).join('') + '</div>').join('');
   agLl.innerHTML = html || `<p class="mut" style="padding:20px 4px;font-size:17px">${esc(t('ag_res'))}</p>`;
@@ -54,15 +54,16 @@ function agForm(id, previ) {
     <div><label>${esc(t('ag_qui'))}</label><input id="agQ" list="agNoms" value="${esc(c.treballador || '')}"><datalist id="agNoms">${noms.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
     <div><label>${esc(t('ag_durada'))}</label><input id="agDu" type="number" step="0.5" min="0" max="24" inputmode="decimal" value="${c.durada || ''}"></div>
     <div><label>${esc(t('ag_client'))}</label><input id="agC" value="${esc(c.client || '')}"></div><div><label>${esc(t('ag_obra'))}</label><input id="agO" value="${esc(c.obra || '')}"></div>
+    <div><label>${esc(t('ag_rep'))}</label><select id="agR">${[0, 1, 3, 6, 12, 24].map(n => `<option value="${n}"${(c.repeteix || 0) == n ? ' selected' : ''}>${esc(t('ag_rep' + n))}</option>`).join('')}</select></div>
     <div class="tot"><label>${esc(t('ag_nota'))}</label><textarea id="agN" rows="2">${esc(c.nota || '')}</textarea></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 18px"><button class="b" onclick="agEd.style.display='none'">${esc(t('cancela'))}</button><button class="b ple" id="agDesa">${esc(t('ag_desa'))}</button></div>`;
   agDesa.onclick = async () => {
-    const cos = {data: agD.value, hora: agH.value, treballador: agQ.value.trim(), durada: agDu.value, client: agC.value.trim(), obra: agO.value.trim(), nota: agN.value.trim(), pressupost_id: c.pressupost_id || null};
+    const cos = {data: agD.value, hora: agH.value, treballador: agQ.value.trim(), durada: agDu.value, client: agC.value.trim(), obra: agO.value.trim(), nota: agN.value.trim(), repeteix: +agR.value, pressupost_id: c.pressupost_id || null};
     try { await api(id ? '/api/agenda/' + id : '/api/agenda', {method: id ? 'PUT' : 'POST', body: cos}); agEd.style.display = 'none'; toast(t('ag_desat')); AG_DES = AG_DES && cos.data >= AG_DES && cos.data <= agSuma(AG_DES, 13) ? AG_DES : cos.data; carregaAgenda(); }
     catch (x) { toast(x.message); } };
   agEd.scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
-async function agFet(id, v) { await api('/api/agenda/' + id, {method: 'PUT', body: {fet: v}}); carregaAgenda(); }
+async function agFet(id, v) { const c = AG_L.find(x => x.id === id) || {}; await api('/api/agenda/' + id, {method: 'PUT', body: {fet: v}}); if (v && c.repeteix) toast(t('ag_rep_b') + ' · ' + t('ag_rep' + c.repeteix) + ' ✓'); carregaAgenda(); }
 async function agEsb(id) { if (!confirm(t('ag_esb'))) return; await api('/api/agenda/' + id, {method: 'DELETE'}); carregaAgenda(); }
 function agPart(id) {
   const c = AG_L.find(x => x.id === id); pagina('parts');
@@ -73,3 +74,14 @@ function programaP() {
   if (!P) return; const cl = P.client || ((P.dades || {}).client || [])[0] || '';
   pagina('agenda'); setTimeout(() => agForm(0, {client: cl, obra: P.obra || (P.dades || {}).titol || '', pressupost_id: P.id, data: agSuma(avuiISO(), 1)}), 300);
 }
+// a l'inici: què toca avui
+const _pintaIniciAg = pintaInici;
+pintaInici = async function (ps) {
+  await _pintaIniciAg(ps);
+  try {
+    const av = avuiISO(), r = await api(`/api/agenda?des=${av}&fins=${av}`), l = r.cites.filter(c => !c.fet);
+    const cap = document.querySelector('#inici .tb-cap'); if (!l.length || !cap || document.querySelector('#inici .ag-ban')) return;
+    const txt = l.length === 1 ? t('ag_inici1') : t('ag_inici', {n: l.length});
+    cap.insertAdjacentHTML('afterend', `<button type="button" class="ag-ban" onclick="AG_DES=avuiISO();pagina('agenda')">${ic('cal')}<span><b>${esc(txt)}</b><small>${esc(l.slice(0, 3).map(c => [c.hora, c.client || c.obra || c.nota].filter(Boolean).join(' ')).join(' · '))}</small></span></button>`);
+  } catch (x) {}
+};

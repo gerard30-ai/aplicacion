@@ -16,3 +16,17 @@ def test_agenda_crud_i_aillament(tmp_path, monkeypatch):
     assert b.put(f"/api/agenda/{c1['id']}", json={'fet': True}).status_code == 404
     assert b.delete(f"/api/agenda/{c1['id']}").status_code == 404
     assert a.delete(f"/api/agenda/{c1['id']}").json() == {'ok': True}
+
+
+def test_manteniment_es_repeteix():
+    from server.agenda import seguent
+    assert seguent('2026-01-31', 1) == '2026-02-28' and seguent('2026-11-15', 3) == '2027-02-15' and seguent('2026-06-01', 12) == '2027-06-01'
+
+
+def test_manteniment_fet_programa_el_seguent(tmp_path, monkeypatch):
+    main, db, crea, entra = _app(tmp_path, monkeypatch)
+    crea('a@x.cat', 'A'); a = entra('a@x.cat')
+    c = a.post('/api/agenda', json={'data': '2026-12-24', 'client': 'Comunitat Riera', 'nota': 'Revisió anual', 'repeteix': 12}).json()
+    a.put(f"/api/agenda/{c['id']}", json={'fet': True}); a.put(f"/api/agenda/{c['id']}", json={'fet': False}); a.put(f"/api/agenda/{c['id']}", json={'fet': True})
+    r = a.get('/api/agenda').json()['cites']
+    assert [x['data'] for x in r] == ['2026-12-24', '2027-12-24'] and r[1]['repeteix'] == 12 and not r[1]['fet']

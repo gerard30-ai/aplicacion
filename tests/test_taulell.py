@@ -41,6 +41,11 @@ def test_pagines_i_detall_intern(tmp_path, monkeypatch):
     assert l['cost_u'] == 30.0 and l['cost'] == 60.0 and l['marge'] == 40.0 and l['marge_pct'] == 40.0
     assert d['cost_material'] == 60.0 and d['ma_obra'] == 80 and d['benefici'] == 120.0 and d['benefici_pct'] == round(120 / 180 * 100, 1)
     assert d['hores'][0]['hores'] == 2
+    assert 'reals' not in d
+    # rendibilitat real amb els parts de feina d'aquesta obra (3 h fetes de 2 previstes = 40 € menys)
+    a.post('/api/parts', json={'data': '2026-12-20', 'treballador': 'Marc', 'hores': 3, 'pressupost_id': pid, 'obra': 'x'})
+    r = a.get(f'/api/pressupostos/{pid}/intern').json()['reals']
+    assert r == {'hores': 3.0, 'parts': 1, 'previstes': 2.0, 'diferencia_eur': -40.0}
 
 
 def test_cost_de_partida_amb_components():
