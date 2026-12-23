@@ -293,6 +293,7 @@ Hora d'oficial|h|1|0|
 Hora d'ajudant|h|0|1|
 Servei urgent (nit o festiu, desplaçament inclòs)|ud|2|0|
 Localització i reparació d'avaria elèctrica|ud|1.5|0|wago borna 2,5mm@5@1
+Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)|ud|1.5|0|
 Localització de fuita d'aigua|ud|2|0|
 Reparació de fuita en canonada vista|ud|1.2|0|manguito reparacion@1@8; tubo multicapa 16@1@2.2
 Reparació de fuita en canonada encastada (sense paleta)|ud|2|0|tubo multicapa 16@1@2.2; racor multicapa 16@2@6

@@ -1,6 +1,7 @@
 """Parts de feina: què s'ha fet cada dia, qui, per a quin client/obra, quantes hores i quin material.
 Serveix per no deixar res per facturar i per comparar hores reals amb les pressupostades.
 Cada empresa només veu els seus parts. Les fotos es guarden a dades/usuaris/<id>/parts/<part>/."""
+import html as _h
 import io, json, os, re, shutil
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from fastapi.responses import FileResponse, StreamingResponse
@@ -196,8 +197,8 @@ def instala(app, cal_usuari):
         cel = st['BodyText']; cel.fontSize = 8; cel.leading = 10
         dades = [['Data', 'Treballador', 'Client / obra', 'Hores', 'Materials', 'Descripció']]
         for p in ps:
-            dades.append([p['data'], p['treballador'], Paragraph(' · '.join(x for x in (p['client'], p['obra']) if x), cel), f"{p['hores']:g}".replace('.', ','),
-                          Paragraph((p['materials'] or '').replace('\n', '<br/>'), cel), Paragraph((p['descripcio'] or '').replace('\n', '<br/>'), cel)])
+            dades.append([p['data'], p['treballador'], Paragraph(_h.escape(' · '.join(x for x in (p['client'], p['obra']) if x)), cel), f"{p['hores']:g}".replace('.', ','),
+                          Paragraph(_h.escape(p['materials'] or '').replace('\n', '<br/>'), cel), Paragraph(_h.escape(p['descripcio'] or '').replace('\n', '<br/>'), cel)])
         t = Table(dades, colWidths=[58, 80, 150, 40, 200, 250], repeatRows=1)
         t.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#4f46e5')), ('TEXTCOLOR', (0, 0), (-1, 0), colors.white), ('FONTSIZE', (0, 0), (-1, -1), 8),
                                ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#cccccc')),

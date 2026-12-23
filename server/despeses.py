@@ -50,7 +50,7 @@ def instala(app, cal_oficial, cal_propietari):
         did = db.q("INSERT INTO despeses(usuari_id, data, concepte, proveidor, import, pressupost_id, autor_id) VALUES (?,?,?,?,?,?,?)",
                    (u['id'], data, concepte.strip()[:200], proveidor.strip()[:120], imp, pid, u.get('uid')))
         if foto is not None and foto.filename:
-            cos = await foto.read()
+            cos = await foto.read(12 * 1024 * 1024 + 1)
             if len(cos) > 12 * 1024 * 1024: raise HTTPException(413, 'Foto massa gran')
             ext = '.png' if cos[:4] == b'\x89PNG' else '.jpg' if cos[:3] == b'\xff\xd8\xff' else '.webp' if cos[8:12] == b'WEBP' else None
             if not ext: raise HTTPException(400, 'La foto ha de ser JPG, PNG o WEBP')

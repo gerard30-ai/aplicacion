@@ -72,7 +72,7 @@ async function informes() {
   const d = await api('/api/informes'), tt = d.per_estat.reduce((a, e) => (a[e.estat] = e, a), {}), n = d.per_estat.reduce((a, e) => a + e.n, 0);
   const ok = (tt.acceptat || {}).n || 0, dec = ok + ((tt.rebutjat || {}).n || 0);
   kpis.innerHTML = [[t('pressupostos'), n], [t('import_press'), eur(d.per_estat.reduce((a, e) => a + (e.total || 0), 0))],
-    [t('acceptats'), `${ok} · ${eur((tt.acceptat || {}).total || 0)}`], [t('taxa'), dec ? Math.round(ok / dec * 100) + ' %' : '—']]
+    [t('acceptats'), `${ok} <span style="font-size:15px;font-weight:500;opacity:.75;white-space:nowrap">· ${eur((tt.acceptat || {}).total || 0)}</span>`], [t('taxa'), dec ? Math.round(ok / dec * 100) + ' %' : '—']]
     .map(([k, v]) => `<div class="card" style="padding:16px"><div class="mut pet">${k}</div><div style="font-size:22px;font-weight:600;margin-top:4px">${v}</div></div>`).join('');
   iCli.innerHTML = d.per_client.map(c => `<tr><td>${esc(c.client)}</td><td>${c.n}</td><td style="text-align:right">${eur(c.total)}</td><td>${c.acceptats}</td><td style="text-align:right">${eur(c.total_acceptat)}</td></tr>`).join('') || `<tr><td colspan=5 class="mut">${t('sense_dades')}</td></tr>`;
   iMes.innerHTML = d.per_mes.map(m => `<tr><td>${esc(m.mes)}</td><td>${m.n}</td><td style="text-align:right">${eur(m.total)}</td><td>${m.acceptats}</td></tr>`).join('');

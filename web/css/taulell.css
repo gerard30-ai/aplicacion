@@ -297,3 +297,7 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
 .fu-n{flex:1;display:flex;flex-direction:column;min-width:0}.fu-n small{color:var(--mut)}.fu-l.baix small{color:#e5a03a}
 .fu-b{min-width:46px;min-height:46px;font-size:24px;justify-content:center}.fu-q{min-width:44px;text-align:center;font-size:19px}
 .com-fu{color:var(--ok,#3ddc97)!important}.com-l.fet{opacity:.5}
+/* informes al mòbil: 2 per fila i taules que es poden lliscar */
+@media (max-width:700px){#kpis{display:grid!important;grid-template-columns:1fr 1fr!important;overflow:visible!important;gap:10px!important}
+ #kpis .card{min-width:0!important;width:auto!important}#p-informes .col>div[style*="1.4fr"]{grid-template-columns:1fr!important}
+ #p-informes .card{overflow-x:auto;max-width:100%}#p-informes table{min-width:100%}}

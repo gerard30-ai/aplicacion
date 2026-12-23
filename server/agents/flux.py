@@ -613,6 +613,11 @@ def cerca(entrada, ex: Execucio):
             accions, _cl = CL.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui, (entrada.get('estat') or {}).get('clima'))
             if _cl: ex.log('cercador', f"Recepta clima {_cl['tipus']}: {sum(1 for x in accions if x.get('recepta') == 'clima')} partides")
         except Exception as e_: ex.log('cercador', f'Recepta clima: error {e_}')
+    try:   # avaria per mirar, fuita dins la paret, banyera per plat de dutxa, tota l'aigua del pis
+        from ..pressupost import feines as FE_
+        accions, _fe = FE_.expandeix(accions, entrada.get('ordre', ''), cercador(ex.usuari_id), entrada.get('config') or {})
+        if _fe: ex.log('cercador', f'Feina de lampista: {_fe}')
+    except Exception as e_: ex.log('cercador', f'Feina de lampista: error {e_}')
     # el model no ha sabut quin material posar i les regles han partit la frase («desembussar la pica», «cal obrir», «reparar»):
     # cada tros que és clarament una feina de la biblioteca hi va com a partida; els trossos sense sentit, fora
     VERB_FEINA = r"(?i)^\s*(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar)\b"
@@ -640,6 +645,12 @@ def cerca(entrada, ex: Execucio):
         if trobats:
             accions = [a for a in accions if not (a in fr and a.get('de_regles') and not a.get('candidats') and len(str(a.get('cerca', '')).split()) <= 4 and not re.search(r'\d', str(a.get('cerca', ''))))]
             ex.log('cercador', f'Feines de la biblioteca per a la frase: {trobats}')
+    # «arreglar-la», «tapar», «anar a mirar»: només verbs, cap peça; si es busquessin al catàleg sortiria qualsevol cosa
+    VERBS_SOLS = set('obrir abrir trobar buscar arreglar reparar tapar mirar picar revisar treure quitar fer hacer anar ir veure ver despres despues cal hay que i y a la el lo ho ne les los li hi s d de per para tornar volver provar probar comprovar comprobar'.split())
+    def _nomes_verbs(c):
+        w = [x for x in re.split(r"[\s\-'’]+", normalitza(c)) if x]
+        return bool(w) and all(x in VERBS_SOLS for x in w)
+    accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('candidats') and not a.get('fix') and _nomes_verbs(str(a.get('cerca', ''))))]
     # una partida «fins a 15 m» ja porta la línia: fora el cable o la mànega que hi hagi posat el model
     if any(a.get('recepta') == 'feina' and re.search(r'(?i)fins a \d+ ?m', a.get('cerca', '')) for a in accions) or (re.search(r'(?i)rec[aà]rreg|recarga|wallbox', entrada.get('ordre', '')) and not re.search(r'(?i)\b(cable|manguera|m[aà]nega|tub|tubo)\b', entrada.get('ordre', ''))):
         accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and re.search(r'(?i)\b(cable|manguera|m[aà]nega|l[ií]nia|tub)\b', str(a.get('cerca', ''))))]

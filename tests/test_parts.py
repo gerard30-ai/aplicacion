@@ -15,7 +15,7 @@ def _client(tmp_path, monkeypatch):
 def test_parts_crud_filtres_i_privacitat(tmp_path, monkeypatch):
     main, c, u1, u2 = _client(tmp_path, monkeypatch)
     main.app.dependency_overrides[main.cal_usuari] = lambda: {'id': u1, 'rol': 'client'}
-    a = c.post('/api/parts', json={'data': '2026-12-05', 'treballador': 'Marc', 'client': 'Maria', 'obra': 'Cuina', 'hores': '6,5', 'materials': '10 endolls', 'descripcio': 'Endolls'}).json()
+    a = c.post('/api/parts', json={'data': '2026-12-05', 'treballador': 'Marc', 'client': 'Maria', 'obra': 'Cuina', 'hores': '6,5', 'materials': '10 endolls <2,5 mm> & caixes', 'descripcio': 'Endolls <b'}).json()
     c.post('/api/parts', json={'data': '2026-12-06', 'treballador': 'Gerard', 'obra': 'Bany', 'hores': 4})
     c.post('/api/parts', json={'data': '2026-12-06', 'treballador': 'Marc', 'obra': 'Bany', 'hores': 2})
     r = c.get('/api/parts').json()
