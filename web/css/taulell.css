@@ -256,3 +256,8 @@ body.t-inici #msgs{display:none}
 .ag-qui{align-self:flex-start;background:var(--c3,#262626);border-radius:999px;padding:2px 10px;font-size:13px}
 .ag-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ag-acc .b{min-height:40px}
 @media (max-width:600px){.ag-c{flex-direction:column;gap:6px}.ag-acc .b span{font-size:14px}}
+/* seguiment */
+.sg-ban{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--accent2,#d9b955);background:color-mix(in srgb,var(--accent2,#d9b955) 14%,transparent);color:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.sg-p{border:1px solid var(--linia,#333);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.sg-c b{font-size:17px;display:block}.sg-c small{color:var(--mut)}.sg-p textarea{width:100%;font:inherit;font-size:15px;padding:8px 10px;border-radius:10px}
+.sg-acc{display:flex;gap:6px;flex-wrap:wrap}

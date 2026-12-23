@@ -861,6 +861,8 @@ from . import parts as _parts
 _parts.instala(app, cal_usuari)
 from . import agenda as _agenda
 _agenda.instala(app, cal_usuari, cal_oficial)
+from . import seguiment as _seg
+_seg.instala(app, cal_oficial)
 
 # ---------- subscripcions, alta i pressupostos signats (server/billing.py) ----------
 def _pdf_client(eid, pid):
