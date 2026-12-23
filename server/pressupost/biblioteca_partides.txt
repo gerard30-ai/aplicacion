@@ -419,3 +419,66 @@ Bany complet de qualitat (fontaneria + aparells de gamma mitjana-alta)|ud|20|8|t
 Cuina completa (aigua, desguassos, electricitat i connexions)|ud|18|5|tubo multicapa 16@15@2.2; llave escuadra 1/2 3/8@4@6; tubo evacuacion PVC 40@4@4.3; tubo corrugado M-25@40@0.75; tubo corrugado M-32@10@1.1; cable H07Z1-K 2,5@120@1.1; cable H07Z1-K 4@40@1.9; cable H07Z1-K 6@30@2.8; base enchufe schuko@8@6.5; base enchufe 25A cocina@1@14; magnetotermico 1P+N 16A@1@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40
 Aire condicionat per a tot un pis (3 splits)|ud|12|8|split 1x1 2,5kw@2@700; split 1x1 3,5kw@1@850; tubo cobre frigorifico 1/4 3/8@12@12; cable manguera 5x1,5@15@2; canal climatizacion@12@6; soporte unidad exterior@3@25; magnetotermico 1P+N 16A@3@40
 Aerotèrmia per substituir una caldera de gas (pis amb radiadors)|ud|30|20|bomba de calor aerotermia 8kW@1@6500; deposito acs aerotermia 200@1@1400; vaso expansion calefaccion@1@60; tubo multicapa 26@20@4.5; magnetotermico 2P 25A@1@75; filtro magnetico calefaccion@1@60
+
+## Paleta|Enderrocs i runa|0
+Enderroc de rajola de paret (fins al suport)|m²|0.1|0.35||Inclou carregar la runa
+Enderroc de paviment ceràmic|m²|0.1|0.4||Inclou carregar la runa
+Desmuntatge de mobles de cuina vells (per metre)|m|0.2|0.4||
+Contenidor de runa de 3 m³ (lloguer i abocador autoritzat)|ud|0|0.5|!contenidor de runa 3 m3@1@190|Preu orientatiu: depèn del municipi
+Retirada de runa amb sacs a l'abocador (feina petita)|ud|0.5|1.5|saco runa@6@4|
+
+## Paleta|Enrajolat, paviments i guixos|2
+Arrebossat i preparació de parets per enrajolar|m²|0.3|0.2|mortero@20@0.25|
+Enrajolat de parets amb ciment cola flexible (mà d'obra)|m²|0.7|0.3|cemento cola flexible@5@0.7; junta ceramica@0.5@2|
+Rajola de paret (material, gamma estàndard)|m²|0|0|!rajola de paret@1.08@20|Canvia el preu segons la rajola que triï el client
+Paviment ceràmic amb ciment cola (mà d'obra)|m²|0.6|0.3|cemento cola flexible@5@0.7; junta ceramica@0.5@2|
+Paviment ceràmic antilliscant (material, gamma estàndard)|m²|0|0|!paviment porcellànic antilliscant@1.08@22|Canvia el preu segons el paviment que triï el client
+Plat de dutxa d'obra integrat al terra (amb impermeabilització)|ud|6|4|lamina impermeabilizante@4@12; sumidero lineal ducha@1@90; mortero@60@0.25|
+Calaix d'obra o pladur per a WC suspès|ud|3|2|placa yeso laminado hidrofuga@2@9; perfil montante@4@3|
+Fals sostre de pladur hidròfug|m²|0.5|0.3|placa yeso laminado hidrofuga@1.05@9; perfil techo@3@1.5; tornillo placa@15@0.02|
+Enguixat i lliscat de parets o sostre|m²|0.3|0.1|yeso@8@0.3|
+Beurada, rejuntat i neteja d'obra|m²|0.05|0.1|junta ceramica@0.3@2|
+
+## Pintor|Pintura|0
+Pintura plàstica de parets i sostres (2 mans)|m²|0.12|0|pintura plastica blanca@0.3@5|
+Pintura antifongs per a cuina o bany (2 mans)|m²|0.15|0|pintura antimoho@0.3@9|
+Protecció i tapat de mobles i terres|ud|0|1.5|plastico proteccion@1@15; cinta carrocero@2@3|
+
+## Fusteria|Mobles de cuina|0
+Mobles baixos de cuina, gamma estàndard (per metre)|m|1.2|0.6|!mobles baixos de cuina (gamma estàndard)@1@480|Preu orientatiu: depèn del fabricant i dels acabats
+Mobles alts de cuina, gamma estàndard (per metre)|m|1|0.5|!mobles alts de cuina (gamma estàndard)@1@360|Preu orientatiu
+Columna de forn o despensa (240 cm)|ud|1.5|1|!columna de forn o despensa@1@750|Preu orientatiu
+Mobles baixos de cuina, gamma alta (per metre)|m|1.4|0.7|!mobles baixos de cuina (gamma alta)@1@800|Preu orientatiu
+Mobles alts de cuina, gamma alta (per metre)|m|1.2|0.6|!mobles alts de cuina (gamma alta)@1@580|Preu orientatiu
+Taulell laminat (per metre)|m|0.6|0.3|!taulell laminat@1@140|Inclou els talls de pica i placa
+Taulell compacte o de quars (per metre)|m|0.4|0.2|!taulell de quars o compacte@1@420|Preu orientatiu; la medició i el muntatge sovint els fa el marbrista
+Sòcol i remats de cuina|ud|1|0|!sòcol de cuina@4@12|
+
+## Electrodomèstics|Cuina|0
+Forn multifunció encastable, gamma bona|ud|0.75|0|horno multifuncion@1@380|
+Placa d'inducció de 3 zones, gamma bona|ud|0.75|0|placa induccion 3 zonas@1@380|
+Campana extractora de 60 cm, gamma bona|ud|2|0|campana extractora 60@1@220; tubo aluminio flexible 120@2@5|
+Rentaplats integrable de 60 cm, gamma bona|ud|1.5|0|lavavajillas integrable 60@1@520|
+Nevera combi, gamma bona|ud|0.5|0|frigorifico combi@1@650|
+Forn pirolític encastable, gamma millor|ud|0.75|0|horno pirolitico@1@650|
+Placa d'inducció flexible, gamma millor|ud|0.75|0|placa induccion flexible@1@750|
+Campana integrada o decorativa de 90 cm, gamma millor|ud|2|0|campana decorativa 90@1@480; tubo aluminio flexible 150@2@7|
+Rentaplats integrable de 60 cm, gamma millor|ud|1.5|0|lavavajillas integrable 60 gama alta@1@850|
+Nevera combi No Frost, gamma millor|ud|0.5|0|frigorifico combi no frost@1@950|
+Aigüera d'inox d'una cubeta amb aixeta monocomandament|ud|1.5|0|fregadero inox 1 seno@1@110; grifo cocina monomando@1@90; valvula fregadero@1@15|
+
+## Sanitaris|Bany|0
+Instal·lació d'aigua i desguassos de bany (sense aparells)|ud|9|3|tubo multicapa 16@20@2.2; tubo multicapa 20@6@3; codo multicapa 16@10@5; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@4@4.3; tubo evacuacion PVC 110@2@11; bote sifonico@1@15|
+Instal·lació d'aigua i desguassos de cuina (sense pica)|ud|5|1.5|tubo multicapa 16@12@2.2; codo multicapa 16@6@5; llave escuadra 1/2 3/8@3@6; tubo evacuacion PVC 40@4@4.3; grifo lavadora@1@9|
+Inodor suspès amb bastidor i seient (subministrament i muntatge)|ud|2.5|0.5|bastidor inodoro suspendido@1@260; inodoro suspendido rimless@1@240; asiento inodoro amortiguado@1@90; placa accionamiento@1@60|
+Inodor de terra complet (subministrament i muntatge)|ud|1.5|0|inodoro completo tanque bajo@1@280|
+Moble de lavabo de 80 cm amb lavabo (subministrament i muntatge)|ud|1.5|0|!moble de lavabo de 80 cm amb lavabo@1@400; valvula clic clac lavabo@1@20; sifon botella lavabo@1@15|
+Aixeta monocomandament de lavabo|ud|0.5|0|grifo monomando lavabo@1@110|
+Conjunt de dutxa termostàtic amb barra|ud|1.5|0|conjunto ducha termostatico@1@280|
+Plat de dutxa de resina extraplà (fins a 120x80)|ud|2|1|plato ducha resina 120x80@1@230; valvula plato ducha@1@25|
+Mampara de dutxa fixa o corredissa (fins a 120 cm)|ud|2|0|mampara ducha@1@400; silicona sanitaria@1@6|
+Mirall amb llum LED|ud|0.75|0|espejo led@1@160|
+Accessoris de bany (penjador, portarotllos, tovalloler)|ud|1|0|accesorios bano@1@60|
+
+## Neteja|Final d'obra|0
+Neteja final d'obra (cuina o bany)|ud|0|4|bolsa basura@10@0.3|

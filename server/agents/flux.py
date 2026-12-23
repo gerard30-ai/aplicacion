@@ -590,6 +590,11 @@ def cerca(entrada, ex: Execucio):
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     ja = ' | '.join(str(l.get('art', '')) for c in ((entrada.get('estat') or {}).get('capitols') or []) for l in c.get('linies', []))
     accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {}, ja)
+    from ..pressupost import reformes as RF   # cuina o bany sencers «clau en mà»: tots els oficis amb partides de la biblioteca
+    try:
+        accions, _rf = RF.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui)
+        if _rf: ex.log('cercador', f"Recepta reforma {_rf['tipus']} {_rf['variant']}: {sum(1 for x in accions if x.get('recepta') == 'reforma')} partides")
+    except Exception as e_: ex.log('cercador', f'Recepta reforma: error {e_}')
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces

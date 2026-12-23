@@ -115,6 +115,8 @@ def resol(p, cercador, marques=(), cfg=None):
     cfg = cfg or {}; comps = []; trobats = 0
     for m in p['materials']:
         c = None
+        if m['cerca'].startswith('!'):   # material que no és a cap tarifa (mobles a mida, taulell...): sempre preu orientatiu
+            comps.append({'art': m['cerca'][1:].strip().upper() + ' (preu orientatiu)', 'q': m['q'], 'p': m['ref'], 'ref': '', 'font': 'referència', 'cerca': m['cerca'][1:].strip()}); continue
         try: c = _amb_marca(m, cercador, marques, cfg) or tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques)) if _lliure(x, marques, cfg)], m['ref'])
         except Exception: c = None
         if c:
@@ -157,14 +159,17 @@ def per_xat(q, cercador, cfg, n=1):
         pos = [min((i for i, x in enumerate(w) if any(x.startswith(t) for t in g)), default=None) for g in grups]
         if None not in pos: res.append((sum(pos), 0 if re.search(r'(?i)senzill|b[àa]sic', p['nom']) else 1, len(w), p))
     res = [x[-1] for x in sorted(res, key=lambda x: x[:3])]   # el que comença per la feina demanada i té el nom més curt
-    out = []
-    for p in res[:n]:
+    return [candidat(p, cercador, cfg) for p in res[:n]]
+
+
+def candidat(p, cercador, cfg):
+    """Partida de la biblioteca com a candidat del cercador (preu resolt amb el catàleg i les tarifes horàries de l'empresa)."""
+    if True:
         r = resol(p, cercador, cfg.get('marques') or [], cfg)
-        out.append({'font': 'biblioteca', 'tipus': 'partida', 'codi': p['id'], 'descripcio': p['nom'].upper(), 'pvp': r['preu'],
+        return {'font': 'biblioteca', 'tipus': 'partida', 'codi': p['id'], 'descripcio': p['nom'].upper(), 'pvp': r['preu'],
                     'ref': p['id'], 'categoria': 'partida biblioteca ' + p['capitol'], 'hores': p['hores_oficial'] + p['hores_ajudant'],
-                    'puntuacio': 90, 'components': [{'art': c['art'], 'q': c['q'], 'p': c['p']} for c in r['components']],
-                    'hores_oficial': p['hores_oficial'], 'hores_ajudant': p['hores_ajudant']})
-    return out
+                    'puntuacio': 90, 'components': [{'art': c['art'], 'q': c['q'], 'p': c['p'], 'font': c.get('font')} for c in r['components']],
+                    'hores_oficial': p['hores_oficial'], 'hores_ajudant': p['hores_ajudant']}
 
 
 def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
