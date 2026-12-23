@@ -16,3 +16,12 @@ def test_feines_de_lampista():
     f = F.detecta("canviar tota la instal·lació d'aigua del pis, cuina i dos banys"); assert dict(F.partides(f, "canviar tota la instal·lació d'aigua del pis, cuina i dos banys"))["Instal·lació d'aigua i desguassos de bany (sense aparells)"] == 2
     assert F.detecta('la caldera no encén')['nom'] == 'avaria' and F.detecta('canviar la caldera que no va per una de nova') is None
     assert F.detecta('canviar el termo de 80 litres per un de 100') is None
+
+
+def test_feines_electricista():
+    assert F.detecta('salta el diferencial de tant en tant, anar a mirar què passa')['nom'] == 'avaria_elec'
+    assert F.detecta('canviar el diferencial que salta') is None
+    assert F.detecta("instal·lar l'aire condicionat que ja té el client, un split al menjador")['nom'] == 'split_client'
+    out, nom = F.expandeix([{'op': 'afegir', 'cerca': 'línia placa inducció', 'quantitat': 8}], "fer una línia nova per a la placa d'inducció des del quadre, uns 8 metres", cerc, {})
+    assert nom == 'linia_placa' and len(out) == 1 and out[0]['recepta'] == 'feina'
+    assert F.detecta('reforma de cuina amb placa i forn') is None

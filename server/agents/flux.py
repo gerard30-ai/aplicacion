@@ -242,6 +242,8 @@ def combina(model, regl, demana_partida=False):
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]   # el que demana l'usuari amb quantitat es manté
+    for a in out:   # «el client vol...»: «client» no és el nom del client
+        if a.get('op') == 'client' and re.fullmatch(r"(?i)\s*(el |la |al |del )?(client[ea]?|senyor[a]?|se[ñn]or[a]?|propietari[a]?|propietari[oa]|ve[iï]n[a]?|veí|vecin[oa])\s*", str(a.get('nom') or '')): a.pop('nom', None)
     rc = next((a for a in regl if a['op'] == 'client'), None)
     if rc:
         mc = next((a for a in out if a.get('op') == 'client'), {})
@@ -437,6 +439,8 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', q) and not re.search(r'(?i)piscina|carril|projector|proyector|exterior|jard', q + ' ' + ctx):
+        q = re.sub(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', 'downlight encastat' if not re.search(r'(?i)bany|ba[ñn]o|dutxa|ducha|estanc', q + ' ' + ctx) else 'downlight', q)   # «focus led» a casa = downlight encastat, no el focus de piscina
     if re.search(r'(?i)\b(endoll|enchufe|base|presa)\b.*\b25\s*(a|amp)', q) and not re.search(r'(?i)industrial|clavija|mobil|móvil', q):
         q = 'base enchufe 25A 2P+T'                       # l'endoll del forn: base 2P+T, no una clavilla industrial
     # --- climatització: com ho diu l'instal·lador -> com surt al catàleg ---

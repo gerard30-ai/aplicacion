@@ -1,6 +1,5 @@
 """Estoc de la furgoneta: el material que portes a sobre (quantitat i mínim). A la comanda d'un pressupost es descompta
 el que ja tens, i avisa del que està per sota del mínim. Cada empresa té el seu."""
-import re
 from fastapi import Depends, HTTPException, Request
 from . import db
 from .rag.text import normalitza

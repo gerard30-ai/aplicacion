@@ -3,10 +3,9 @@
 No és el document oficial: recull el que ja sabem del pressupost (titular, adreça, IGA, potència, diferencials, circuits ITC-BT-25
 amb secció) i deixa en blanc el que s'ha de mesurar a l'obra (terra, aïllament, disparada dels diferencials), perquè l'instal·lador
 ho passi a la plataforma oficial en cinc minuts."""
-import io, json, math
+import io, math
 from fastapi import Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from . import db
 from . import unifilar as UNI
 
 DI = {25: '6', 32: '10', 40: '10', 50: '16', 63: '16'}   # secció mínima orientativa de la derivació individual (Cu, mm²)

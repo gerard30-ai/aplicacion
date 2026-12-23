@@ -38,6 +38,7 @@ Línia en safata o canal per a superfície (2,5 mm²)|m|0.15|0|canal PVC 40x16@1
 Cablejat nou d'un circuit existent (sense tub nou)|m|0.06|0|cable H07Z1-K 2,5@3@1.1
 Caixa de registre encastada|ud|0.3|0|caja registro empotrar 100x100@1@2.5; wago borna 2,5mm@6@1
 Timbre (polsador + timbre)|ud|0.6|0|tubo corrugado M-20@6@0.6; cable H07Z1-K 1,5@14@0.75; pulsador@1@7; timbre@1@20
+Timbre sense fils (sense obra)|ud|0.4|0|timbre inalambrico@1@30
 
 ## Electricitat|Quadres i protecció|3
 Quadre bàsic d'habitatge (IGA + diferencial + 5 circuits)|ud|4|0|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 16A@2@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40; protector sobretensiones@1@95; peine conexion@1@12
@@ -377,6 +378,7 @@ Revisió anual d'aire condicionat (fins a 3 splits)|ud|2|0|limpiador baterias ai
 Detecció i reparació de fuita de gas refrigerant|ud|2.5|0|gas refrigerante R32@1@40
 Canvi de condensador o placa de split|ud|1.5|0|
 Desmuntatge i trasllat d'split a una altra paret|ud|4|2|tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@3@2
+Instal·lació d'split subministrat pel client (fins a 3 m de línia)|ud|4|2|tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@3@2; canaleta 60x40@3@6; soporte unidad exterior@1@25; tubo desague condensados@3@1.5
 Neteja de conductes d'aire (per boca)|ud|0.5|0.5|
 Programació i revisió de bomba de calor aerotèrmica|ud|2|0|
 

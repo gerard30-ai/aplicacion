@@ -227,7 +227,8 @@ _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'li
           'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
 _BUIT = set('el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
             'aqui alla mes molt tot tota obrir abrir mirar veure '
-            'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos'.split())
+            'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos '
+            'vol vull volen quiere quieren necessita necesita perque porque te tenen tiene ja ya'.split())
 
 
 def _arrels(text):
@@ -262,7 +263,7 @@ def per_feina(text):
         hc = clau & ns
         if not hc or len(hc) / len(clau) < (1 if len(clau) <= 2 else 0.66): continue
         sc = (len(hc) / len(clau), 0 if _EXTRA.search(p['nom']) and not _EXTRA.search(text) else 1, len(qs & _GENERIC & ns), len(lloc & ns), len(qs & ns) / len(qs),
-              1 if re.search(r'(?i)senzill|b[aà]sic', p['nom']) else 0, -len(p['nom']))
+              1 if re.search(r'(?i)senzill|b[aà]sic', p['nom']) else 0, 1 if n and n[0] in clau else 0, -len(p['nom']))
         if not millor or sc > millor[0]: millor = (sc, p)
     return millor[1] if millor else None
 
