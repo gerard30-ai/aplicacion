@@ -592,7 +592,7 @@ def cerca(entrada, ex: Execucio):
     accions = RC.expandeix_aigua(accions, entrada.get('ordre', ''), entrada.get('config') or {}, ja)
     from ..pressupost import reformes as RF   # cuina o bany sencers «clau en mà»: tots els oficis amb partides de la biblioteca
     try:
-        accions, _rf = RF.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui)
+        accions, _rf = RF.expandeix(accions, entrada.get('ordre', ''), entrada.get('config') or {}, cercador(ex.usuari_id), ja, lang_p, lang_ui, (entrada.get('estat') or {}).get('reforma'))
         if _rf: ex.log('cercador', f"Recepta reforma {_rf['tipus']} {_rf['variant']}: {sum(1 for x in accions if x.get('recepta') == 'reforma')} partides")
     except Exception as e_: ex.log('cercador', f'Recepta reforma: error {e_}')
     notes_var = []
@@ -840,10 +840,13 @@ def redacta(entrada, ex: Execucio):
         c = next((c for c in d['capitols'] if c['nom'] == nom), None)
         if not c: c = {'nom': nom, 'linies': []}; d['capitols'].append(c)
         return c
-    ordre_ops = {'treure': 0, 'quantitat': 1, 'preu': 1}
+    ordre_ops = {'treure_capitols': -1, 'treure': 0, 'quantitat': 1, 'preu': 1}
     trets = set(); q_tret = None
     for a in sorted(entrada['accions'], key=lambda a: ordre_ops.get(a['op'], 2)):
         op = a['op']
+        if op == 'treure_capitols':   # reforma recalculada: fora els capítols de l'anterior
+            d['capitols'] = [c for c in d['capitols'] if c['nom'] not in set(a.get('noms') or [])]; continue
+        if op == 'reforma': d['reforma'] = a.get('params'); continue
         if op == 'client' and a.get('nom') and FEINA_NOM.search(str(a['nom'])): a = {**a, 'nom': None}   # «desembussar la pica» no és un client
         if op == 'afegir' and a.get('linia') and a.get('hereta_q') and q_tret:   # «canvia X per Y»: Y amb la quantitat que tenia X
             a['linia']['q'] = q_tret

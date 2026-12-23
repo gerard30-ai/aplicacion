@@ -47,3 +47,15 @@ def test_biblioteca_sense_dades_de_cap_empresa():
     import re, os
     t = open(os.path.join(os.path.dirname(B.__file__), 'biblioteca_partides.txt'), encoding='utf-8').read()
     assert not re.search(r'(?i)cumalat|salfon|stillo|pressupost n|\bn[ºo]\s*\d{3}', t)
+
+
+def test_suposa_i_recalcula():
+    r = R.detecta('vull fer una cuina')
+    assert set(r['suposat']) == {'ml', 'm2'} and 'quants metres' in R.explicacio(r)
+    out, r1 = R.expandeix([], 'vull fer una cuina', {}, _C())
+    prev = next(a['params'] for a in out if a['op'] == 'reforma')
+    out2, r2 = R.expandeix([{'op': 'afegir', 'cerca': 'x'}], 'fa 5 metres', {}, _C(), ja='MOBLES BAIXOS DE CUINA', prev=prev)
+    assert r2['ml'] == 5 and r2['variant'] == 'gran' and out2[0]['op'] == 'treure_capitols' and 'ml' not in r2['suposat']
+    assert R.ajusta(prev, 'gamma alta')['gamma'] == 'millor'
+    assert R.ajusta(prev, 'sense enderroc')['enderroc'] is False
+    assert R.ajusta(prev, 'afegeix un microones') is None and R.ajusta(None, 'fa 5 metres') is None

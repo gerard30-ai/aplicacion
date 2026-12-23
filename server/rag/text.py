@@ -24,7 +24,7 @@ SINONIMS = {
     "colze": "codo", "maniguet": "manguito", "te": "te", "clau": "llave", "valvula": "valvula", "pas": "paso",
     "coure": "cobre", "multicapa": "multicapa", "pex": "pex", "pvc": "pvc", "aillament": "aislamiento", "coquilla": "coquilla",
     "blanc": "blanco", "negre": "negro", "gris": "gris", "inox": "inox",
-    "cuina": "cocina", "forn": "horno", "rentaplats": "lavavajillas", "rentadora": "lavadora", "campana": "campana",
+    "cuina": "cocina", "forn": "horno", "microones": "microondas", "microona": "microondas", "assecadora": "secadora", "congelador": "congelador", "rentaplats": "lavavajillas", "rentadora": "lavadora", "campana": "campana",
     "ventilador": "ventilador", "extractor": "extractor", "timbre": "timbre", "porter": "portero", "antena": "antena",
     "carregador": "cargador", "cotxe": "vehiculo", "recarrega": "recarga",
     "pinta": "peine", "portalampades": "portalamparas", "portalampara": "portalamparas", "detector": "detector movimiento presencia",

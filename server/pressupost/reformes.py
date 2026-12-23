@@ -38,15 +38,19 @@ def detecta(ordre):
     ml = _num(r'(\d+(?:[.,]\d+)?)\s*(?:ml|m\.?l\.?|metres? lineals?|metros? lineales?|metres?(?! quadr)|metros?(?! cuadr)|m)\b(?!2|²)', o) if tipus == 'cuina' else None
     enderroc = not re.search(r"(?i)sense enderroc|sin derrib|sense obra|sin obra|obra nova|obra nueva|sense treure|ja est[aà] buida|ya est[aá] vac", o)
     gamma = 'millor' if re.search(r"(?i)gamma alta|gama alta|millor|mejor|premium|bona qualitat|buena calidad|alta gamma", o) else 'bona'
+    sup = []
     if tipus == 'cuina':
+        if not (ml and 1 <= ml <= 12): sup.append('ml')
+        if not (m2 and 3 <= m2 <= 40): sup.append('m2')
         ml = ml if ml and 1 <= ml <= 12 else 3.5
         m2 = m2 if m2 and 3 <= m2 <= 40 else round(max(6.0, ml * 2.6), 1)
         variant = 'petita' if ml <= 2.5 else 'mitjana' if ml <= 4 else 'gran'
     else:
+        if not (m2 and 1.5 <= m2 <= 20): sup.append('m2')
         petit = re.search(r"(?i)\b(aseo|lavabo petit|bany petit|ba[ñn]o peque[ñn]o|cortesia|cortes[ií]a|sense dutxa|sin ducha)\b", o) and not re.search(r'(?i)complet|completo|amb dutxa|con ducha|plat de dutxa|plato de ducha', o)
         m2 = m2 if m2 and 1.5 <= m2 <= 20 else (3.0 if petit else 5.0)
         variant = 'petit' if petit or m2 < 3.5 else 'complet'
-    return {'ordre': o, 'tipus': tipus, 'ml': ml, 'm2': m2, 'enderroc': enderroc, 'gamma': gamma, 'variant': variant}
+    return {'suposat': sup, 'ordre': o, 'tipus': tipus, 'ml': ml, 'm2': m2, 'enderroc': enderroc, 'gamma': gamma, 'variant': variant}
 
 
 def _arr(x, pas=0.5): return max(pas, math.ceil(x / pas) * pas)
@@ -137,16 +141,49 @@ def explicacio(r, lang='ca'):
     g = {'ca': {'bona': 'bona', 'millor': 'alta'}, 'es': {'bona': 'buena', 'millor': 'alta'}}[L][r['gamma']]
     v = {'ca': {'petita': 'petita', 'mitjana': 'mitjana', 'gran': 'gran', 'petit': 'petit', 'complet': 'complet'},
          'es': {'petita': 'pequeña', 'mitjana': 'mediana', 'gran': 'grande', 'petit': 'pequeño', 'complet': 'completo'}}[L][r['variant']]
-    return t[L].format(v=v, ml=r.get('ml') or 0, m2=r['m2'], e=e, g=g)
+    txt = t[L].format(v=v, ml=r.get('ml') or 0, m2=r['m2'], e=e, g=g)
+    sup = r.get('suposat') or []
+    if sup:
+        q = {'ca': {'ml': 'quants metres de mobles fa', 'm2': 'quants m² té'}, 'es': {'ml': 'cuántos metros de muebles tiene', 'm2': 'cuántos m² tiene'}}[L]
+        txt += {'ca': ' Com que no m\'ho has dit, he suposat les mides: digue\'m ', 'es': ' Como no me lo has dicho, he supuesto las medidas: dime '}[L] + \
+               {'ca': ' i ', 'es': ' y '}[L].join(q[k] for k in sup) + ({'ca': ' la cuina', 'es': ' la cocina'} if r['tipus'] == 'cuina' else {'ca': ' el bany', 'es': ' el baño'})[L] + '.'
+    return txt
 
 
-def expandeix(accions, ordre, cfg, cercador, ja='', lang='ca', idioma_ui='ca'):
-    """Si l'ordre demana una cuina o un bany sencers i el pressupost encara no en té, la recepta substitueix el material que hagi proposat el model."""
-    r = detecta(ordre)
-    if not r or re.search(r'(?i)ENRAJOLAT|ALICATADO|MOBLES BAIXOS|MUEBLES BAJOS|INODOR SUSPÈS', ja or ''): return accions, None
-    per_nom = {p['nom']: p for p in BIB.carrega()}
+AJUST = re.compile(r"(?i)(\d+(?:[.,]\d+)?\s*(?:m2|m²|metres?|metros?|ml|m)\b|gamma (alta|bona|millor|estàndard)|gama (alta|buena|media)|sense enderroc|sin derribo|amb enderroc|con derribo|sense obra|sin obra)")
+
+
+def ajusta(prev, ordre):
+    """«fa 4 metres», «són 6 m2», «gamma alta», «sense enderroc» sobre una reforma que ja hi és: paràmetres nous (o None si no és un ajust)."""
+    o = ordre or ''
+    if not prev or not AJUST.search(o) or len(o) > 140 or NOMES_INST.search(o): return None
+    if re.search(r"(?i)\b(afegeix|afegir|posa|pon|añade|treu|quita)\b", o) and not re.search(r'(?i)metres|metros|m2|m²|gamma|gama|enderroc|derribo', o): return None
+    paraula = 'cuina' if prev['tipus'] == 'cuina' else 'bany'
+    nou = detecta(f"vull fer {'una' if paraula == 'cuina' else 'un'} {paraula} {o}") or {}
+    r = dict(prev)
+    if re.search(r'(?i)m2|m²|quadrat|cuadrad', o) and nou.get('m2'): r['m2'] = nou['m2']
+    if r['tipus'] == 'cuina' and re.search(r'(?i)\d\s*(metres?|metros?|ml|m)\b(?!2|²)', o) and not re.search(r'(?i)m2|m²|quadrat|cuadrad', o) and nou.get('ml'):
+        r['ml'] = nou['ml']; r['variant'] = 'petita' if r['ml'] <= 2.5 else 'mitjana' if r['ml'] <= 4 else 'gran'
+    if re.search(r'(?i)gamma|gama|millor|mejor|premium', o): r['gamma'] = 'millor' if re.search(r'(?i)alta|millor|mejor|premium', o) else 'bona'
+    if re.search(r'(?i)sense enderroc|sin derribo|sense obra|sin obra', o): r['enderroc'] = False
+    if re.search(r'(?i)amb enderroc|con derribo', o): r['enderroc'] = True
+    if r['tipus'] == 'bany' and 'm2' in (r.get('suposat') or []) and r['m2'] != prev['m2']: r['variant'] = 'petit' if r['m2'] < 3.5 else 'complet'
+    r['suposat'] = [k for k in (prev.get('suposat') or []) if r.get(k) == prev.get(k)]
+    return r if r != prev else None
+
+
+def expandeix(accions, ordre, cfg, cercador, ja='', lang='ca', idioma_ui='ca', prev=None):
+    """Si l'ordre demana una cuina o un bany sencers i el pressupost encara no en té, la recepta substitueix el material que hagi proposat el model.
+    Si ja n'hi ha una i l'ordre en canvia les mides, la gamma o l'enderroc, es torna a calcular sencera."""
     L = 'es' if lang == 'es' else 'ca'
-    out = [a for a in accions if a.get('op') not in ('afegir', 'ma_obra', 'partida', 'subcontracta')]
+    r = ajusta(prev, ordre); refer = bool(r)
+    if not r:
+        r = detecta(ordre)
+        if not r or re.search(r'(?i)ENRAJOLAT|ALICATADO|MOBLES BAIXOS|MUEBLES BAJOS|INODOR SUSPÈS', ja or ''): return accions, None
+    per_nom = {p['nom']: p for p in BIB.carrega()}
+    out = [a for a in accions if a.get('op') not in ('afegir', 'ma_obra', 'partida', 'subcontracta', 'treure', 'quantitat')]
+    if refer: out.append({'op': 'treure_capitols', 'noms': list(CAP['ca'].values()) + list(CAP['es'].values())})
+    out.append({'op': 'reforma', 'params': {k: v for k, v in r.items() if k != 'ordre'}})
     for cap, nom, q in linies(r):
         p = per_nom.get(nom)
         if not p: continue
