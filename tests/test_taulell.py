@@ -41,3 +41,13 @@ def test_pagines_i_detall_intern(tmp_path, monkeypatch):
     assert l['cost_u'] == 30.0 and l['cost'] == 60.0 and l['marge'] == 40.0 and l['marge_pct'] == 40.0
     assert d['cost_material'] == 60.0 and d['ma_obra'] == 80 and d['benefici'] == 120.0 and d['benefici_pct'] == round(120 / 180 * 100, 1)
     assert d['hores'][0]['hores'] == 2
+
+
+def test_cost_de_partida_amb_components():
+    from server.taulell import detall_intern
+    d = {'capitols': [{'nom': 'A', 'linies': [{'art': 'PUNT DE LLUM', 'q': 2, 'p': 50, 'hores_ofi_u': 0.5,
+          'components': [{'art': 'TUB', 'q': 6, 'p': 1, 'font': 'saltoki'}, {'art': 'INTERRUPTOR', 'q': 1, 'p': 10, 'font': 'web_simon_107_2026'}]}]}]}
+    l = detall_intern(d, {'saltoki': 50})['linies'][0]
+    assert l['cost'] is None                                   # el de Simon no se sap
+    l = detall_intern(d, {'saltoki': 50, '*': 20})['linies'][0]
+    assert l['tipus'] == 'partida' and l['cost_u'] == 11 and l['cost'] == 22 and l['marge'] == 78

@@ -795,6 +795,7 @@ def calcula(entrada, ex: Execucio):
             if c.get('tipus') == 'partida' and c.get('hores'):
                 a['linia']['hores_ofi_u'] = c['hores']
             if c.get('components') is not None:   # partida pròpia: el detall intern mostra què porta
+                a['linia']['components'] = [{'art': x.get('art'), 'q': x.get('q', 1), 'p': x.get('p'), 'font': x.get('font')} for x in c['components']][:40]
                 a['linia']['desc_intern'] = ' + '.join(f"{x.get('q', 1):g} {x['art']}" for x in c['components']) + \
                     f" + {c.get('hores_oficial') or 0:g} h oficial + {c.get('hores_ajudant') or 0:g} h ajudant"
         if a['op'] == 'subcontracta':

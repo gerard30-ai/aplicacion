@@ -33,7 +33,13 @@ def detall_intern(d, desc_empresa=None):
         for l in c.get('linies') or []:
             q = float(l.get('q') or 0); pu = float(M.preu_linia(l, t) or 0); venda = M.r2(q * pu)
             if l.get('sub') is not None: cu = float(l['sub']); dc = None; tipus = 'subcontracta'
-            elif l.get('hores_ofi_u'): cu = None; dc = None; tipus = 'partida'
+            elif l.get('hores_ofi_u'):
+                dc = None; tipus = 'partida'; cu = None
+                comps = l.get('components') or []
+                if comps and all(x.get('p') is not None for x in comps):   # partida amb materials coneguts: el cost és el material (amb el teu descompte); la mà d'obra és teva
+                    dcs = [M.descompte_compra({'art': x.get('art'), 'font': x.get('font')}, desc) for x in comps]
+                    if all(d is not None for d in dcs) or desc.get('*') is not None:
+                        cu = M.r2(sum(float(x.get('q') or 1) * float(x['p']) * (1 - float(d if d is not None else desc.get('*') or 0) / 100) for x, d in zip(comps, dcs)))
             else:
                 dc = M.descompte_compra(l, desc); tipus = 'material'
                 base = float(l['pvp']) if l.get('pvp') is not None else pu
