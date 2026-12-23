@@ -57,7 +57,7 @@ def text(p, grups):
     out = [f"Comanda de material · Pressupost {p.get('numero')}" + (f" ({p.get('client')})" if p.get('client') else '')]
     for g in grups:
         out.append(''); out.append(g['proveidor'].upper() + ':')
-        out += [f"- {n(e['q'])} x {e['art']}" + (f" [{e['ref']}]" if e['ref'] else '') for e in g['peces']]
+        out += [f"- {n(e.get('demanar', e['q']))} x {e['art']}" + (f" [{e['ref']}]" if e['ref'] else '') for e in g['peces'] if e.get('demanar', e['q']) > 0]
     return '\n'.join(out)
 
 
@@ -65,4 +65,12 @@ def instala(app, cal_oficial, pres):
     @app.get('/api/pressupostos/{pid}/comanda')
     def api_comanda(pid: int, u=Depends(cal_oficial)):
         p = pres(u['id'], pid); g = llista(p['dades'])
+        try:   # el que ja portes a la furgoneta no cal demanar-ho
+            from . import estoc
+            est = estoc.tinc(u['id'])
+            for x in g:
+                for e in x['peces']:
+                    f = estoc.busca(est, e['art'], e.get('ref'))
+                    if f: e['furgo'] = f['q']; e['demanar'] = round(max(0.0, e['q'] - f['q']), 2)
+        except Exception: pass
         return {'grups': g, 'peces': sum(len(x['peces']) for x in g), 'text': text(p, g)}

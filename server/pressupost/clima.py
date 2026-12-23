@@ -13,8 +13,8 @@ RADIANT = re.compile(r"(?i)\bterra radiant|\bs[uó]elo radiante|\bpaviment radia
 ESCALA = re.compile(r"(?i)\b(escala|escalera|repl[aà]|rellano|comunitat|comunidad|vest[ií]bul|portal)\b")
 LLUM = re.compile(r"(?i)\b(llum|llums|luz|luces|il.lumin\w*|ilumin\w*|enllumenat|alumbrado|detector\w*|emerg[eè]nci\w*)\b")
 
-CAP = {'ca': {'clima': 'CALEFACCIÓ I ACS (AEROTÈRMIA)', 'radiant': 'TERRA RADIANT', 'desm': 'DESMUNTATGES', 'elec': 'ELECTRICITAT', 'escala': 'ENLLUMENAT D\'ESCALA', 'emerg': 'EMERGÈNCIES'},
-       'es': {'clima': 'CALEFACCIÓN Y ACS (AEROTERMIA)', 'radiant': 'SUELO RADIANTE', 'desm': 'DESMONTAJES', 'elec': 'ELECTRICIDAD', 'escala': 'ALUMBRADO DE ESCALERA', 'emerg': 'EMERGENCIAS'}}
+CAP = {'ca': {'clima': 'CALEFACCIÓ I ACS (AEROTÈRMIA)', 'radiant': 'TERRA RADIANT', 'desm': 'DESMUNTATGES', 'elec': 'ELECTRICITAT', 'escala': 'ENLLUMENAT D\'ESCALA', 'emerg': 'EMERGÈNCIES', 've': 'RECÀRREGA DE VEHICLE ELÈCTRIC', 'llum': 'IL·LUMINACIÓ'},
+       'es': {'clima': 'CALEFACCIÓN Y ACS (AEROTERMIA)', 'radiant': 'SUELO RADIANTE', 'desm': 'DESMONTAJES', 'elec': 'ELECTRICIDAD', 'escala': 'ALUMBRADO DE ESCALERA', 'emerg': 'EMERGENCIAS', 've': 'RECARGA DE VEHÍCULO ELÉCTRICO', 'llum': 'ILUMINACIÓN'}}
 
 
 def _num(pat, t):
@@ -42,6 +42,16 @@ def detecta(ordre):
         sup = [] if m2 and 5 <= m2 <= 400 else ['m2']
         return {'tipus': 'radiant', 'm2': m2 if m2 and 5 <= m2 <= 400 else 60.0, 'suposat': sup}
     petit = re.search(r"(?i)\b(canvi\w*|cambi\w*|repar\w*|no funciona|no va|no s'encén|falla)\b", o) and not re.search(r'(?i)\b(tot|tota|sencer\w*|entera|nova|nuevo|nueva|instal\w*|plantes|plantas)\b', o)
+    if re.search(r"(?i)\b(local|botiga|tienda|oficina|comer[cç]|bar|restaurant\w*|nau|nave)\b", o) and re.search(r"(?i)instal.laci[oó] el[eè]ctrica|instalaci[oó]n el[eé]ctrica|electricitat|electricidad|llum i endolls|tota la instal|toda la instal", o) \
+            and not re.search(r"(?i)\b(revis\w*|repar\w*|avaria|aver[ií]a|canvi\w* (el|la|un|una))\b", o):
+        sup = [] if m2 and 15 <= m2 <= 2000 else ['m2']
+        return {'tipus': 'local', 'm2': m2 if m2 and 15 <= m2 <= 2000 else 100.0, 'suposat': sup, 'trifasic': bool(re.search(r'(?i)trif[aà]sic|trif[aá]sico', o)) or (m2 or 0) > 200}
+    if re.search(r"(?i)rec[aà]rrega|recarga|wallbox|carregador del cotxe|cargador del coche", o) and re.search(r"(?i)\b(punt|punto|cotxe|coche|vehicle|veh[ií]culo|ve|wallbox|carregador|cargador|instal\w*|posar|poner)\b", o) \
+            and not re.search(r"(?i)\b(cable|manguera|tub|tubo|combinat|combinado|diferencial|magnetot\w*|v2c|wallbox \w+ \d|pulsar|circontrol|orbis|schneider|simon|legrand|abb)\b", o):
+        m = _num(r'(\d+(?:[.,]\d+)?)\s*(?:metres|metros|m)\b(?!2|²)', o)
+        com = bool(re.search(r"(?i)comunit\w*|comunidad|p[aà]rquing|parking|garatge comunitari|garaje comunitario", o))
+        tri = bool(re.search(r"(?i)trif[aà]sic|trif[aá]sico|11 ?kw|22 ?kw", o))
+        return {'tipus': 've', 'metres': m or (25.0 if com else 10.0), 'comunitari': com, 'trifasic': tri, 'suposat': [] if m else ['metres']}
     if ESCALA.search(o) and LLUM.search(o) and not petit:
         pl = _num(r'(\d+)\s*(?:plantes|plantas|pisos|replans|rellanos)', o)
         sup = [] if pl and 1 <= pl <= 20 else ['plantes']
@@ -63,6 +73,18 @@ def linies(r):
             if r['gas']: out.append(('desm', 'Anul·lació de la connexió de gas (tap i prova)', 1))
     elif r['tipus'] == 'radiant':
         out += _radiant(r['m2'])
+    elif r['tipus'] == 'local':
+        m2 = r['m2']
+        out += [('elec', 'Instal·lació elèctrica de local comercial (per m², sense quadre ni llums)', round(m2)),
+                ('elec', 'Quadre trifàsic (IGA 4P + diferencial 4P + 6 circuits)' if r['trifasic'] else 'Quadre de local petit (fins a 6 circuits)', 1),
+                ('elec', 'Limitador de sobretensions per a local (tipus 2, 4P)', 1),
+                ('llum', 'Panell LED 60x60 encastat', max(2, math.ceil(m2 / 9))),
+                ('emerg', "Enllumenat d'emergència de local (per punt)", max(2, math.ceil(m2 / 30))),
+                ('elec', 'Certificat i butlletí elèctric (CIE) de local', 1)]
+    elif r['tipus'] == 've':
+        nom, lim = ('Punt de recàrrega VE 11 kW trifàsic', 15) if r['trifasic'] else (('Punt de recàrrega VE 7,4 kW (garatge comunitari, fins a 40 m)', 40) if r['comunitari'] else ('Punt de recàrrega VE 7,4 kW (habitatge, fins a 15 m)', 15))
+        out.append(('ve', nom, 1))
+        if r['metres'] > lim: out.append(('ve', 'Línia de 10 mm² en tub encastat' if r['trifasic'] or r['metres'] > 30 else 'Línia de 6 mm² en tub encastat', round(r['metres'] - lim)))
     elif r['tipus'] == 'escala':
         n = r['plantes'] + 1   # els replans més el vestíbul
         out.append(('escala', "Enllumenat d'escala amb detectors (per replà)", n))
@@ -89,10 +111,16 @@ def explicacio(r, lang='ca'):
         if r['radiant'] is False: t += {'ca': ' Amb radiadors vells, cal comprovar que n\'hi ha prou a baixa temperatura.', 'es': ' Con radiadores antiguos, hay que comprobar que basten a baja temperatura.'}[L]
     elif r['tipus'] == 'radiant':
         t = {'ca': f"He preparat el terra radiant per a {r['m2']:g} m²: tub, aïllant, col·lectors, termòstats per zona i morter.", 'es': f"He preparado el suelo radiante para {r['m2']:g} m²: tubo, aislante, colectores, termostatos por zona y mortero."}[L]
+    elif r['tipus'] == 'local':
+        t = {'ca': f"He preparat la instal·lació elèctrica del local de {r['m2']:g} m²: línies, endolls i interruptors per m², quadre{' trifàsic' if r['trifasic'] else ''}, protecció de sobretensions, panells LED, emergències i el butlletí. Si l'activitat necessita més potència o circuits especials (cambra, forn), digue-m'ho.",
+             'es': f"He preparado la instalación eléctrica del local de {r['m2']:g} m²: líneas, enchufes e interruptores por m², cuadro{' trifásico' if r['trifasic'] else ''}, protección de sobretensiones, paneles LED, emergencias y el boletín. Si la actividad necesita más potencia o circuitos especiales (cámara, horno), dímelo."}[L]
+    elif r['tipus'] == 've':
+        t = {'ca': f"He posat el punt de recàrrega {'trifàsic' if r['trifasic'] else 'de 7,4 kW'}{' en garatge comunitari' if r['comunitari'] else ''} amb {r['metres']:g} m de línia: carregador, protecció al quadre (magnetotèrmic i diferencial classe A) i línia. El carregador és de marca general: canvia'l si el client en vol un altre.",
+             'es': f"He puesto el punto de recarga {'trifásico' if r['trifasic'] else 'de 7,4 kW'}{' en garaje comunitario' if r['comunitari'] else ''} con {r['metres']:g} m de línea: cargador, protección en el cuadro (magnetotérmico y diferencial clase A) y línea. El cargador es de marca general: cámbialo si el cliente quiere otro."}[L]
     else:
         t = {'ca': f"He preparat l'enllumenat de l'escala per a {r['plantes']} plantes i el vestíbul: un llum LED amb detector a cada replà, la línia" + (" i les emergències" if r['emergencia'] else '') + '.',
              'es': f"He preparado el alumbrado de la escalera para {r['plantes']} plantas y el vestíbulo: una luz LED con detector en cada rellano, la línea" + (" y las emergencias" if r['emergencia'] else '') + '.'}[L]
-    q = {'ca': {'m2': 'quants m² té', 'plantes': 'quantes plantes té'}, 'es': {'m2': 'cuántos m² tiene', 'plantes': 'cuántas plantas tiene'}}[L]
+    q = {'ca': {'m2': 'quants m² té', 'plantes': 'quantes plantes té', 'metres': 'quants metres hi ha des del quadre'}, 'es': {'m2': 'cuántos m² tiene', 'plantes': 'cuántas plantas tiene', 'metres': 'cuántos metros hay desde el cuadro'}}[L]
     if r.get('suposat'):
         t += {'ca': ' He suposat les mides: digue\'m ', 'es': ' He supuesto las medidas: dime '}[L] + ' i '.join(q[k] for k in r['suposat']) + {'ca': ' i ho recalculo.', 'es': ' y lo recalculo.'}[L]
     return t
@@ -105,10 +133,12 @@ def ajusta(prev, ordre):
     m2 = _num(r'(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats?|metros? cuadrados?)', o)
     pl = _num(r'(\d+)\s*(?:plantes|plantas|pisos|replans|rellanos)', o)
     kw = _num(r'(\d+(?:[.,]\d+)?)\s*kw', o)
-    if m2 and prev['tipus'] in ('aerotermia', 'radiant'):
+    if m2 and prev['tipus'] in ('aerotermia', 'radiant', 'local'):
         r['m2'] = m2
         if prev['tipus'] == 'aerotermia' and not kw and not prev.get('kw_dit'): r['kw'] = 12 if m2 > 110 else 8
     if pl and prev['tipus'] == 'escala': r['plantes'] = int(pl)
+    mt = _num(r'(\d+(?:[.,]\d+)?)\s*(?:metres|metros|m)\b(?!2|²)', o)
+    if mt and prev['tipus'] == 've': r['metres'] = mt
     if kw and prev['tipus'] == 'aerotermia': r['kw'] = 12 if kw > 10 else 8; r['kw_dit'] = True
     if prev['tipus'] == 'aerotermia' and re.search(r'(?i)amb terra radiant|con suelo radiante', o): r['radiant'] = True
     if prev['tipus'] == 'aerotermia' and re.search(r'(?i)amb radiadors|con radiadores|sense terra radiant|sin suelo radiante', o): r['radiant'] = False

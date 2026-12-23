@@ -27,3 +27,17 @@ def test_ajusta():
 def test_llista_de_peces_no_es_recepta():
     assert C.detecta("Aerotèrmia monobloc de 16 kW amb posada en marxa, separador de fangs, 2 vàlvules antigel i 20 metres de multicapa de 50 amb coquilla") is None
     assert C.detecta("vull posar aerotèrmia amb terra radiant a un pis de 90 m2")['tipus'] == 'aerotermia'
+
+
+def test_recarrega_ve():
+    r = C.detecta('punt de recàrrega al pàrquing comunitari a 60 metres')
+    assert r['tipus'] == 've' and r['comunitari'] and dict((n, q) for _, n, q in C.linies(r))['Línia de 10 mm² en tub encastat'] == 20
+    assert C.detecta('punt de recàrrega amb 30 m de cable de 6 i combinat') is None   # peces dites: les munta el model
+    assert C.ajusta(C.detecta('wallbox trifàsic 11 kW'), 'són 30 metres')['metres'] == 30
+
+
+def test_local_comercial():
+    r = C.detecta("instal·lació elèctrica d'un local comercial de 120 m2")
+    assert r['tipus'] == 'local' and not r['trifasic'] and dict((n, q) for _, n, q in C.linies(r))['Panell LED 60x60 encastat'] == 14
+    assert C.detecta('revisar la instal·lació elèctrica del bar') is None
+    assert C.detecta('instalación eléctrica de una oficina de 300 m2')['trifasic']

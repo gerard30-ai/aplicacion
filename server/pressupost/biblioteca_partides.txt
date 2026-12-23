@@ -137,6 +137,8 @@ Clau d'escaire 1/2"x3/8"|ud|0.25|0|llave escuadra 1/2 3/8@1@6
 Reductor de pressió|ud|1|0|reductor presion 3/4@1@60
 Filtre d'aigua a l'entrada|ud|1|0|filtro agua autolimpiante 3/4@1@85
 Descalcificador domèstic|ud|4|0|descalcificador domestico@1@900; llave esfera 3/4@3@12; tubo multicapa 20@4@3
+Equip d'osmosi inversa sota pica (amb aixeta pròpia)|ud|2|0|equipo osmosis inversa domestico@1@280; llave esfera 1/2@1@8
+Filtre d'aigua a l'entrada (sediments, amb clau de pas)|ud|1.5|0|filtro agua sedimentos 3/4@1@60; llave esfera 3/4@2@12
 Grup de pressió domèstic amb dipòsit|ud|5|1|grupo presion domestico@1@450; deposito acumulador 100L@1@180; llave esfera 1@3@18
 Bomba de pressió electrònica|ud|3|0|bomba presion electronica@1@350; llave esfera 1@2@18
 Escomesa d'aigua (comptador al nínxol)|ud|4|2|llave esfera 1@2@18; valvula retencion 1@1@12; tubo polietileno 25@6@1.5; enlace polietileno 25@4@5
@@ -173,6 +175,8 @@ Accessoris de bany (penjador, portarotlles...)|ud|0.3|0|portarrollos@1@20
 Mecanisme de cisterna (canvi)|ud|0.75|0|mecanismo descarga cisterna doble@1@25; grifo flotador cisterna@1@12
 Seient d'inodor (canvi)|ud|0.3|0|asiento inodoro@1@40
 Desembús d'aparell sanitari|ud|1|0|
+Desembús de pica, lavabo o dutxa (amb desmuntatge del sifó)|ud|1|0|
+Canvi de flexo i telèfon de dutxa|ud|0.5|0|flexo ducha 150@1@12; telefono ducha@1@15
 Canvi de latiguillos i claus d'escaire (per aparell)|ud|0.5|0|latiguillo inox 3/8@2@4; llave escuadra 1/2 3/8@2@6
 
 ## Fontaneria|Sanejament i desguassos|5
@@ -210,7 +214,7 @@ Vàlvula termostàtica mescladora|ud|0.75|0|valvula mezcladora termostatica@1@60
 Recirculació d'ACS amb bomba|ud|3|0|bomba recirculacion acs@1@200; tubo multicapa 16@10@2.2; aislamiento tubo 16@10@0.8
 Ànode i manteniment de termo|ud|1|0|anodo magnesio termo@1@18
 Canvi de resistència de termo|ud|1.2|0|resistencia termo@1@35; junta resistencia termo@1@6
-Solar tèrmica per termosifó 200 L|ud|8|6|equipo termosifon 200@1@1500; tubo cobre 22@10@14; aislamiento tubo 22@10@1
+Plaques solars tèrmiques per a aigua calenta (termosifó 200 L)|ud|8|6|equipo termosifon 200@1@1500; tubo cobre 22@10@14; aislamiento tubo 22@10@1
 
 ## Calefacció|Calderes i producció|3
 Caldera de condensació mixta 24 kW (canvi)|ud|6|0|caldera condensacion 24@1@1400; kit salida humos condensacion@1@90; llave gas@1@12; llave esfera 3/4@4@12; filtro magnetico calefaccion@1@60
@@ -257,7 +261,7 @@ Multisplit 3x1 (3 unitats interiors)|ud|10|6|multi split 3x1@1@2300; tubo cobre 
 Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|conductos 5kw inverter@1@2200; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
 Metre addicional de línia frigorífica|m|0.4|0.2|tubo cobre frigorifico 1/4 3/8@1@12; cable manguera 5x1,5@1@2; canal climatizacion@1@6
 Bomba de condensats|ud|1|0|bomba condensados@1@80
-Desmuntatge d'aire condicionat vell (amb recuperació de gas)|ud|2|1|
+Desmuntatge d'aire condicionat o split vell (amb recuperació de gas)|ud|2|1|
 Càrrega de gas refrigerant R32 (per kg)|kg|0.75|0|gas refrigerante R32@1@40
 Manteniment i neteja d'split|ud|1|0|limpiador baterias aire acondicionado@0.3@12
 Suport d'unitat exterior a terrat (bancada)|ud|0.75|0|bancada unidad exterior@1@40; silentblocks@4@3
@@ -396,6 +400,8 @@ Enllumenat d'escala amb detectors (per replà)|ud|1.2|0|plafon led detector@1@45
 Enllumenat d'aparcament amb pantalles LED (per punt)|ud|0.8|0.3|pantalla estanca led 120@1@35; tubo rigido PVC 20@4@2.5; cable H07Z1-K 1,5@12@0.75
 Enllumenat d'emergència de local (per punt)|ud|0.6|0|emergencia led 300 lumenes@1@55; tubo rigido PVC 20@4@2.5; cable H07Z1-K 1,5@12@0.75
 Instal·lació elèctrica de local comercial de 100 m²|ud|50|25|caja distribucion superficie 36 modulos@1@70; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA@2@108; magnetotermico 1P+N 16A@6@40; magnetotermico 1P+N 10A@3@40; tubo rigido PVC 20@120@2.5; cable H07Z1-K 1,5@300@0.75; cable H07Z1-K 2,5@400@1.1; pantalla estanca led 120@12@35; emergencia led 300 lumenes@4@55; base enchufe schuko@20@6.5
+Instal·lació elèctrica de local comercial (per m², sense quadre ni llums)|m²|0.35|0.2|tubo rigido PVC 20@1.3@2.5; cable H07Z1-K 1,5@3@0.75; cable H07Z1-K 2,5@2.5@1.1; base enchufe schuko@0.12@6.5; interruptor@0.06@6; caja registro superficie@0.1@3
+Certificat i butlletí elèctric (CIE) de local|ud|4|0|
 Rètol lluminós (connexió amb rellotge)|ud|1.5|0|interruptor horario@1@60; cable RV-K 3G1,5@10@2.7
 Porter electrònic de comunitat (placa + 10 habitatges)|ud|14|6|placa calle portero 10 pulsadores@1@350; telefono portero universal@10@35; fuente alimentacion portero@1@60; abrepuertas electrico@1@40; cable manguera telefonica@120@0.55
 Abreportes elèctric (canvi)|ud|1|0|abrepuertas electrico@1@40

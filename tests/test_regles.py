@@ -192,3 +192,18 @@ def test_inox_de_18_es_tub_i_colzes_inox():
     ctx = "6 metres d'inox de 18 amb 3 colzes"
     assert T('inox de 18', ctx) == 'tubo acero inox 18' and T('colzes', ctx) == 'codo acero inox 18'
     assert T('colzes', 'multicapa de 20') == 'colzes' and T('pica inox', ctx) == 'pica inox'
+
+
+def test_feina_en_una_frase_va_a_la_biblioteca():
+    from server.pressupost import biblioteca as B
+    assert B.per_feina('desembussar la pica de la cuina')['nom'].startswith('Desembús de pica')
+    assert B.per_feina('instal·lar un punt de recàrrega per al cotxe al garatge')['nom'].startswith('Punt de recàrrega VE 7,4 kW (habitatge')
+    assert B.per_feina('punt de llum')['nom'].startswith('Punt de llum senzill')
+    for q in ('reparar', 'cal obrir', 'a 15 metres del quadre'): assert B.per_feina(q) is None
+
+
+def test_quadre_en_castella_i_canvi_de_termo():
+    from server.agents.flux import regles
+    r = regles('cambiar el cuadro entero, 6 circuitos con dos diferenciales')
+    assert r[0]['op'] == 'quadre' and r[0]['tipus'] == 'elevada'
+    assert regles('canviar el termo de 80 litres per un de 100 al pis de la Rosa')[1]['cerca'] == 'termo 100 litres'

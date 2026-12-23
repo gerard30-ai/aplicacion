@@ -491,7 +491,13 @@ async function nouPart(id, previ) {
     const cos = {data: pData.value, treballador: pTreb.value.trim(), client: pClient.value.trim(), obra: pObra.value.trim(), hores: pHores.value, materials: pMat.value, descripcio: pDesc.value.trim()};
     try { const r = await api(id ? '/api/parts/' + id : '/api/parts', {method: id ? 'PUT' : 'POST', body: cos});
       if (pFotos.files.length) { const fd = new FormData(); [...pFotos.files].forEach(f => fd.append('fotos', f)); await fetch(`/api/parts/${r.id}/fotos`, {method: 'POST', body: fd}); }
-      edParts.style.display = 'none'; toast(t('part_desat')); iniciaParts(); } catch (x) { toast(x.message); } };
+      edParts.style.display = 'none'; toast(t('part_desat')); iniciaParts(); }
+    catch (x) {
+      if (!id && (x instanceof TypeError || !navigator.onLine)) {   // sense cobertura: es guarda al mòbil i s'envia sol quan torna el senyal
+        const c = JSON.parse(localStorage.getItem('cua_parts') || '[]'); c.push(cos); localStorage.setItem('cua_parts', JSON.stringify(c));
+        edParts.style.display = 'none'; toast(t('part_cua')); return;
+      }
+      toast(x.message); } };
   ed.scrollIntoView({behavior: 'smooth', block: 'nearest'}); (id ? pHores : pDicta).focus();
 }
 function signaPart(id) {
@@ -516,3 +522,13 @@ function signaPart(id) {
   };
 }
 async function esborraPart(id) { if (!confirm(t('esborra_part'))) return; await api('/api/parts/' + id, {method: 'DELETE'}); iniciaParts(); }
+
+// parts fets sense cobertura: s'envien quan torna el senyal
+async function enviaPartsCua() {
+  const c = JSON.parse(localStorage.getItem('cua_parts') || '[]'); if (!c.length || !navigator.onLine) return;
+  const queden = [];
+  for (const cos of c) { try { await api('/api/parts', {method: 'POST', body: cos}); } catch (x) { if (x instanceof TypeError) queden.push(cos); } }
+  localStorage.setItem('cua_parts', JSON.stringify(queden));
+  if (queden.length < c.length) { toast(t('part_cua_ok', {n: c.length - queden.length})); if (paginaAct === 'parts') iniciaParts(); }
+}
+addEventListener('online', enviaPartsCua); setTimeout(enviaPartsCua, 3000);

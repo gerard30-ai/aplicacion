@@ -290,3 +290,10 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
 .av-u{background:#e5484d;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}.av-n{background:var(--accent,#4a7ab5);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}
 .av-enl{margin:6px 0 16px;border:1px dashed var(--linia,#444);border-radius:12px;padding:10px 14px}.av-enl summary{cursor:pointer;font-weight:600}.av-enl input{width:100%;font-size:14px;padding:8px;margin:6px 0}
 .av-crea{width:100%;min-height:50px;margin:4px 0 16px;justify-content:center}
+/* furgoneta */
+.fu-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin:10px 0 16px}.fu-form input{font-size:17px;padding:10px}
+@media (max-width:600px){.fu-form{grid-template-columns:1fr 1fr}.fu-form #fuA,.fu-form .b{grid-column:1/-1}}
+.fu-l{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--linia,#333);border-radius:12px;margin-bottom:6px}.fu-l.baix{border-color:#e5a03a}
+.fu-n{flex:1;display:flex;flex-direction:column;min-width:0}.fu-n small{color:var(--mut)}.fu-l.baix small{color:#e5a03a}
+.fu-b{min-width:46px;min-height:46px;font-size:24px;justify-content:center}.fu-q{min-width:44px;text-align:center;font-size:19px}
+.com-fu{color:var(--ok,#3ddc97)!important}.com-l.fet{opacity:.5}

@@ -15,7 +15,7 @@ async function api(url, opts = {}) {
 function toast(t, ms = 3000) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), ms); }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eur = n => n == null ? '—' : Number(n).toLocaleString('ca-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
-async function surt() { await api('/api/logout', {method: 'POST'}); location.href = '/'; }
+async function surt() { const pend = JSON.parse(localStorage.getItem('cua_parts') || '[]').length; if (pend && !confirm(`Tens ${pend} parts sense enviar (sense cobertura). Si surts ara es perdran. Vols sortir igualment?`)) return; try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('esborra-dades'); if (window.caches) await caches.delete('ppv-dades'); localStorage.removeItem('cua_parts'); } catch (x) {} await api('/api/logout', {method: 'POST'}); location.href = '/'; }
 document.querySelectorAll('[data-marca]').forEach(e => e.textContent = MARCA);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

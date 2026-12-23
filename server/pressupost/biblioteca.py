@@ -216,3 +216,62 @@ def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
         return {'afegides': fetes, 'ja_hi_eren': saltades}
 
     return True
+
+
+# ---- feina dita en una frase («desembussar la pica», «fuita sota la banyera», «punt de recàrrega per al cotxe») -> partida
+_LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori'.split()}
+_ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
+          'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
+          'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
+          'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
+          'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
+_BUIT = set('el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
+            'aqui alla mes molt tot tota obrir abrir mirar veure '
+            'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos'.split())
+
+
+def _arrels(text):
+    out = []
+    for w in normalitza(text).replace('·', ' ').split():
+        w = _ACCIO.get(w, w)
+        if w in _BUIT or (len(w) < 3 and not w.isdigit()): continue
+        if not w.isdigit() and len(w) > 5 and w.endswith('ques'): w = w[:-4] + 'ca'   # plaques -> placa
+        elif not w.isdigit() and len(w) > 5 and w.endswith('es') and w[-3] not in 'aeiou': w = w[:-2] + 'a'   # balises -> balisa
+        elif not w.isdigit() and len(w) > 4 and w.endswith('s'): w = w[:-1]   # splits -> split
+        out.append(w[:6] if not w.isdigit() else w)
+    return out
+
+
+_GENERIC = {'canvi', 'repara', 'punt', 'instal', 'revisi', 'muntat', 'nou', 'nova', 'aparel', 'linia', 'circui'}
+_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|obra\b|provisional|terrassa")
+
+
+def per_feina(text):
+    """La partida de la biblioteca que és clarament la feina d'una frase curta, o None.
+    Cal que hi siguin totes les paraules importants (o 2 de cada 3), els números de la frase, i no només paraules genèriques («canviar», «reparar»)."""
+    q = _arrels(text)
+    mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos)[a-zà-ú]", text or '')
+    if mq: q = [w for w in q if w != mq.group(1)]   # «3 endolls»: el 3 és la quantitat, no una mida
+    if not q: return None
+    qs = set(q); lloc = {w for w in qs if w in _LLOC}; clau = {w for w in qs if w not in _GENERIC and not w.isdigit() and w not in _LLOC}
+    if not clau: return None
+    millor = None
+    for p in carrega():
+        n = _arrels(p['nom']); ns = set(n)
+        if any(x not in ns for x in qs if x.isdigit()): continue
+        hc = clau & ns
+        if not hc or len(hc) / len(clau) < (1 if len(clau) <= 2 else 0.66): continue
+        sc = (len(hc) / len(clau), 0 if _EXTRA.search(p['nom']) and not _EXTRA.search(text) else 1, len(qs & _GENERIC & ns), len(lloc & ns), len(qs & ns) / len(qs),
+              1 if re.search(r'(?i)senzill|b[aà]sic', p['nom']) else 0, -len(p['nom']))
+        if not millor or sc > millor[0]: millor = (sc, p)
+    return millor[1] if millor else None
+
+
+NUMS = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cinc': 5, 'sis': 6, 'set': 7, 'vuit': 8, 'cuatro': 4, 'seis': 6}
+
+
+def quantitat_frase(text):
+    """«netejar els dos splits» -> 2 (o None)."""
+    m = re.search(r"(?i)\b(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|sis|seis|set|vuit)\b\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b)\w", text or '')
+    if not m: return None
+    v = m.group(1).lower(); return float(v) if v.isdigit() else float(NUMS.get(v, 1))

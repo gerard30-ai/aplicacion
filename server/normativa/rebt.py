@@ -60,9 +60,10 @@ def detecta(ordre):
     o = ordre.lower()
     if not PATRO.search(o): return None
     if re.search(r'fotovolt|panell|panel(?:es)? solar|plaques? solars|inversor|string|\bmc4\b', o): return None   # una instal·lació FV no és el quadre d\'habitatge
-    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci", o): return None
+    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci|sencer|entero|complet|\d+ circuit", o): return None
     extres = [c for p, c in EXTRES if re.search(p, o)]
-    elevada = bool(re.search(r'elevad|elevat', o)) or any(c in extres for c in ('C8', 'C9', 'C10', 'C11', 'C6', 'C7'))
+    nc = re.search(r'(\d+)\s*circuit', o)
+    elevada = bool(re.search(r'elevad|elevat|(?:dos|2) diferencial', o)) or (nc and int(nc.group(1)) > 5) or any(c in extres for c in ('C8', 'C9', 'C10', 'C11', 'C6', 'C7'))
     return {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres,
             'muntatge': 'empotrar' if re.search(r'empotra|encastat|encastad', o) else 'superficie'}
 
