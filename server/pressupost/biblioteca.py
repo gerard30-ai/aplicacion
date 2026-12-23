@@ -104,6 +104,28 @@ def cerca(q, ofici=None):
     return [p for _, p in sorted(res, key=lambda x: -x[0])]
 
 
+def per_xat(q, cercador, cfg, n=1):
+    """Partides de la biblioteca per al xat: només si TOTES les paraules de la petició surten al nom (és clarament aquesta feina).
+    Es tornen com les partides pròpies (amb el preu resolt amb el catàleg de l'empresa), però amb menys puntuació."""
+    if os.environ.get('BIBLIOTECA_XAT', '1') == '0': return []
+    grups = termes_consulta(q)
+    if len(grups) < 2: return []
+    res = []
+    for p in carrega():
+        w = normalitza(p['nom']).split()
+        pos = [min((i for i, x in enumerate(w) if any(x.startswith(t) for t in g)), default=None) for g in grups]
+        if None not in pos: res.append((sum(pos), 0 if re.search(r'(?i)senzill|b[àa]sic', p['nom']) else 1, len(w), p))
+    res = [x[-1] for x in sorted(res, key=lambda x: x[:3])]   # el que comença per la feina demanada i té el nom més curt
+    out = []
+    for p in res[:n]:
+        r = resol(p, cercador, cfg.get('marques') or [], cfg)
+        out.append({'font': 'biblioteca', 'tipus': 'partida', 'codi': p['id'], 'descripcio': p['nom'].upper(), 'pvp': r['preu'],
+                    'ref': p['id'], 'categoria': 'partida biblioteca ' + p['capitol'], 'hores': p['hores_oficial'] + p['hores_ajudant'],
+                    'puntuacio': 90, 'components': [{'art': c['art'], 'q': c['q'], 'p': c['p']} for c in r['components']],
+                    'hores_oficial': p['hores_oficial'], 'hores_ajudant': p['hores_ajudant']})
+    return out
+
+
 def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
     def _cfg(u): return config_usuari(u['id']) or {}
 

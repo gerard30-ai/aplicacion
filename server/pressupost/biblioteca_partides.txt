@@ -319,3 +319,103 @@ Electricitat de cuina (circuits C3, C4, C5 + punts)|ud|10|2|tubo corrugado M-25@
 Electricitat de bany (llum, endolls i extractor)|ud|5|1|tubo corrugado M-20@15@0.6; tubo corrugado M-25@10@0.75; cable H07Z1-K 1,5@40@0.75; cable H07Z1-K 2,5@30@1.1; interruptor@2@6; base enchufe schuko@2@6.5; downlight led estanco IP65@2@22; extractor baño 100@1@40; caja empotrar mecanismo@4@0.7
 Canvi de banyera per plat de dutxa (instal·lacions)|ud|6|3|plato ducha resina 120x80@1@220; valvula plato ducha@1@25; grifo termostatico ducha@1@110; mampara ducha frontal@1@300; tubo evacuacion PVC 40@2@4.3; silicona sanitaria@1@6
 Calefacció completa d'un pis (caldera + 6 radiadors)|ud|30|12|caldera condensacion 24@1@1400; kit salida humos condensacion@1@90; radiador aluminio 600@48@14; llave radiador termostatizable@6@15; detentor radiador@6@9; purgador radiador@6@3; soporte radiador@14@3; tubo multicapa 16@90@2.2; aislamiento tubo 16@90@0.8; termostato programable@1@60
+
+## Electricitat|Domòtica i control|3
+Interruptor intel·ligent wifi (darrere del mecanisme)|ud|0.5|0|modulo rele wifi@1@25
+Mòdul de persiana wifi|ud|0.6|0|modulo persiana wifi@1@30
+Motor de persiana tubular (canvi de corda per motor)|ud|2|0|motor persiana tubular@1@120; interruptor persiana@1@18; cable H07Z1-K 1,5@10@0.75
+Interruptor de persiana|ud|0.4|0|interruptor persiana@1@18
+Termòstat de terra radiant elèctric|ud|0.75|0|termostato suelo radiante@1@60
+Sensor d'inundació amb electrovàlvula|ud|2|0|sensor inundacion@1@30; electrovalvula agua 3/4@1@70
+Electrovàlvula de tall d'aigua (general)|ud|1.5|0|electrovalvula agua 3/4@1@70
+Comptador d'energia wifi al quadre|ud|0.75|0|medidor energia wifi carril din@1@60
+Programació i posada en marxa de domòtica (per hora)|h|1|0|
+
+## Electricitat|Electrodomèstics i cuina|0
+Connexió de placa d'inducció|ud|0.75|0|borna conexion wago@3@1
+Connexió de forn|ud|0.5|0|
+Instal·lació de rentaplats encastat|ud|1.5|0|grifo lavadora@1@9; sifon lavadora@1@8
+Instal·lació de rentadora|ud|0.75|0|grifo lavadora@1@9
+Instal·lació de nevera americana amb presa d'aigua|ud|1.2|0|kit conexion frigorifico americano@1@20; llave escuadra 1/2 3/8@1@6
+Instal·lació de campana decorativa|ud|2|0|tubo aluminio flexible 120@2@5; compuerta antirretorno 120@1@10
+Instal·lació de microones o forn encastat|ud|1|0|
+Instal·lació d'aigüera i aixeta de cuina (només muntatge)|ud|1.5|0|silicona sanitaria@0.5@6
+
+## Fontaneria|Rec, piscina i exterior|5
+Aixeta exterior (jardí) amb clau de pas|ud|1.2|0|grifo jardin@1@15; llave paso empotrar 1/2@1@20; tubo multicapa 16@3@2.2
+Programador de reg de 4 zones|ud|2|0|programador riego 4 zonas@1@90; electrovalvula riego@4@30; arqueta riego@1@20
+Línia de reg per degoteig (per metre)|m|0.05|0.05|tubo goteo 16@1@0.5
+Línia de reg enterrada en PE 25 (per metre)|m|0.1|0.15|tubo polietileno 25@1@1.5
+Aspersor o difusor de reg|ud|0.3|0|difusor riego@1@8
+Bomba de pou submergible|ud|4|2|bomba sumergible pozo@1@400; cable RV-K 3G2,5@20@2; tubo polietileno 32@20@2
+Depuradora de piscina (bomba + filtre)|ud|6|2|bomba piscina@1@300; filtro arena piscina@1@250; llave esfera 1 1/2@4@20
+Canvi de bomba de piscina|ud|2|0|bomba piscina@1@300
+Quadre elèctric de piscina amb programador|ud|3|0|cuadro piscina@1@120
+Focus LED de piscina|ud|1.5|0|foco led piscina@1@120
+Dipòsit d'aigües pluvials amb bomba|ud|8|6|deposito pluviales 3000@1@900; bomba presion electronica@1@350
+
+## Fontaneria|Manteniment i inspecció|0
+Revisió anual de fontaneria d'un habitatge|ud|1.5|0|
+Canvi de vàlvula de seguretat de termo|ud|0.5|0|valvula seguridad termo@1@10
+Canvi de clau de pas general|ud|1.2|0|llave esfera 3/4@1@12
+Neteja de pericó o arqueta|ud|1|1|
+Canvi de flotador de dipòsit|ud|0.75|0|flotador deposito@1@25
+Canvi de cartutx d'aixeta monocomandament|ud|0.6|0|cartucho monomando 40@1@15
+Canvi d'aixeta de lavabo (sense subministrament)|ud|0.75|0|latiguillo inox 3/8@2@4
+Segellat de junts de bany amb silicona antifongs|ud|1|0|silicona sanitaria@1@6
+
+## Climatització|Manteniment i reparació|0
+Revisió anual d'aire condicionat (fins a 3 splits)|ud|2|0|limpiador baterias aire acondicionado@0.5@12
+Detecció i reparació de fuita de gas refrigerant|ud|2.5|0|gas refrigerante R32@1@40
+Canvi de condensador o placa de split|ud|1.5|0|
+Desmuntatge i trasllat d'split a una altra paret|ud|4|2|tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@3@2
+Neteja de conductes d'aire (per boca)|ud|0.5|0.5|
+Programació i revisió de bomba de calor aerotèrmica|ud|2|0|
+
+## Calefacció|Manteniment i reparació|0
+Canvi de bomba de caldera|ud|1.5|0|bomba circuladora calefaccion@1@200
+Canvi de vàlvula de tres vies de caldera|ud|1.5|0|valvula tres vias caldera@1@120
+Canvi de placa electrònica de caldera|ud|1.5|0|
+Omplir i purgar la calefacció|ud|1|0|
+Canvi de purgadors (per radiador)|ud|0.2|0|purgador radiador@1@3
+Revisió de radiadors que no escalfen|ud|1.5|0|
+
+## Electricitat|Manteniment i inspecció|0
+Revisió de la instal·lació elèctrica d'un habitatge|ud|2|0|
+Prova de diferencials i presa de terra|ud|0.75|0|
+Inspecció periòdica d'un local (OCA, acompanyament)|ud|2|0|
+Revisió de quadre de comunitat|ud|2|0|
+Canvi de lluminàries de l'escala de veïns (per punt)|ud|0.5|0|plafon led@1@40
+Instal·lació de temporitzador d'escala|ud|1|0|automatico escalera@1@25
+
+## Electricitat|Locals i comunitats|3
+Enllumenat d'escala amb detectors (per replà)|ud|1.2|0|plafon led detector@1@45; tubo corrugado M-20@6@0.6; cable H07Z1-K 1,5@18@0.75
+Enllumenat d'aparcament amb pantalles LED (per punt)|ud|0.8|0.3|pantalla estanca led 120@1@35; tubo rigido PVC 20@4@2.5; cable H07Z1-K 1,5@12@0.75
+Enllumenat d'emergència de local (per punt)|ud|0.6|0|emergencia led 300 lumenes@1@55; tubo rigido PVC 20@4@2.5; cable H07Z1-K 1,5@12@0.75
+Instal·lació elèctrica de local comercial de 100 m²|ud|50|25|caja distribucion superficie 36 modulos@1@70; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA@2@108; magnetotermico 1P+N 16A@6@40; magnetotermico 1P+N 10A@3@40; tubo rigido PVC 20@120@2.5; cable H07Z1-K 1,5@300@0.75; cable H07Z1-K 2,5@400@1.1; pantalla estanca led 120@12@35; emergencia led 300 lumenes@4@55; base enchufe schuko@20@6.5
+Rètol lluminós (connexió amb rellotge)|ud|1.5|0|interruptor horario@1@60; cable RV-K 3G1,5@10@2.7
+Porter electrònic de comunitat (placa + 10 habitatges)|ud|14|6|placa calle portero 10 pulsadores@1@350; telefono portero universal@10@35; fuente alimentacion portero@1@60; abrepuertas electrico@1@40; cable manguera telefonica@120@0.55
+Abreportes elèctric (canvi)|ud|1|0|abrepuertas electrico@1@40
+Motor de porta de garatge (connexió elèctrica)|ud|2|0|magnetotermico 1P+N 10A@1@40; cable RV-K 3G1,5@10@2.7
+
+## Gas|Calderes i aparells de gas|3
+Canvi d'escalfador atmosfèric per estanc|ud|5|1|calentador gas estanco 11@1@450; kit salida humos calentador@1@60; prolongacion humos 60/100@1@35; llave gas@1@12
+Connexió de cuina a gas natural|ud|1|0|tubo flexible gas@1@25; llave gas@1@12
+Pas de butà a gas natural (cuina + escalfador)|ud|6|0|llave gas@2@12; tubo cobre 22@6@14; inyectores gas natural@1@20
+Revisió d'instal·lació de gas (cada 5 anys, acompanyament)|ud|1|0|
+
+## Obra auxiliar|Desmuntatges i retirades|0
+Desmuntatge d'aparell sanitari|ud|0.5|0.5|
+Desmuntatge de banyera|ud|1|2|
+Desmuntatge de caldera o escalfador vell|ud|1|0.5|
+Desmuntatge de radiador|ud|0.5|0|
+Desmuntatge d'instal·lació elèctrica vella (pis)|ud|4|4|
+Retirada d'electrodomèstic o aparell vell al punt verd|ud|0.5|0.5|
+Contenidor o sac de runa|ud|0.3|0.3|saco runa@1@15
+
+## Reformes|Paquets de reforma (variants)|5
+Reforma d'instal·lació elèctrica d'un pis petit (fins a 50 m²)|ud|28|14|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 16A@3@40; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 25A@1@40; tubo corrugado M-20@100@0.6; tubo corrugado M-25@80@0.75; cable H07Z1-K 1,5@280@0.75; cable H07Z1-K 2,5@300@1.1; cable H07Z1-K 6@30@2.8; interruptor@8@6; base enchufe schuko@16@6.5; caja empotrar mecanismo@24@0.7
+Bany complet de qualitat (fontaneria + aparells de gamma mitjana-alta)|ud|20|8|tubo multicapa 16@25@2.2; codo multicapa 16@12@5; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@6@4.3; tubo evacuacion PVC 110@2@9; inodoro suspendido@1@260; cisterna empotrada bastidor@1@220; pulsador cisterna@1@40; mueble lavabo 80@1@480; plato ducha resina 160x80@1@330; columna ducha termostatica@1@220; grohe monomando lavabo@1@120; mampara ducha frontal@1@300
+Cuina completa (aigua, desguassos, electricitat i connexions)|ud|18|5|tubo multicapa 16@15@2.2; llave escuadra 1/2 3/8@4@6; tubo evacuacion PVC 40@4@4.3; tubo corrugado M-25@40@0.75; tubo corrugado M-32@10@1.1; cable H07Z1-K 2,5@120@1.1; cable H07Z1-K 4@40@1.9; cable H07Z1-K 6@30@2.8; base enchufe schuko@8@6.5; base enchufe 25A cocina@1@14; magnetotermico 1P+N 16A@1@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40
+Aire condicionat per a tot un pis (3 splits)|ud|12|8|split 1x1 2,5kw@2@700; split 1x1 3,5kw@1@850; tubo cobre frigorifico 1/4 3/8@12@12; cable manguera 5x1,5@15@2; canal climatizacion@12@6; soporte unidad exterior@3@25; magnetotermico 1P+N 16A@3@40
+Aerotèrmia per substituir una caldera de gas (pis amb radiadors)|ud|30|20|bomba de calor aerotermia 8kW@1@6500; deposito acs aerotermia 200@1@1400; vaso expansion calefaccion@1@60; tubo multicapa 26@20@4.5; magnetotermico 2P 25A@1@75; filtro magnetico calefaccion@1@60

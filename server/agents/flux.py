@@ -619,6 +619,10 @@ def cerca(entrada, ex: Execucio):
         if normalitza(a.get('cerca', '')).split() and set(normalitza(a.get('cerca', '')).split()) <= GENERICS_SOLS:   # «accessoris», «material»: sense nom de peça no es busca (sortia qualsevol cosa)
             a['cerca'] = a.get('cerca', '').strip(); a['triat'] = None; a['candidats'] = []; a['sense_preu'] = True; continue
         propies = [c for c in PP.cerca(ex.usuari_id, entrada.get('config') or {}, a.get('cerca', '')) if all(not re.search(pq, a.get('cerca', ''), re.I) or re.search(pd, normalitza(c.get('descripcio', '')), re.I) for pq, pd in FAMILIES)]   # partides de l'empresa primer
+        if not propies:   # si l'empresa no en té cap, una de la biblioteca comuna (només si el nom ho diu tot)
+            from ..pressupost import biblioteca as BIB
+            try: propies = [c for c in BIB.per_xat(a.get('cerca', ''), cercador(ex.usuari_id), entrada.get('config') or {}) if _encaixa(a['cerca'], c, entrada.get('ordre', '')) and all(not re.search(pq, a.get('cerca', ''), re.I) or re.search(pd, normalitza(c.get('descripcio', '')), re.I) for pq, pd in FAMILIES)]
+            except Exception: propies = []
         cands = propies + [c for c in cercador(ex.usuari_id).cerca(a.get('cerca', ''), n=(400 if a.get('excloure') else 6) - len(propies), prefereix=marques) if _encaixa(a['cerca'], c, entrada.get('ordre', '')) and c.get('font') not in (a.get('excloure') or ()) and (not a.get('excloure') or _mides_ok(a['cerca'], c))][:(120 if a.get('excloure') else 6) - len(propies)]
         if not cands and re.search(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', a.get('cerca', '')):   # «de nou, amb wifi» no és al nom de l'article
             a['cerca'] = re.sub(r'(?i)\b(wifi|wi-fi|nou|nova|nuevo|moderna)\b', ' ', a['cerca']).strip()

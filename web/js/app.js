@@ -403,9 +403,10 @@ document.querySelectorAll('[data-idioma]').forEach(b => b.onclick = () => {
 let tC; cq.oninput = () => { clearTimeout(tC); tC = setTimeout(async () => {
   if (cq.value.trim().length < 2) { cres.innerHTML = ''; return; }
   const d = await api('/api/cerca?n=30&q=' + encodeURIComponent(cq.value));
-  cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet">${esc(r.categoria || '')}</div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || `<tr><td colspan=4 class="mut">${t('sense_res')}</td></tr>`;
+  cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet"><span class="nomes-pc">${esc(r.categoria || '')}</span><span class="nomes-mob">${esc([r.categoria, r.ref || r.codi].filter(Boolean).join(' · '))}</span></div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || `<tr><td colspan=4 class="mut">${t('sense_res')}</td></tr>`;
 }, 200); };
-api('/api/fonts').then(f => cfonts.textContent = f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '));
+api('/api/fonts').then(f => { const tot = f.reduce((a, x) => a + (x.n || 0), 0);
+  cfonts.innerHTML = `<details><summary>${esc(t('cat_resum').replace('{n}', tot.toLocaleString('ca-ES')).replace('{f}', f.length))}</summary>${esc(f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '))}</details>`; });
 carregaLlista().then(() => setTimeout(buidaCua, 1500));   // s'obre al taulell de feines
 
 // ---------- partides pròpies ----------
