@@ -236,3 +236,4 @@ body.t-inici #msgs{display:none}
 .dte-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}
 .dte-c{display:flex;align-items:center;gap:6px;background:var(--c3,#222);border-radius:10px;padding:6px 10px}
 .dte-c span{flex:1;font-size:14px}.dte-c input{width:70px;font-size:16px;padding:6px 8px;text-align:right}.dte-c i{font-style:normal;color:var(--mut)}
+.com-caixa.uni{max-width:min(1100px,96vw)}.uni-cos{overflow:auto;background:#fff;border-radius:10px}.uni-cos img{display:block;min-width:640px;width:100%;height:auto}

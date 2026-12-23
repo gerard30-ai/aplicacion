@@ -882,6 +882,8 @@ taulell.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p, v, refresc
 from .pressupost import biblioteca as BIB
 from . import comanda as COM
 COM.instala(app, cal_oficial, _pres)
+from . import unifilar as UNI
+UNI.instala(app, cal_oficial, _pres)
 BIB.instala(app, cal_oficial, cal_propietari, config_usuari, lambda e: flux.cercador(e))
 from . import enviament
 enviament.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p: _pdf_client(e, p), config_usuari, None)
