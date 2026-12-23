@@ -457,6 +457,13 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bsuports?\b.*\b(split|aire|unitat|m[aà]quina)|\b(split|aire|unitat|m[aà]quina)\b.*\bsuports?\b|soportes?.*(split|aire)', q) and not re.search(r'(?i)radiador', q): q = 'juego 2 soportes soldado'
     elif re.search(r'(?i)\bcable\b', q) and re.search(r'(?i)\b(split|aire|unitat|m[aà]quina|climatitz\w*)\b', q) and not re.search(r'\d', q): q = 'cable RZ1-K 3G2,5'
+    # «6 metres d'inox de 18»: és tub d'acer inoxidable premsat (no una pica d'inox 18/10); els colzes d'una canonada d'inox també ho són
+    mi = re.fullmatch(r"(?i)\s*(?:tub\w*\s+)?(?:d'|de\s+)?(?:acer\s+|acero\s+)?inox(?:idable)?\s*(?:de\s+)?(\d{2})(?:\s*mm)?\s*", q)
+    if mi: q = f'tubo acero inox {mi.group(1)}'
+    mc = re.fullmatch(r"(?i)\s*(colzes?|codos?)(?:\s+de)?(?:\s+(\d{2}))?\s*", q)
+    if mc and re.search(r'(?i)\binox', ctx):
+        dn = mc.group(2) or (re.search(r'(?i)inox\w*\s*(?:de\s+)?(\d{2})\b', ctx) or [None, ''])[1]
+        q = f'codo acero inox {dn}'.strip()
     if re.search(r'(?i)\bcgp\b', q) and not re.search(r'\d{3}', q):
         q = re.sub(r'(?i)\bcahors\b', '', q).strip() + ' 100'   # una CGP d'habitatge és de 100 A (no la de 630 A)
     return q

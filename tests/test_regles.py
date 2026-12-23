@@ -185,3 +185,10 @@ def test_usuari_nou_sense_efapel_ni_chint():
     assert 'CHINT' not in t.upper() and 'PNS' not in t
     r = rebt.installacio(rebt.detecta_installacio("instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions"), 'ca')
     assert 'EFAPEL' not in ' '.join(l['art'] + l.get('cerca', '') for l in r['linies']).upper() and 'Efapel' not in r['explicacio']
+
+
+def test_inox_de_18_es_tub_i_colzes_inox():
+    from server.agents.flux import tradueix_cerca as T
+    ctx = "6 metres d'inox de 18 amb 3 colzes"
+    assert T('inox de 18', ctx) == 'tubo acero inox 18' and T('colzes', ctx) == 'codo acero inox 18'
+    assert T('colzes', 'multicapa de 20') == 'colzes' and T('pica inox', ctx) == 'pica inox'
