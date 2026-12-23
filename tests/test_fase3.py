@@ -28,7 +28,7 @@ def test_hores_reals_contra_pressupostades(tmp_path, monkeypatch):
     assert h['pressupostades'] == 8 and h['reals'] == 10 and h['diferencia'] == 2 and h['estat'] == 'passat' and h['per_treballador'] == {'Marc': 6, 'Hugo': 4}
 
 def test_diferencial_classe_a_no_agafa_base_pvp():
-    r = rebt.munta({'tipus': 'elevada', 'extres': [], 'muntatge': 'superficie'}, 'ca', None)
+    r = rebt.munta({'tipus': 'elevada', 'extres': [], 'muntatge': 'superficie', 'marques': ['CHINT']}, 'ca', None)
     assert any(l.get('excloure') == ['base_pvp'] for l in r['linies'] if 'CLASSE A' in l['art'] and 'DIFERENCIAL' in l['art'])
 
 def test_azure_speech_barreja_catala_castella(monkeypatch):

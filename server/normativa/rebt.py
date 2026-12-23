@@ -66,6 +66,39 @@ def detecta(ordre):
     return {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres,
             'muntatge': 'empotrar' if re.search(r'empotra|encastat|encastad', o) else 'superficie'}
 
+# Marques: les de l'instal·lador (configuració) manen. Si no en té, marques generals conegudes (mai les preferències d'una empresa concreta)
+MARQUES_DEFECTE = {'quadres': ['Schneider', 'Hager'], 'mecanismes': ['Simon', 'Niessen', 'Schneider', 'Hager']}
+ALIES = {'hager': ['hager', 'hag'], 'schneider': ['schneider', 'sch', 'resi9'], 'niessen': ['niessen', 'nie'], 'chint': ['chint', 'ktc'], 'legrand': ['legrand', 'leg']}
+PRIVADES = re.compile(r'(?i)\b(efapel|chint|ktc)\b')
+
+
+def marques_de(q, fam):
+    mc = (q.get('marques_cat') or {}).get(fam) or q.get('marques') or []
+    return [m for m in mc if m] or []
+
+
+def te_marca(q, fam, marca):
+    return any(m.lower().startswith(marca) for m in marques_de(q, fam))
+
+
+def generic(cercador, consulta, ref, marques, excl=None):
+    """Article del catàleg de la primera marca (de l'instal·lador o general) que encaixi amb la consulta i un preu raonable."""
+    if cercador is None: return None
+    from ..pressupost import biblioteca as BIB
+    for m in marques:
+        al = ALIES.get(m.lower(), [m.lower()])
+        cands = []
+        for cq in ([consulta] if isinstance(consulta, str) else consulta):
+            try: cands += cercador.cerca(cq + ' ' + m, n=15, prefereix=[m]) + cercador.cerca(cq, n=25, prefereix=[m])
+            except Exception: pass
+        consulta0 = consulta if isinstance(consulta, str) else consulta[-1]
+        ok = [x for x in cands if any(re.search(r'(?<![a-z])' + re.escape(a) + r'(?![a-z])', (x.get('descripcio') or '').lower()) for a in al)
+              and not (excl and re.search(excl, x.get('descripcio') or '', re.I)) and not (PRIVADES.search(x.get('descripcio') or '') and not PRIVADES.search(m))]
+        c = BIB.tria([{**x, '_cerca': consulta0} for x in ok], ref)
+        if c: return c
+    return None
+
+
 def munta(q, lang='ca', cercador=None):
     """Recepta -> {'linies': [(ref, desc, pvp, quantitat)], 'hores': {...}, 'explicacio': str}"""
     tipus = q.get('tipus', 'basica'); extres = [c for c in q.get('extres', []) if c in CIRCUITS]
@@ -75,37 +108,43 @@ def munta(q, lang='ca', cercador=None):
     ve = 'C13' in extres
     iga_a = 40 if tipus == 'elevada' else 25
     linies = []
-    def posa(art, q=1):
+    chint = te_marca(q, 'quadres', 'chint'); mq = marques_de(q, 'quadres') + MARQUES_DEFECTE['quadres']
+    qq = q
+    def posa(art, q=1, gen=None):
         refs, desc, consulta = art[0], art[1], art[2]
+        if gen and not chint:   # sense Chint a les seves marques: material de marca general (o la seva) del catàleg
+            c = generic(cercador, gen[0], gen[1], mq, gen[2] if len(gen) > 2 else None)
+            if c: linies.append({'ref': c.get('ref') or '', 'art': c['descripcio'].upper(), 'p': round(c['pvp'], 2), 'q': q}); return
+            linies.append({'ref': '', 'art': desc.replace('PNS ', ''), 'p': None, 'q': q, 'cerca': gen[0] if isinstance(gen[0], str) else gen[0][-1]}); return
         c = cercador.per_ref(refs) if (cercador is not None and art is not DIF_A) else None
         if c and c.get('pvp'):
             linies.append({'ref': c.get('ref') or refs[0], 'art': desc, 'p': round(c['pvp'], 2), 'q': q})
         else:   # no és a les tarifes locals: que el cercador ho busqui per descripció
             linies.append({'ref': refs[0], 'art': desc, 'p': None, 'q': q, 'cerca': consulta, **({'excloure': ['base_pvp']} if art is DIF_A else {})})
     # IGA + sobretensions
-    posa(IGA[iga_a]); mod = IGA[iga_a][3]
+    posa(IGA[iga_a], gen=([f'limitador sobretensiones IGA resi9 {iga_a}A', f'IGA sobretensiones 2P {iga_a}A'], 210)); mod = IGA[iga_a][3]
     # diferencials: 1 per cada 5 circuits (ITC-BT-25 2.3). C1-C5 classe AC; la resta (aparells amb electrònica) classe A
     grup_ac = [c for c in circ if c in BASICA]; grup_a = [c for c in circ if c not in BASICA]
     n_ac = math.ceil(len(grup_ac) / 5); n_a = math.ceil(len(grup_a) / 5) if grup_a else 0
     if tipus == 'elevada' and n_ac + n_a < 2: n_a = 1   # l'elevada té sempre més de 5 circuits: 2 diferencials com a mínim (ITC-BT-25 2.3)
-    if n_ac: posa(DIF_AC, n_ac)
-    if n_a: posa(DIF_A, n_a)
+    if n_ac: posa(DIF_AC, n_ac, gen=(['diferencial resi9 2P 40A 30mA AC', 'diferencial 2P 40A 30mA clase AC'], 90, r'clase a\b(?!c)|tipo a\b|reconect|rearm'))
+    if n_a: posa(DIF_A, n_a, gen=('diferencial 2P 40A 30mA clase A', 160, r'clase ac|\bac\b|reconect|rearm'))
     mod += 2 * (n_ac + n_a)
     # magnetotèrmics per circuit (agrupats per intensitat)
     per_a = {}
     for c in circ: per_a[CIRCUITS[c]['A']] = per_a.get(CIRCUITS[c]['A'], 0) + 1
-    for a in sorted(per_a): posa(MCB(a), per_a[a])
+    for a in sorted(per_a): posa(MCB(a), per_a[a], gen=([f'interruptor magnetotermico resi9 1P+N {a}A', f'HAG inter magneto 1P+N {a}A', f'magnetotermico 1P+N {a}A'], 35, r'diferencial|combinado|rcbo|\bdc\b|vcc'))
     mod += len(circ)
-    if ve: posa(COMBI_VE); mod += 2
+    if ve: posa(COMBI_VE, gen=(['combinado RCBO resi9 1P+N 32A clase A', 'HAG combi 1P+N 32A 30mA clase A', 'combinado 1P+N 32A 30mA clase A'], 300, r'clase ac|\bac\b|arco')); mod += 2
     # caixa amb un 20 % de reserva
     necessaris = math.ceil(mod * 1.2)
     caixa = next((x for x in CAIXES if x[0] >= necessaris), CAIXES[-1])
     if q.get('muntatge') == 'empotrar':
         linies.append({'ref': '', 'art': f'CAIXA DISTRIBUCIÓ EMPOTRAR {caixa[0]} MÒD.', 'p': None, 'q': 1, 'cerca': f'caja empotrar {caixa[0]} mod'})
     else:
-        posa(caixa[1:4])
+        posa(caixa[1:4], gen=([f'resi9 caja distribucion superficie {caixa[0]} mod', f'HAG caja superficie {caixa[0]}M', f'caja superficie {caixa[0]}'], 30 + 3 * caixa[0], r'zocalo|ip65|estanca'))
     files = caixa[4]; pinta = PINTA[18 if '18' in caixa[1][0] else 12]
-    posa(pinta, files)
+    posa(pinta, files, gen=('peine 2P', 25, r'4p|3p'))
     hores = dict(HORES[tipus])
     if ve: hores['oficial'] = hores.get('oficial', 0) + 1
     T = {'ca': ("electrificació bàsica" if tipus == 'basica' else "electrificació elevada", "Segons la ITC-BT-25 he muntat un quadre d'{t}: IGA {iga} A amb protecció de sobretensions, {dif} i {n} circuits ({c}){ve}, en una caixa de {m} mòduls. Mà d'obra: {h}. Les hores són una estimació: si són unes altres, digues-ho.",
@@ -142,6 +181,13 @@ REF = {
     'tv':           (['21554 + 90776 TBR + 90910 TBR'], 'PRESA TV EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'presa tv efapel'),
     'rj45':         (['21455 + 90751 TBR + 90910 TBR'], 'PRESA DADES RJ45 CAT.6 EFAPEL MEC 21 + LOGUS 90 BLANC + MARC', 'presa rj45 efapel'),
 }
+_NO_MEC = r'doble|persian|tecla|marco|tapa|regulador|dimmer|detector|bluetooth|wifi|zigbee|sensor|ip55|ip44|estanc'
+MEC_GEN = {'interruptor': ('interruptor', 7, _NO_MEC + r'|conmut|cruzam|pulsa', 'INTERRUPTOR SIMPLE'),
+           'commutador': ('conmutador', 8, _NO_MEC + r'|cruzam', 'COMMUTADOR'),
+           'endoll': ('base enchufe schuko', 9, _NO_MEC + r'|usb|doble|t\.t\.|25a', 'ENDOLL SCHUKO 16A'),
+           'polsador': ('pulsador timbre', 8, _NO_MEC, 'POLSADOR TIMBRE'),
+           'tv': ('toma tv', 18, _NO_MEC + r'|rj45', 'PRESA TV'),
+           'rj45': ('toma rj45 cat 6', 18, _NO_MEC + r'|tv', 'PRESA DADES RJ45')}
 # Hores d'oficial per mecanisme col·locat (estimació; els circuits Salfon ja porten la seva mà d'obra)
 HORES_MECANISME = 0.15
 
@@ -307,8 +353,13 @@ def installacio(q, lang='ca', cercador=None):
     if q.get('tv'): mec['tv'] = sum(1 for t, *_ in est if t in ('menjador', 'dormitori'))
     if q.get('dades'): mec['rj45'] = sum(1 for t, *_ in est if t in ('menjador', 'dormitori'))
     linies = []
+    efapel = te_marca(q, 'mecanismes', 'efapel'); mm = marques_de(q, 'mecanismes') + MARQUES_DEFECTE['mecanismes']
     def posa(clau, n):
         refs, desc, consulta = REF[clau]
+        if clau in MEC_GEN and not efapel:   # mecanismes de marca general (o la de l'instal·lador), no els d'una empresa concreta
+            g = MEC_GEN[clau]; c = generic(cercador, g[0], g[1], mm, g[2])
+            if c: linies.append({'ref': c.get('ref') or '', 'art': c['descripcio'].upper(), 'p': round(c['pvp'], 2), 'q': n}); return
+            linies.append({'ref': '', 'art': g[3], 'p': None, 'q': n, 'cerca': g[0]}); return
         c = cercador.per_ref(refs) if (cercador is not None and refs) else None
         if c and c.get('pvp'):
             l = {'ref': c.get('ref') or refs[0], 'art': desc, 'p': round(c['pvp'], 2), 'q': n}
@@ -327,13 +378,13 @@ def installacio(q, lang='ca', cercador=None):
     quadre = {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres, 'muntatge': 'superficie'}
     # explicació
     T = {'ca': ("Segons la ITC-BT-25 (punts mínims per estança) he calculat la instal·lació d'un habitatge de {m2} m²: {est}. "
-                "Surten {nl} punts de llum, {ne} endolls i {nc} circuits. Circuits: {mt}. {mec} mecanismes Efapel Logus 90 ({hm} h de col·locació). "
+                "Surten {nl} punts de llum, {ne} endolls i {nc} circuits. Circuits: {mt}. {mec} mecanismes {serie} ({hm} h de col·locació). "
                 "Els metres són una estimació a partir de les estances: si tens les mides reals, digues-me'ls."),
          'es': ("Según la ITC-BT-25 (puntos mínimos por estancia) he calculado la instalación de una vivienda de {m2} m²: {est}. "
-                "Salen {nl} puntos de luz, {ne} enchufes y {nc} circuitos. Circuitos: {mt}. {mec} mecanismos Efapel Logus 90 ({hm} h de colocación). "
+                "Salen {nl} puntos de luz, {ne} enchufes y {nc} circuitos. Circuitos: {mt}. {mec} mecanismos {serie} ({hm} h de colocación). "
                 "Los metros son una estimación a partir de las estancias: si tienes las medidas reales, dímelas."),
          'en': ("Following ITC-BT-25 (minimum points per room) I calculated the installation for a {m2} m² home: {est}. "
-                "That gives {nl} light points, {ne} sockets and {nc} circuits. Cable runs: {mt}. {mec} Efapel Logus 90 devices ({hm} h fitting). "
+                "That gives {nl} light points, {ne} sockets and {nc} circuits. Cable runs: {mt}. {mec} {serie} devices ({hm} h fitting). "
                 "Lengths are estimated from the rooms: if you have real measurements, tell me.")}[L]
     if dist:
         T = T.replace({'ca': "Els metres són una estimació a partir de les estances: si tens les mides reals, digues-me'ls.",
@@ -347,5 +398,6 @@ def installacio(q, lang='ca', cercador=None):
     nl = sum(el.get('llum', 0) for el in total.values()); ne = sum(el.get('endoll', 0) + el.get('endoll25', 0) for el in total.values())
     circuits = sorted(set(total) | set(extres), key=lambda x: int(x[1:]))
     mt = ', '.join(f"{int(math.ceil(v / 5.0) * 5)} m de {noms_c[k]}" for k, v in metres.items() if v)
-    expl = T.format(m2=q.get('m2') or sum(m for _, m, _, _ in per_est), est=est_txt, nl=nl, ne=ne, nc=len(circuits), mt=mt, mec=n_mec, hm=f"{hores_mec:g}".replace('.', ',' if L != 'en' else '.'))
+    serie = 'Efapel Logus 90' if efapel else ('/'.join(sorted({l['art'].split()[0].capitalize() for l in linies if l.get('p') is not None and not l['art'].startswith('ML ') and l['art'].split()})) or '')
+    expl = T.format(serie=serie, m2=q.get('m2') or sum(m for _, m, _, _ in per_est), est=est_txt, nl=nl, ne=ne, nc=len(circuits), mt=mt, mec=n_mec, hm=f"{hores_mec:g}".replace('.', ',' if L != 'en' else '.'))
     return {'linies': linies, 'hores': {'oficial': hores_mec}, 'explicacio': expl, 'quadre': quadre, 'estances': per_est, 'circuits': circuits}

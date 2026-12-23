@@ -85,11 +85,21 @@ def _marca_ok(marca, desc):
     return normalitza(marca) in normalitza(desc)
 
 
+def _lliure(x, marques, cfg):
+    """Efapel/Chint (KTC) només si l'instal·lador les ha triat: la biblioteca comuna va amb marques generals."""
+    from ..normativa.rebt import PRIVADES
+    m = PRIVADES.search(x.get('descripcio') or '')
+    if not m: return True
+    triades = ' '.join(list(marques) + [y for v in (cfg.get('marques_cat') or {}).values() for y in v]).lower()
+    return m.group(1).lower() in triades or (m.group(1).lower() == 'ktc' and 'chint' in triades)
+
+
 def _amb_marca(m, cercador, marques, cfg):
     """Si el material és d'una família amb marca preferida (mecanismes, quadres, cable i tub), primer la marca de l'instal·lador."""
     fam = next((f for f, rx in FAMILIA if re.search(rx, m['cerca'])), None)
     if not fam: return None
-    mc = (cfg.get('marques_cat') or {}).get(fam) or list(marques)
+    from ..normativa.rebt import MARQUES_DEFECTE
+    mc = (cfg.get('marques_cat') or {}).get(fam) or list(marques) or MARQUES_DEFECTE.get(fam, [])
     variants = [m['cerca']] + ([re.sub(r'(?i)magnetotermico', 'interruptor automatico', m['cerca'])] if re.search(r'(?i)magnetotermico', m['cerca']) else [])
     for marca in mc[:4]:
         for v in variants:
@@ -105,7 +115,7 @@ def resol(p, cercador, marques=(), cfg=None):
     cfg = cfg or {}; comps = []; trobats = 0
     for m in p['materials']:
         c = None
-        try: c = _amb_marca(m, cercador, marques, cfg) or tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques))], m['ref'])
+        try: c = _amb_marca(m, cercador, marques, cfg) or tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques)) if _lliure(x, marques, cfg)], m['ref'])
         except Exception: c = None
         if c:
             trobats += 1

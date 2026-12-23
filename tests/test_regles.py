@@ -35,7 +35,7 @@ def test_cercador_plurals_i_amperes():
 def test_quadre_basic_rebt():
     q = rebt.detecta("fes-me un pressupost d'un quadre elèctric bàsic")
     assert q['tipus'] == 'basica'
-    r = rebt.munta(q, 'ca')
+    r = rebt.munta({**q, 'marques': ['CHINT']}, 'ca')   # Chint només si l'instal·lador l'ha triada
     assert r['circuits'] == ['C1', 'C2', 'C3', 'C4', 'C5']
     refs = [l['ref'] for l in r['linies']]
     assert 'SOSTN225' in refs and 'NL1-2-40-30AC' in refs
@@ -44,7 +44,7 @@ def test_quadre_basic_rebt():
 def test_quadre_elevat_amb_aire_i_ve():
     q = rebt.detecta('cuadro eléctrico con aire acondicionado y cargador de coche eléctrico')
     assert q['tipus'] == 'elevada' and 'C9' in q['extres'] and 'C13' in q['extres']
-    r = rebt.munta(q, 'es')
+    r = rebt.munta({**q, 'marques_cat': {'quadres': ['Chint']}}, 'es')
     refs = [l['ref'] for l in r['linies']]
     assert 'SOSTN240' in refs and 'NB1L-1N-32C30A/2' in refs and 'NL1-2-40-30A' in refs
 
@@ -175,3 +175,13 @@ def test_circuit_de_plaques_mana_sobre_el_model():
     o = "afegeix-hi un circuit per la plaques de cuina"
     acc = flux.combina([{'op': 'afegir', 'cerca': 'circuit plaques cuina', 'quantitat': 1}], flux.regles(o))
     assert len([a for a in acc if a['op'] == 'afegir']) == 4
+
+
+def test_usuari_nou_sense_efapel_ni_chint():
+    q = rebt.detecta("quadre elèctric bàsic")
+    r = rebt.munta(q, 'ca')
+    assert not any(l['ref'] for l in r['linies']) and all(l['p'] is None and l.get('cerca') for l in r['linies'][:3])
+    t = ' '.join(l['art'] for l in r['linies']) + ' '.join(l.get('cerca', '') for l in r['linies'])
+    assert 'CHINT' not in t.upper() and 'PNS' not in t
+    r = rebt.installacio(rebt.detecta_installacio("instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions"), 'ca')
+    assert 'EFAPEL' not in ' '.join(l['art'] + l.get('cerca', '') for l in r['linies']).upper() and 'Efapel' not in r['explicacio']

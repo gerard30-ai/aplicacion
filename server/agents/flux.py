@@ -423,7 +423,8 @@ def _vol_linia(a, entrada):
     o_ = entrada.get('ordre', '')
     return bool(re.search(r'(?i)\b(afegeix|posa|pon|canvia|canviar|instal|munta|reparar|fica|necessit|cal)', o_)) or (len(o_.split()) <= 8 and bool(re.search(r'\d', o_)))
 
-def tradueix_cerca(q, ctx=''):
+def tradueix_cerca(q, ctx='', cfg_=None):
+    cfg_ = cfg_ or {}
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
     if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
         q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable RV-K', q)
@@ -449,7 +450,8 @@ def tradueix_cerca(q, ctx=''):
     qn_ = normalitza(q)   # mecanismes d'habitatge sense especificar: la sèrie Efapel (la que fan servir), no aparellatge industrial
     if re.fullmatch(r'(interruptors?|commutadors?|conmutadors?|interruptors? commutadors?|creuaments?|cruzamientos?|pulsadors?|polsadors?)', qn_):
         base = 'conmutador' if 'commut' in qn_ or 'conmut' in qn_ else 'cruzamiento' if ('creu' in qn_ or 'cruz' in qn_) else 'pulsador' if ('puls' in qn_ or 'pols' in qn_) else 'interruptor'
-        q = f'{base} efapel logus'
+        _mm = [normalitza(m) for m in ((cfg_.get('marques_cat') or {}).get('mecanismes') or cfg_.get('marques') or [])]
+        q = f'{base} efapel logus' if 'efapel' in _mm else (f'{base} {_mm[0]}' if _mm and _mm[0] not in ('chint', 'unex') else f'{base} simon')
     if re.fullmatch(r'(?i)aixet(?:a|es) (?:monocomandament )?(?:de |del )?(?:lavabo|rentamans)', q.strip()) or re.fullmatch(r'(?i)aixet(?:a|es) monocomandament', q.strip()): q = 'grifo monomando lavabo'
     if re.search(r'(?i)l[ií]nia frigor[ií]fica|linea frigor[ií]fica|tub(?:eria|eries)? frigor', q): q = 'tuberia doble aislada'
     elif re.search(r'(?i)\bsuports?\b', q) and re.search(r'(?i)\b(split|aire|climatitz\w*)\b', ctx) and not re.search(r'(?i)radiador|tovalloler|prestatge|rajola|pantalla|tv', q): q = 'juego 2 soportes soldado'
@@ -527,11 +529,13 @@ def _mides_ok(q, c):
     desc = set(normalitza(c.get('descripcio', '')).split())
     return all(t in desc for t in normalitza(q).split() if t.isdigit())
 
-def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
+MQ = lambda cfg: {'marques': (cfg or {}).get('marques') or [], 'marques_cat': (cfg or {}).get('marques_cat') or {}}
+
+def expandeix_installacio(accions, lang, ex, idioma_ui='ca', cfg=None):
     out = []
     for a in accions:
         if a.get('op') != 'installacio': out.append(a); continue
-        r = rebt.installacio(a, idioma_ui, cercador(ex.usuari_id))
+        r = rebt.installacio({**a, **MQ(cfg)}, idioma_ui, cercador(ex.usuari_id))
         nom = {'ca': "INSTAL·LACIÓ ELÈCTRICA", 'es': 'INSTALACIÓN ELÉCTRICA'}.get(lang, "INSTAL·LACIÓ ELÈCTRICA")
         for l in r['linies']:
             if l['p'] is None and not l.get('ref'):
@@ -544,11 +548,11 @@ def expandeix_installacio(accions, lang, ex, idioma_ui='ca'):
         ex.log('cercador', f"Recepta REBT instal·lació: {len(r['linies'])} línies + quadre {r['quadre']['tipus']}")
     return out
 
-def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
+def expandeix_quadre(accions, lang, ex, idioma_ui='ca', cfg=None):
     out = []
     for a in accions:
         if a.get('op') != 'quadre': out.append(a); continue
-        r = rebt.munta(a, idioma_ui, cercador(ex.usuari_id))
+        r = rebt.munta({**a, **MQ(cfg)}, idioma_ui, cercador(ex.usuari_id))
         nom = {'ca': 'QUADRE ELÈCTRIC', 'es': 'CUADRO ELÉCTRICO'}.get(lang, 'QUADRE ELÈCTRIC')
         sense_preu = []
         for l in r['linies']:
@@ -579,8 +583,8 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca'):
 
 def cerca(entrada, ex: Execucio):
     lang_p = (entrada.get('estat') or {}).get('idioma', 'ca'); lang_ui = entrada.get('idioma_ui', 'ca')
-    accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui)
-    accions = expandeix_quadre(accions, lang_p, ex, lang_ui)
+    accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui, entrada.get('config') or {})
+    accions = expandeix_quadre(accions, lang_p, ex, lang_ui, entrada.get('config') or {})
     from ..pressupost import receptes as RC   # petit material que sempre hi va (FV per plaques, accessoris d'inox), ajustable per empresa
     accions, _ = RC.expandeix_fv(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
@@ -597,7 +601,7 @@ def cerca(entrada, ex: Execucio):
         if a['op'] != 'afegir' or a.get('fix'): continue
         if re.search(r'(?i)latiguillo|flexo|flexible', a.get('cerca', '')) and re.search(r'(?i)termo|calentador|escalfador', entrada.get('ordre', '')) and (a.get('quantitat') or 1) == 1:
             a['quantitat'] = 2   # un termo porta dos latiguillos (entrada i sortida)
-        a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip(), entrada.get('ordre', ''))   # «EFAPEL, Quadre, 100A» -> paraules soltes
+        a['cerca'] = tradueix_cerca(re.sub(r'(?<!\d),|,(?!\d)', ' ', a.get('cerca', '')).strip(), entrada.get('ordre', ''), entrada.get('config') or {})   # «EFAPEL, Quadre, 100A» -> paraules soltes
         if a.get('hereta_q') and a.get('de'):   # «canvia els latiguillos per uns de 50 cm»: la peça nova és com la vella (inox, 3/8) amb la mida nova
             pos = M.troba_linia(entrada.get('estat') or {}, a['de'])
             if pos:
