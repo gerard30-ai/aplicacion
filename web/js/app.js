@@ -387,7 +387,7 @@ function obreAjustos() { pintaAjustos(); llistaMics(); ajustos.classList.add('ob
 function tancaAjustos() { ajustos.classList.remove('obert'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { tancaAjustos(); } });
 function pintaAjustos() {
-  const tm = localStorage.getItem('tema') || 'clar';
+  const tm = localStorage.getItem('tema') || 'fosc';
   document.querySelectorAll('.tema').forEach(b => b.classList.toggle('act', b.dataset.tema === tm));
   document.querySelectorAll('[data-idioma]').forEach(b => b.classList.toggle('act', b.dataset.idioma === IDIOMA));
 }
@@ -406,7 +406,7 @@ let tC; cq.oninput = () => { clearTimeout(tC); tC = setTimeout(async () => {
   cres.innerHTML = d.resultats.map(r => `<tr><td>${esc(r.descripcio)}<div class="mut pet">${esc(r.categoria || '')}</div></td><td class="pet">${esc(r.ref || r.codi)}</td><td><span class="xip">${esc(r.font)}</span></td><td style="text-align:right;white-space:nowrap">${eur(r.pvp)}</td></tr>`).join('') || `<tr><td colspan=4 class="mut">${t('sense_res')}</td></tr>`;
 }, 200); };
 api('/api/fonts').then(f => cfonts.textContent = f.map(x => `${x.nom}: ${x.n.toLocaleString('ca-ES')}`).join(' · '));
-carregaLlista().then(ps => { if (ps.length) obre(ps[0].id); else nouPressupost(); setTimeout(buidaCua, 1500); });
+carregaLlista().then(() => setTimeout(buidaCua, 1500));   // s'obre al taulell de feines
 
 // ---------- partides pròpies ----------
 let PARTS = [], PE = null;
@@ -445,7 +445,7 @@ async function esborraP(id, num) {
   if (!confirm(t('confirma_esborrar', {n: num}))) return;
   await api('/api/pressupostos/' + id, {method: 'DELETE'}); toast(t('esborrat', {n: num}));
   const ps = await carregaLlista();
-  if (P && P.id === id) { P = null; if (ps.length) obre(ps[0].id); else nouPressupost(); }
+  if (P && P.id === id) { if (window.anarInici) anarInici(); else { P = null; if (ps.length) obre(ps[0].id); else nouPressupost(); } }
 }
 
 // ---------- parts de feina ----------

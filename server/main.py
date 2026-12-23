@@ -870,6 +870,17 @@ from . import extres
 extres.instala(app, cal_usuari, cal_propietari, cal_oficial, config_usuari)
 from . import factures
 factures.instala(app, cal_propietari, config_usuari)
+def _pdf_versio(eid, pid, versio, refresca=True):
+    p = db.q("SELECT numero FROM pressupostos WHERE id=? AND usuari_id=?", (pid, eid), un=True)
+    if not p: return None
+    if versio == 'client' and refresca:
+        from .pressupost.clona import PDFIUM
+        with PDFIUM: _refresca_opcions(eid, pid)
+    return os.path.join(flux.carpeta(eid, p['numero']), f"{p['numero']}_{versio}.pdf")
+from . import taulell
+taulell.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p, v, refresca=True: _pdf_versio(e, p, v, refresca), config_usuari)
+from . import enviament
+enviament.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p: _pdf_client(e, p), config_usuari, None)
 @app.post('/api/adjunts/{aid}/analitza')
 async def api_adjunt_analitza(aid: int, req: Request, u=Depends(cal_oficial)):
     a = db.q("SELECT * FROM adjunts WHERE id=? AND empresa_id=?", (aid, u['id']), un=True)

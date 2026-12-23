@@ -1,5 +1,5 @@
 // Tema clar/fosc (es guarda al navegador). 'sistema' segueix el del Windows/mòbil
-function aplicaTema(t = localStorage.getItem('tema') || 'clar') {
+function aplicaTema(t = localStorage.getItem('tema') || 'fosc') {
   const fosc = t === 'fosc' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.tema = fosc ? 'fosc' : 'clar';
 }

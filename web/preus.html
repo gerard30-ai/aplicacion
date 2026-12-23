@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b59ff"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>Els meus preus</title>
-<script>(function(){var t=localStorage.getItem('tema')||'clar';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>Els meus preus</title>
+<script>(function(){var t=localStorage.getItem('tema')||'fosc';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
 <link rel="stylesheet" href="/static/css/estil.css"><style>
 :root{--bg:#faf9f6;--fg:#262624;--mut:#6f6e69;--line:#d6d3ca;--line2:#bfbcb2;--hover:#e9e7e0;--input:#fff;--paper:#fff;--accent:#2f6fe4;--ok:#1f8a4c}
 html[data-tema=fosc]{--bg:#1f1f1d;--fg:#ecebe6;--mut:#a09e97;--line:#3c3b37;--line2:#55534d;--hover:#2b2a27;--input:#2a2927;--paper:#262624;--accent:#6f9dfa;--ok:#4fc07f}
@@ -21,7 +21,7 @@ input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-rad
 .peu{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:14px 20px;display:flex;justify-content:center;gap:12px}
 .passos{padding-left:24px;margin:0}.passos li{margin:0 0 14px;padding-left:4px}.passos li::marker{font-weight:700;color:var(--accent)}
 @media(max-width:560px){h1{font-size:29px}.fila{flex-wrap:wrap}input{width:100px}}
-</style><link rel="stylesheet" href="/static/css/marca.css"><link rel="stylesheet" href="/static/css/disseny.css"></head><body>
+</style><link rel="stylesheet" href="/static/css/marca.css"><link rel="stylesheet" href="/static/css/lletres.css"><link rel="stylesheet" href="/static/css/disseny.css"></head><body>
 <div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><a class="bt" href="/app" id="tornar">← Tornar</a></div>
 <main>
  <h1 id="t_titol">Els meus preus</h1>

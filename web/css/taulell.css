@@ -1,0 +1,173 @@
+/* =====================================================================
+   «Taulell d'obra» (21/12/2026). Sense barra lateral: barra de dalt amb paraules grans,
+   inici = feines en carrils per estat, feina oberta = el PDF real a l'esquerra i el xat FIX a la dreta
+   (la caixa d'escriure i el micro sempre a la vista). Mòbil: barra de baix, micro al polze, xat en calaix.
+   ===================================================================== */
+body{display:grid!important;grid-template-rows:64px minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden;font-size:17px}
+#lateral,#barraMobil,#botoPanell,#obreLat,.pan-cap .tanca,.pan-cap .tornar{display:none!important}
+#tHead{grid-row:1;grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:0 24px;background:var(--side);border-bottom:1px solid var(--line);z-index:20;min-width:0}
+#tHead .marca span{font-size:19px}
+#tNav{display:flex;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+#tNav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;font-size:18px;font-weight:600;padding:0 14px;cursor:pointer;white-space:nowrap}
+#tNav button:hover{color:var(--fg)}#tNav button.act{color:var(--fg);border-bottom-color:var(--petroli)}
+#tQui{margin-left:auto;display:flex;align-items:center;gap:10px;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 5px;color:var(--fg);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+#tQui .avatar{background:var(--petroli)!important;color:#fff!important}
+.centre{grid-row:2;grid-column:1;min-height:0;min-width:0}
+#panell{display:none!important}
+.capcal{border-bottom:1px solid var(--line)!important}
+
+/* ---------- inici: taulell de feines ---------- */
+body.t-inici .capcal{display:none!important}
+body.t-inici #conv{background:var(--bg)}
+body.t-inici #buit{display:block!important;min-height:0;padding:0;text-align:left;animation:none}
+body.t-inici #buit>#bola,body.t-inici #buit>h1,body.t-inici #buit>p{display:none!important}
+body.t-inici .peu{max-width:860px;margin:0 auto;width:100%;padding-bottom:14px}
+.tb-cap{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;padding:26px 28px 6px}
+.tb-cap h1{margin:0!important;font-size:30px!important;flex:1;min-width:260px;font-family:var(--lletra-tit)!important}
+.tb-cap h1 small{display:block;font-size:17px;color:var(--mut);font-weight:500;margin-top:4px;letter-spacing:0}
+.tb-xif{display:flex;gap:10px}.tb-xif div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:150px}
+.tb-xif small{display:block;color:var(--mut);font-size:14px}.tb-xif b{font-size:22px;font-variant-numeric:tabular-nums}.tb-xif .ac b{color:var(--accent)}
+.tb-eines{display:flex;gap:10px;align-items:center;padding:14px 28px 0}
+.tb-eines input{max-width:360px;font-size:17px!important;padding:12px 16px!important}
+.tb-eines .b.nou{width:auto!important;min-height:48px!important;padding:0 20px!important;margin-left:auto}
+.tb-tabs{display:none}
+.taulell{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 28px 24px;align-items:start}
+.carril{background:var(--side);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:260px}
+.carril h3{display:flex!important;justify-content:space-between;align-items:center;margin:2px 4px 12px!important;font-size:15px!important;text-transform:uppercase;letter-spacing:.07em!important;color:var(--mut)!important;font-weight:700!important}
+.carril h3 span{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:0 9px;color:var(--fg);font-size:14px}
+.carril .buit-c{color:var(--mut);font-size:15px;padding:18px 6px;text-align:center}
+.feina{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line2);border-radius:12px;padding:14px;margin-bottom:10px;color:var(--fg);font:inherit;cursor:pointer;transition:border-color .15s}
+.feina:hover{border-color:var(--petroli)}
+.feina .ofi{grid-row:span 2;width:44px;height:44px;border-radius:10px;background:var(--side);border:1px solid var(--line);display:grid;place-items:center;color:var(--accent)}
+.feina .ofi svg{width:24px;height:24px}
+.feina .nm{font-size:20px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feina .ob{color:var(--mut);font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feina .pe{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding-top:9px;margin-top:6px}
+.feina .pe b{font-size:21px;font-variant-numeric:tabular-nums}.feina .pe span{color:var(--mut);font-size:14.5px;text-align:right}
+.feina .pe .av{color:var(--warn);font-weight:700}
+.tb-perduts{padding:0 28px 30px;color:var(--mut);font-size:15px}.tb-perduts button{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;cursor:pointer}
+
+/* ---------- micro gran ---------- */
+#mic{width:56px!important;height:56px!important;border-radius:50%!important;background:var(--petroli)!important;color:#fff!important;border:0!important}
+#mic svg,#mic .i{width:27px;height:27px}
+#mic.on{background:var(--danger)!important}
+body.t-inici #mic{width:68px!important;height:68px!important}body.t-inici #mic svg{width:32px;height:32px}
+
+/* ---------- feina oberta: el document a l'esquerra, el xat FIX a la dreta ---------- */
+body.t-doc{grid-template-columns:minmax(0,1fr) clamp(400px,34vw,560px)}
+body.t-doc #panell{display:flex!important;opacity:1!important;pointer-events:auto!important;transform:none!important;grid-row:2;grid-column:1;position:static!important;width:auto!important;margin:0!important;box-shadow:none!important;border-left:0!important;border-right:1px solid var(--line);flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+body.t-doc .centre{grid-column:2;background:var(--side);display:flex;flex-direction:column}
+body.t-doc #p-xat{flex:1;min-height:0;display:flex!important;flex-direction:column}
+body.t-doc #conv{flex:1;min-height:0;overflow:auto}
+body.t-doc .col{padding:20px 18px 10px!important}
+body.t-doc .m{font-size:17.5px;line-height:1.55}
+body.t-doc .m.jo{max-width:92%}
+body.t-doc .peu{flex:none;border-top:1px solid var(--line);background:var(--side);padding:12px 14px 10px}
+body.t-doc .capcal{height:auto!important;min-height:56px;padding:8px 14px!important;background:var(--side)}
+body.t-doc .capcal .titol{font-size:16px}
+#panell .pan-cap{position:static;background:var(--side);border-bottom:1px solid var(--line);padding:14px 22px!important}
+#panell .pc-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#panell .pc-top #panTitol{font-size:21px}
+.t-torna{background:none;border:0;color:var(--mut);font:inherit;font-size:17px;cursor:pointer;padding:6px 4px;display:inline-flex;align-items:center;gap:6px}
+.t-torna:hover{color:var(--fg)}
+#panell .pc-acc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#envBtn{min-height:54px;padding:0 26px!important;font-size:18px!important;font-weight:800!important;border-radius:12px!important}
+#dupBtn,#opcBtn,#pdfC,#pdfI{display:none!important}
+.t-mes{position:relative}
+.t-mes>button{min-height:54px;padding:0 20px;border-radius:12px;border:1px solid var(--line2);background:var(--paper);color:var(--fg);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.t-mes ul{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:40;list-style:none;margin:0;padding:6px;min-width:290px;background:var(--paper);border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 32px #0007}
+.t-mes.obert ul{display:block}
+.t-mes li button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:inherit;font-size:17px;padding:12px 12px;border-radius:8px;cursor:pointer}
+.t-mes li button:hover{background:var(--hover)}.t-mes li+li{border-top:1px solid var(--line)}
+.t-mes li button.perill{color:var(--danger)}
+#panell .estat-sel{margin-left:auto}
+#panell .pc-opc{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+#panell .seg button{font-size:16px!important;padding:9px 16px!important}
+#facBtn{min-height:44px}
+#panell .pan-cos{flex:1;min-height:0;overflow:auto;padding:18px 22px 40px}
+#panell .kpis{max-width:880px;margin:0 auto 14px}
+#pdfPags{display:flex;flex-direction:column;align-items:center;gap:20px}
+#pdfPags img{width:100%;max-width:880px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px var(--line2),0 10px 30px #0006;cursor:zoom-in}
+#pdfPags .carrega{color:var(--mut);padding:60px 0}
+body.amb-pdf #full{display:none}
+#intDet{max-width:980px;margin:0 auto}
+#intDet .int-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+#intDet .int-kpis div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#intDet .int-kpis small{display:block;color:var(--mut);font-size:14px}#intDet .int-kpis b{font-size:22px;font-variant-numeric:tabular-nums}
+#intDet .int-kpis .bo b{color:var(--ok)}
+#intDet table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px}
+#intDet th{background:var(--side);color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.05em;padding:10px;text-align:right;white-space:nowrap}
+#intDet th:first-child,#intDet td:first-child{text-align:left}
+#intDet td{padding:10px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+#intDet td small{display:block;color:var(--mut);font-size:13px}
+#intDet tr.cp td{background:var(--side);font-weight:800;text-align:left}
+#intDet .neg{color:var(--danger)}#intDet .pos{color:var(--ok)}
+#intDet .nota{color:var(--mut);font-size:15px;margin:12px 2px}
+#intDet .avis-i{background:var(--paper);border:1px solid var(--line2);border-left:4px solid var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+
+/* ---------- altres pàgines ---------- */
+body.t-pag .capcal{display:none!important}
+
+/* ---------- mòbil ---------- */
+#tBaix{display:none}
+@media(max-width:860px){
+  body{grid-template-rows:56px minmax(0,1fr) auto}
+  #tHead{padding:0 14px;gap:10px}#tNav{display:none}#tQui span.nom{display:none}#tQui{padding:4px;border:0}
+  #tBaix{display:flex;grid-row:3;grid-column:1/-1;background:var(--side);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+  #tBaix button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:9px 0 8px;cursor:pointer}
+  #tBaix button svg{width:25px;height:25px}#tBaix button.act{color:var(--fg)}#tBaix button.act svg{color:var(--accent)}
+  body.t-doc #tBaix{display:none}
+  .tb-cap{padding:16px 16px 4px}.tb-cap h1{font-size:25px!important;min-width:0}
+  .tb-xif{width:100%;overflow-x:auto}.tb-xif div{min-width:128px;padding:9px 12px;flex:none}.tb-xif b{font-size:19px}
+  .tb-eines{padding:12px 16px 0}.tb-eines input{max-width:none;flex:1}.tb-eines .b.nou{display:none!important}
+  .tb-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 2px;scrollbar-width:none}
+  .tb-tabs button{flex:none;background:var(--paper);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700}
+  .tb-tabs button.act{color:var(--fg);border-color:var(--petroli);background:var(--act)}
+  .taulell{display:block;padding:10px 16px 16px}.carril{background:none;border:0;padding:0;min-height:0}.carril h3{display:none!important}
+  .carril:not(.act){display:none}
+  .feina{padding:16px}.feina .nm{font-size:21px}.feina .pe b{font-size:22px}
+  body.t-inici .peu{padding:8px 12px 8px}
+  /* feina oberta: el full a pantalla completa, el xat és un calaix a baix amb la caixa i el micro sempre a la vista */
+  body.t-doc{grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) auto}
+  body.t-doc #panell{grid-row:2;grid-column:1;border:0}
+  body.t-doc .centre{grid-row:3;grid-column:1;border-top:1px solid var(--line2);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px #0007;max-height:78dvh}
+  body.t-doc .capcal{display:flex!important;min-height:44px;padding:4px 14px!important;cursor:pointer;justify-content:center}
+  body.t-doc .capcal .titol{display:none}
+  body.t-doc .capcal::before{content:"";width:44px;height:5px;border-radius:3px;background:var(--line2);position:absolute;top:7px;left:50%;transform:translateX(-50%)}
+  body.t-doc .capcal{position:relative}
+  body.t-doc:not(.xat-obert) #conv{display:none}
+  body.t-doc.xat-obert #conv{height:52dvh;flex:none}
+  .t-xat-et{font-size:15px;font-weight:700;color:var(--mut);margin-top:8px}
+  #panell .pan-cap{padding:10px 14px!important}#panell .pc-top{margin-bottom:8px}#panell .pc-top #panTitol{font-size:18px}
+  #panell .pc-acc{gap:8px}#envBtn{flex:1 1 100%;order:-1;min-height:58px;font-size:19px!important;justify-content:center}
+  .t-mes ul{left:auto;right:0;min-width:min(300px,90vw)}
+  #panell .estat-sel{margin-left:auto}
+  #panell .pan-cos{padding:10px 8px 30px}
+  #pdfPags{gap:12px}#pdfPags img{box-shadow:0 0 0 1px var(--line2)}
+  #intDet .int-kpis{grid-template-columns:1fr 1fr}
+  #intDet table{font-size:14px}#intDet .c-opt{display:none}
+  #mic{width:58px!important;height:58px!important}
+  body.t-doc .peu{padding:8px 10px 10px}
+  body.t-doc .avis-peu{display:none}
+}
+#pdfPags[hidden],#intDet[hidden]{display:none!important}
+@media(max-width:860px){
+  #mic{display:inline-flex!important;align-items:center;justify-content:center}
+  body.t-doc #panell .pc-top .perill,body.t-doc #panell .fin{display:none!important}
+  body.t-doc:not(.t-int) #kpisP{display:none}
+  body.t-doc #panell .pc-opc{margin-top:8px}
+  body.t-doc.xat-obert .centre{position:fixed;left:0;right:0;bottom:0;z-index:30;height:86dvh;max-height:none;display:flex;flex-direction:column}
+  body.t-doc.xat-obert #conv{flex:1;height:auto}
+  body.t-doc.xat-obert::after{content:"";position:fixed;inset:0;background:#0008;z-index:25}
+}
+body.t-doc #panell{z-index:1!important}
+@media(max-width:860px){body.t-doc.xat-obert .centre{z-index:31}}
+body.t-inici #inici{max-width:none!important;margin:0!important;display:block!important;width:100%}
+body.t-inici #buit h1::after{display:none!important}
+body.t-inici #msgs{display:none}
+@media(max-width:860px){
+  #p-partides .col>div:first-child,#p-partides h2+p{flex-wrap:wrap}
+  #p-informes .kpis{grid-template-columns:1fr 1fr!important}#p-informes table{display:block;overflow-x:auto}
+  #p-partides .graella,#p-partides [style*="grid-template-columns"]{grid-template-columns:1fr!important}
+}
+.feina .pe b small.iva{font-size:13px;font-weight:600;color:var(--mut);font-family:var(--lletra)!important}
