@@ -1,0 +1,150 @@
+"""Biblioteca comuna de partides de lampista (biblioteca_partides.txt).
+Cada partida porta materials com a CERCA al catàleg (tarifes PVP) + un preu de referència orientatiu.
+En resoldre-la per a una empresa: es busca cada material al seu catàleg (amb les seves marques preferides) i
+es tria el candidat que s'assembla més al preu de referència; si no n'hi ha cap de raonable, es fa servir la referència."""
+import json, os, re, threading
+from fastapi import Depends, HTTPException, Request
+from .. import db
+from ..rag.text import normalitza, termes_consulta
+
+FITXER = os.path.join(os.path.dirname(__file__), 'biblioteca_partides.txt')
+FONTS_NO = ('partides_salfon',)   # són partides, no materials
+_cau = {}; _pany = threading.Lock()
+
+
+def carrega():
+    """Llegeix el fitxer. Retorna una llista de partides amb id estable (ofici + ordre)."""
+    if 'llista' in _cau: return _cau['llista']
+    out = []; ofici = capitol = ''; pm = 0.0; n = {}
+    for linia in open(FITXER, encoding='utf-8'):
+        linia = linia.rstrip('\n')
+        if not linia.strip() or linia.startswith('# '): continue
+        if linia.startswith('## '):
+            ofici, capitol, pm = [x.strip() for x in linia[3:].split('|')]; pm = float(pm); continue
+        cs = linia.split('|')
+        nom, unitat, ho, ha, mats = cs[:5]; nota = cs[5].strip() if len(cs) > 5 else ''
+        mt = []
+        for m in filter(None, (x.strip() for x in mats.split(';'))):
+            cerca, q, ref = m.split('@'); q = float(q)
+            if q > 0: mt.append({'cerca': cerca.strip(), 'q': q, 'ref': float(ref)})
+        pre = normalitza(ofici)[:3].upper(); n[pre] = n.get(pre, 0) + 1
+        out.append({'id': f'{pre}{n[pre]:03d}', 'ofici': ofici, 'capitol': capitol, 'nom': nom.strip(), 'unitat': unitat.strip(),
+                    'hores_oficial': float(ho), 'hores_ajudant': float(ha), 'petit_material_pct': pm, 'materials': mt, 'nota': nota})
+    _cau['llista'] = out; return out
+
+
+def per_id(i):
+    for p in carrega():
+        if p['id'] == i: return p
+    return None
+
+
+def preu_ref(p, cfg):
+    """Preu orientatiu sense catàleg (material de referència + mà d'obra de l'empresa)."""
+    mat = sum(m['q'] * m['ref'] for m in p['materials']) * (1 + p['petit_material_pct'] / 100)
+    mo = p['hores_oficial'] * float(cfg.get('preu_oficial') or 40) + p['hores_ajudant'] * float(cfg.get('preu_ajudant') or 30)
+    return round(mat + mo, 2), round(mat, 2), round(mo, 2)
+
+
+_SPEC = re.compile(r'(?i)\b(\d+p(?:\+n)?|\d+(?:,\d+)?\s?(?:a|ma|l|mm)|m-\d+)\b')
+
+def _specs_ok(cerca, desc):
+    """Les dades tècniques de la cerca (2P, 40A, 30mA, 80L, M-20...) han de sortir a la descripció; i res de gas si no es demana."""
+    d = re.sub(r'\s+', '', desc.lower()).replace('1mod', '')
+    for t in _SPEC.findall(cerca):
+        t = re.sub(r'\s+', '', t.lower())
+        if t not in d: return False
+    for w in ('gas', 'recambio', 'repuesto', 'cuchilla', 'tijera', 'herramienta', 'llave de montaje'):
+        if re.search(r'(?i)\b' + w + r'\b', desc) and not re.search(r'(?i)\b' + w + r'\b', cerca): return False
+    return True
+
+def tria(cands, ref):
+    cerca = cands[0].get('_cerca', '') if cands else ''
+    """De tots els candidats, el que té el preu més a prop de la referència (en proporció), dins de ×0,4 .. ×2,5."""
+    bons = [c for c in cands if c.get('pvp') and c.get('tipus') != 'partida' and c.get('font') not in FONTS_NO and _specs_ok(cerca, c.get('descripcio') or '')]
+    if not bons: return None
+    if not ref: return bons[0]
+    import math
+    dins = [c for c in bons if 0.33 <= c['pvp'] / ref <= 3]
+    if not dins: return None
+    # el primer del cercador ja és el més pertinent (marca preferida...): només se'l salta si un altre és molt més a prop del preu
+    primer = dins[0]; millor = min(dins[:6], key=lambda c: abs(math.log(c['pvp'] / ref)))
+    return primer if abs(math.log(primer['pvp'] / ref)) <= abs(math.log(millor['pvp'] / ref)) + 0.5 else millor
+
+
+def resol(p, cercador, marques=(), cfg=None):
+    """Partida amb materials concrets del catàleg (art, ref, preu) i preu total."""
+    cfg = cfg or {}; comps = []; trobats = 0
+    for m in p['materials']:
+        c = None
+        try: c = tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques))], m['ref'])
+        except Exception: c = None
+        if c:
+            trobats += 1
+            comps.append({'art': c['descripcio'], 'q': m['q'], 'p': round(float(c['pvp']), 3), 'ref': c.get('ref') or c.get('codi') or '', 'font': c.get('font'), 'cerca': m['cerca']})
+        else:
+            comps.append({'art': m['cerca'].upper() + ' (preu orientatiu)', 'q': m['q'], 'p': m['ref'], 'ref': '', 'font': 'referència', 'cerca': m['cerca']})
+    pm = sum(c['q'] * c['p'] for c in comps) * p['petit_material_pct'] / 100
+    if pm > 0.005: comps.append({'art': f"PETIT MATERIAL ({p['petit_material_pct']:g} %)", 'q': 1, 'p': round(pm, 2), 'ref': '', 'font': 'petit material', 'cerca': ''})
+    mat = sum(c['q'] * c['p'] for c in comps)
+    mo = p['hores_oficial'] * float(cfg.get('preu_oficial') or 40) + p['hores_ajudant'] * float(cfg.get('preu_ajudant') or 30)
+    return {**p, 'components': comps, 'material': round(mat, 2), 'ma_obra': round(mo, 2), 'preu': round(mat + mo, 2),
+            'trobats': trobats, 'total_materials': len(p['materials'])}
+
+
+def cerca(q, ofici=None):
+    llista = carrega()
+    if ofici: llista = [p for p in llista if p['ofici'] == ofici]
+    if not (q or '').strip(): return llista
+    grups = termes_consulta(q); res = []
+    for p in llista:
+        w = normalitza(' '.join([p['nom'], p['capitol'], p['ofici'], p['nota']])).split()
+        enc = sum(1 for g in grups if any(x.startswith(t) for t in g for x in w))
+        if enc and (enc == len(grups) or enc >= len(grups) - 1 and len(grups) > 2): res.append((enc, p))
+    return [p for _, p in sorted(res, key=lambda x: -x[0])]
+
+
+def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
+    def _cfg(u): return config_usuari(u['id']) or {}
+
+    @app.get('/api/biblioteca')
+    def api_llista(q: str = '', ofici: str = '', u=Depends(cal_oficial)):
+        cfg = _cfg(u); ps = cerca(q, ofici or None)
+        oficis = []
+        for p in carrega():
+            if p['ofici'] not in oficis: oficis.append(p['ofici'])
+        meves = {r['nom'] for r in db.q("SELECT nom FROM partides WHERE usuari_id=?", (u['id'],))}
+        return {'oficis': oficis, 'total': len(carrega()),
+                'partides': [{k: p[k] for k in ('id', 'ofici', 'capitol', 'nom', 'unitat', 'hores_oficial', 'hores_ajudant')}
+                             | {'preu_aprox': preu_ref(p, cfg)[0], 'materials': len(p['materials']), 'ja_meva': p['nom'].upper() in meves} for p in ps]}
+
+    @app.get('/api/biblioteca/{pid}')
+    def api_una(pid: str, u=Depends(cal_oficial)):
+        p = per_id(pid)
+        if not p: raise HTTPException(404, 'Partida no trobada')
+        cfg = _cfg(u); r = resol(p, cercador(u['id']), cfg.get('marques') or [], cfg)
+        if u.get('rol_empresa', 'propietari') != 'propietari':   # els altres no veuen el detall de preus de material
+            r = {k: v for k, v in r.items() if k != 'components'}
+        return r
+
+    @app.post('/api/biblioteca/importa')
+    async def api_importa(req: Request, u=Depends(cal_propietari)):
+        d = await req.json(); ids = d.get('ids') or []
+        if d.get('totes'): ids = [p['id'] for p in carrega() if not d.get('ofici') or p['ofici'] == d['ofici']]
+        cfg = _cfg(u); cerc = cercador(u['id']); marques = cfg.get('marques') or []
+        meves = {r['nom'] for r in db.q("SELECT nom FROM partides WHERE usuari_id=?", (u['id'],))}
+        fetes = 0; saltades = 0
+        with _pany:
+            for i in ids[:500]:
+                p = per_id(i)
+                if not p: continue
+                if p['nom'].upper() in meves: saltades += 1; continue
+                r = resol(p, cerc, marques, cfg)
+                comps = [{'art': c['art'][:200], 'q': c['q'], 'p': c['p'], 'ref': c['ref']} for c in r['components']]
+                db.q("INSERT INTO partides(usuari_id, nom, unitat, components, hores_oficial, hores_ajudant, notes) VALUES (?,?,?,?,?,?,?)",
+                     (u['id'], p['nom'].upper(), p['unitat'], json.dumps(comps, ensure_ascii=False), p['hores_oficial'], p['hores_ajudant'],
+                      f"Biblioteca {p['id']} · {p['ofici']} · {p['capitol']}" + (f" · {p['nota']}" if p['nota'] else '')))
+                meves.add(p['nom'].upper()); fetes += 1
+        return {'afegides': fetes, 'ja_hi_eren': saltades}
+
+    return True

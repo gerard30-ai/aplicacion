@@ -1,0 +1,321 @@
+# Biblioteca comuna de partides de lampista (electricitat, aigua, calefacció, clima...).
+# Feta per nosaltres (no copiada de cap base de preus). No porta preus de cap empresa:
+#   cada material porta una CERCA al catàleg de tarifes PVP i un PREU DE REFERÈNCIA orientatiu (€, sense IVA)
+#   que només es fa servir si el catàleg no troba la peça o en troba una de massa diferent.
+# Format:
+#   ## Ofici|Capítol|petit material %
+#   nom|unitat|hores oficial|hores ajudant|cerca@quantitat@preu_ref; ...|nota (opcional)
+# Les hores són per unitat, amb el tub encastat o en superfície sense obra de paleta (la regata i el tapat són partides a part).
+
+## Electricitat|Punts de llum i endolls|5
+Punt de llum senzill (interruptor + punt de llum)|ud|0.75|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; interruptor@1@6; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum doble (doble interruptor + 2 punts)|ud|1.1|0|tubo corrugado M-20@14@0.6; cable H07Z1-K 1,5@42@0.75; doble interruptor@1@9; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum commutat (2 commutadors)|ud|1.25|0|tubo corrugado M-20@12@0.6; cable H07Z1-K 1,5@40@0.75; conmutador@2@6.5; caja empotrar mecanismo@2@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum encreuat (2 commutadors + 1 encreuament)|ud|1.8|0|tubo corrugado M-20@18@0.6; cable H07Z1-K 1,5@62@0.75; conmutador@2@6.5; cruzamiento@1@11; caja empotrar mecanismo@3@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum amb polsador i telerruptor|ud|1.5|0|tubo corrugado M-20@14@0.6; cable H07Z1-K 1,5@40@0.75; pulsador@2@7; telerruptor@1@38; caja empotrar mecanismo@2@0.7
+Punt de llum amb detector de presència|ud|1|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; detector presencia techo@1@38; caja registro empotrar 100x100@0.5@2.5
+Punt de llum amb regulador (dimmer LED)|ud|1|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; regulador led@1@45; caja empotrar mecanismo@1@0.7
+Punt de llum addicional (des d'un punt existent)|ud|0.5|0|tubo corrugado M-20@5@0.6; cable H07Z1-K 1,5@12@0.75; caja registro empotrar 100x100@0.25@2.5
+Punt d'endoll 16 A (circuit C2)|ud|0.75|0|tubo corrugado M-25@8@0.75; cable H07Z1-K 2,5@26@1.1; base enchufe schuko@1@6.5; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.3@2.5
+Punt d'endoll doble 16 A|ud|0.95|0|tubo corrugado M-25@8@0.75; cable H07Z1-K 2,5@26@1.1; base enchufe schuko@2@6.5; caja empotrar doble@1@3.8; marco 2 elementos@1@6
+Punt d'endoll de cuina/bany 16 A (circuit C5)|ud|0.8|0|tubo corrugado M-25@8@0.75; cable H07Z1-K 2,5@26@1.1; base enchufe schuko@1@6.5; caja empotrar mecanismo@1@0.7
+Punt d'endoll de forn/placa 25 A (circuit C3)|ud|1.2|0|tubo corrugado M-32@10@1.1; cable H07Z1-K 6@32@2.8; base enchufe 25A cocina@1@14; caja empotrar mecanismo@1@0.7
+Punt de rentadora, rentaplats o termo (circuit C4)|ud|0.9|0|tubo corrugado M-25@10@0.75; cable H07Z1-K 4@32@1.9; base enchufe schuko@1@6.5; caja empotrar mecanismo@1@0.7
+Punt d'endoll estanc IP55 en superfície|ud|0.9|0|tubo rigido PVC 20@6@1.4; cable H07Z1-K 2,5@20@1.1; base enchufe estanca superficie@1@9; caja estanca@1@3.5
+Punt d'endoll exterior (terrassa/jardí)|ud|1.3|0|tubo rigido PVC 20@10@1.4; cable H07Z1-K 2,5@32@1.1; base enchufe estanca superficie@1@9; caja estanca@1@3.5
+Endoll amb USB (A+C)|ud|0.8|0|tubo corrugado M-25@8@0.75; cable H07Z1-K 2,5@26@1.1; base enchufe usb@1@32; caja empotrar mecanismo@1@0.7
+Punt de llum de superfície (canal o tub rígid)|ud|1|0|canal PVC 40x16@6@3; cable H07Z1-K 1,5@24@0.75; interruptor superficie@1@7; caja registro superficie@0.5@3
+Punt d'endoll de superfície (canal o tub rígid)|ud|1|0|canal PVC 40x16@6@3; cable H07Z1-K 2,5@22@1.1; base enchufe superficie@1@7
+Base d'endoll industrial CETAC 16 A 2P+T|ud|1|0|tubo rigido PVC 25@6@1.8; cable RZ1-K 3G2,5@8@1.6; base cetac 16A 2P+T@1@14; caja estanca@1@3.5
+Base d'endoll industrial CETAC 32 A 3P+N+T|ud|1.5|0|tubo rigido PVC 32@6@2.5; cable RZ1-K 5G6@8@7; base cetac 32A 3P+N+T@1@32
+Canvi de mecanisme (interruptor o endoll)|ud|0.25|0|interruptor@1@6
+Canvi de tots els mecanismes d'un pis (per peça)|ud|0.2|0|marco simple@1@2; interruptor@1@6
+Línia de 2,5 mm² en tub encastat|m|0.12|0|tubo corrugado M-25@1@0.75; cable H07Z1-K 2,5@3@1.1
+Línia de 1,5 mm² en tub encastat|m|0.1|0|tubo corrugado M-20@1@0.6; cable H07Z1-K 1,5@3@0.75
+Línia de 6 mm² en tub encastat|m|0.15|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 6@3@2.8
+Línia de 10 mm² en tub encastat|m|0.18|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 10@3@4.5
+Línia en safata o canal per a superfície (2,5 mm²)|m|0.15|0|canal PVC 40x16@1@3; cable H07Z1-K 2,5@3@1.1
+Cablejat nou d'un circuit existent (sense tub nou)|m|0.06|0|cable H07Z1-K 2,5@3@1.1
+Caixa de registre encastada|ud|0.3|0|caja registro empotrar 100x100@1@2.5; wago borna 2,5mm@6@1
+Timbre (polsador + timbre)|ud|0.9|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@20@0.75; pulsador@1@7; timbre@1@20
+
+## Electricitat|Quadres i protecció|3
+Quadre bàsic d'habitatge (IGA + diferencial + 5 circuits)|ud|4|0|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 16A@2@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40; protector sobretensiones@1@95; peine conexion@1@12
+Quadre elevat d'habitatge (IGA + 2 diferencials + 9 circuits)|ud|6|4|caja distribucion empotrar 36 modulos@1@70; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA@2@108; magnetotermico 1P+N 10A@2@40; magnetotermico 1P+N 16A@4@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@2@40; protector sobretensiones@1@95; peine conexion@2@12
+Quadre de local petit (fins a 6 circuits)|ud|5|0|caja distribucion superficie 24 modulos@1@45; magnetotermico 2P 32A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 16A@4@40; magnetotermico 1P+N 10A@2@40; peine conexion@1@12
+Quadre trifàsic (IGA 4P + diferencial 4P + 6 circuits)|ud|7|3|caja distribucion superficie 36 modulos@1@70; magnetotermico 4P 32A@1@170; diferencial 4P 40A@1@190; magnetotermico 1P+N 16A@4@40; magnetotermico 4P 16A@2@170; peine conexion@2@12
+Subquadre de planta o garatge|ud|3|0|caja distribucion superficie 12 modulos@1@22; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 16A@2@40; magnetotermico 1P+N 10A@1@40
+Afegir circuit al quadre (magnetotèrmic + línia fins a 10 m)|ud|1.5|0|magnetotermico 1P+N 16A@1@40; tubo corrugado M-25@10@0.75; cable H07Z1-K 2,5@30@1.1
+Afegir diferencial al quadre|ud|0.75|0|diferencial 2P 40A 30mA@1@108
+Canvi de diferencial (2P 40 A 30 mA)|ud|0.6|0|diferencial 2P 40A 30mA@1@108
+Canvi de diferencial superimmunitzat (classe A/SI)|ud|0.6|0|diferencial 2P 40A 30mA superinmunizado@1@170
+Canvi de magnetotèrmic|ud|0.35|0|magnetotermico 1P+N 16A@1@40
+Protector de sobretensions transitòries i permanents|ud|0.75|0|protector sobretensiones transitorias permanentes@1@120
+Interruptor general automàtic (IGA) 2P|ud|0.6|0|magnetotermico 2P 40A@1@75
+Diferencial rearmable automàtic|ud|0.75|0|diferencial rearme automatico@1@280
+Rellotge horari / programador al quadre|ud|0.75|0|interruptor horario@1@60
+Contactor modular 25 A|ud|0.75|0|contactor 25a@1@130
+Limitador de sobretensions per a local (tipus 2, 4P)|ud|1|0|protector sobretensiones 4P tipo 2@1@160
+Presa de terra (pica + cable + connexió)|ud|2|1|pica toma tierra 2m@1@14; cable cobre desnudo 35@10@6; grapa pica@1@3; arqueta registro tierra@1@25
+Revisió i ordenació d'un quadre existent|ud|1.5|0|wago borna 2,5mm@10@1; brida@20@0.05
+Certificat i butlletí elèctric (CIE) habitatge|ud|2.5|0|
+Mesura d'aïllament i terra amb informe|ud|1.5|0|
+
+## Electricitat|Escomesa, comptadors i línies generals|3
+Derivació individual monofàsica (per metre)|m|0.3|0.2|tubo rigido PVC 40@1@3.5; cable RZ1-K 1x10@3@2.8
+Derivació individual trifàsica (per metre)|m|0.4|0.2|tubo rigido PVC 50@1@5; cable RZ1-K 1x16@5@4
+Mòdul de comptador individual (CPM) amb ICP|ud|3|1|caja proteccion medida CPM2-D2@1@120; fusible NH 63A@2@6; cable RZ1-K 1x16@6@4
+Caixa general de protecció (CGP)|ud|4|2|caja general proteccion CGP 100A@1@140; fusible NH 100A@3@8
+Ampliació de potència monofàsica (canvi d'IGA i línia)|ud|4|0|magnetotermico 2P 40A@1@75; cable RZ1-K 1x10@20@2.8
+Pas de monofàsic a trifàsic (quadre i línia)|ud|10|4|caja distribucion superficie 36 modulos@1@70; magnetotermico 4P 32A@1@170; diferencial 4P 40A@1@190; cable RZ1-K 1x10@40@2.8
+Línia de 4x6 mm² + T en tub (per metre)|m|0.2|0.1|tubo corrugado M-32@1@1.1; cable RZ1-K 5G6@1.1@7
+Línia de 3x2,5 mm² manguera (per metre)|m|0.08|0|cable RZ1-K 3G2,5@1.1@1.6; brida@1@0.05
+Línia de 3x6 mm² manguera (per metre)|m|0.1|0|cable RZ1-K 3G6@1.1@4
+
+## Electricitat|Il·luminació|3
+Downlight LED encastat (fins a 18 W)|ud|0.4|0|downlight led@1@18
+Downlight LED estanc de bany|ud|0.45|0|downlight led estanco IP65@1@22
+Plafó LED de sostre|ud|0.45|0|plafon led@1@40
+Pantalla LED estanca 120 cm|ud|0.6|0|pantalla estanca led 120@1@35
+Panell LED 60x60 encastat|ud|0.6|0|panel led 60x60@1@38
+Tira LED amb perfil d'alumini (per metre)|m|0.4|0|tira led@1@9; perfil aluminio tira led@1@6
+Font d'alimentació per tira LED|ud|0.3|0|fuente alimentacion led 24V@1@30
+Aplic de paret exterior|ud|0.6|0|aplique exterior led@1@35
+Projector LED exterior 50 W|ud|0.75|0|proyector led 50W@1@32
+Lluminària d'emergència 100 lm|ud|0.5|0|emergencia led 100 lumenes@1@38
+Lluminària d'emergència 300 lm|ud|0.5|0|emergencia led 300 lumenes@1@55
+Canvi de fluorescent per pantalla LED|ud|0.5|0|pantalla estanca led 120@1@35
+Penjar llum del client (sense subministrament)|ud|0.5|0|wago borna 2,5mm@3@1
+Balisa o punt de llum de jardí|ud|1.2|0.5|baliza led jardin@1@60; cable RV-K 3G1,5@8@1.2; tubo corrugado M-20@8@0.6
+Detector de moviment exterior|ud|0.6|0|detector movimiento exterior@1@22
+
+## Electricitat|Telecomunicacions, porter i seguretat|5
+Presa de TV/SAT (punt nou)|ud|0.8|0|tubo corrugado M-20@10@0.6; cable coaxial@12@0.6; toma tv@1@15; caja empotrar mecanismo@1@0.7
+Presa de dades RJ45 cat. 6 (punt nou)|ud|0.9|0|tubo corrugado M-20@10@0.6; cable utp categoria 6@12@1.3; toma rj45 cat6@1@15; caja empotrar mecanismo@1@0.7
+Instal·lació d'antena TDT (antena + amplificador + 4 preses)|ud|5|2|antena uhf@1@45; amplificador mastil@1@40; fuente alimentacion amplificador@1@25; derivador 4 salidas@1@18; cable coaxial@40@0.6; toma tv@4@15
+Porter electrònic d'àudio (1 habitatge)|ud|3|0|kit portero@1@130; cable manguera telefonica@25@0.5
+Videoporter (1 habitatge)|ud|4|0|kit videoportero@1@260; cable manguera telefonica@25@0.5
+Canvi del telèfon del porter|ud|0.75|0|telefono portero universal@1@35
+Canvi de monitor de videoporter|ud|1|0|monitor videoportero@1@150
+Rack de comunicacions de paret 6U|ud|2|0|armario rack 6U@1@90; regleta rack enchufes@1@25; panel parcheo cat6@1@45
+Càmera de vigilància IP|ud|1.2|0|camara ip exterior@1@70; cable utp categoria 6@20@1.3
+Detector de fum autònom|ud|0.25|0|detector humo autonomo@1@18
+Punt d'accés wifi de sostre|ud|1|0|punto acceso wifi techo@1@90; cable utp categoria 6@20@1.3
+
+## Electricitat|Recàrrega de vehicle elèctric|3
+Punt de recàrrega VE 7,4 kW (habitatge, fins a 15 m)|ud|6|0|cargador vehiculo electrico 7,4kW@1@750; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA clase A@1@200; cable RZ1-K 3G10@15@6.5; tubo rigido PVC 32@15@2.5; protector sobretensiones@1@95
+Punt de recàrrega VE 7,4 kW (garatge comunitari, fins a 40 m)|ud|10|4|cargador vehiculo electrico 7,4kW@1@750; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA clase A@1@200; cable RZ1-K 3G10@40@6.5; bandeja rejilla 100@40@6; caja proteccion medida CPM2-D2@1@120
+Punt de recàrrega VE 11 kW trifàsic|ud|8|2|cargador vehiculo electrico 11kW trifasico@1@950; magnetotermico 4P 25A@1@170; diferencial 4P 40A@1@190; cable RZ1-K 5G6@20@7; tubo rigido PVC 32@20@2.5
+Base d'endoll reforçada per a VE (mode 2)|ud|3|0|base enchufe schuko reforzada vehiculo@1@45; magnetotermico 1P+N 16A@1@40; diferencial 2P 40A 30mA clase A@1@200; cable RZ1-K 3G2,5@15@1.6
+Gestor de càrrega dinàmic (balanceig de potència)|ud|1.5|0|medidor energia carga dinamica@1@120
+
+## Electricitat|Fotovoltaica i bateries|3
+Instal·lació FV d'autoconsum 3 kW (coberta inclinada)|ud|16|10|panel solar 500W@7@150; inversor red monofasico 3kW@1@750; estructura coplanar panel@7@35; cable solar H1Z2Z2-K 1X6@40@3; conector MC4@4@3; magnetotermico 2P 16A@1@75; diferencial 2P 40A 30mA@1@108; protector sobretensiones dc@1@80
+Instal·lació FV d'autoconsum 5 kW (coberta inclinada)|ud|22|14|panel solar 500W@11@150; inversor red monofasico 5kW@1@1000; estructura coplanar panel@11@35; cable solar H1Z2Z2-K 1X6@60@3; conector MC4@6@3; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; protector sobretensiones dc@1@80
+Instal·lació FV d'autoconsum 5 kW (coberta plana, estructura inclinada)|ud|24|16|panel solar 500W@11@150; inversor red monofasico 5kW@1@1000; estructura triangular panel cubierta plana@11@55; cable solar H1Z2Z2-K 1X6@60@3; conector MC4@6@3; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; protector sobretensiones dc@1@80
+Instal·lació FV d'autoconsum 8 kW trifàsica|ud|32|20|panel solar 500W@18@150; inversor red trifasico 8kW@1@1500; estructura coplanar panel@18@35; cable solar H1Z2Z2-K 1X6@90@3; conector MC4@8@3; magnetotermico 4P 20A@1@170; diferencial 4P 40A@1@190; protector sobretensiones dc@1@80
+Bateria de liti 5 kWh (amb inversor híbrid)|ud|4|0|bateria litio 5kWh@1@2200
+Inversor híbrid 5 kW (canvi o ampliació)|ud|4|0|inversor hibrido 5kW@1@1500
+Mòdul FV addicional (ampliació)|ud|1|0.8|panel solar 500W@1@150; estructura coplanar panel@1@35; cable solar H1Z2Z2-K 1X6@6@3; conector MC4@2@3
+Mesurador d'energia (vatímetre) per a autoconsum|ud|1|0|medidor energia monofasico@1@90
+Legalització d'autoconsum (memòria, CIE i tràmits)|ud|8|0|
+Instal·lació aïllada 12/24 V (caseta: 2 plaques + bateria)|ud|10|4|panel solar 500W@2@150; regulador carga mppt@1@150; bateria litio 2,4kWh@1@900; inversor aislada 1500W@1@350; cable solar H1Z2Z2-K 1X6@20@3
+
+## Fontaneria|Distribució d'aigua|5
+Punt d'aigua freda (presa nova multicapa)|ud|1|0|tubo multicapa 16@6@2.2; codo multicapa 16@2@5; te multicapa 16@1@6; aislamiento tubo 16@6@0.8; llave de paso@1@9
+Punt d'aigua freda i calenta (presa nova multicapa)|ud|1.6|0|tubo multicapa 16@12@2.2; codo multicapa 16@4@5; te multicapa 16@2@6; aislamiento tubo 16@12@0.8; llave de paso@2@9
+Canonada multicapa 16 mm (per metre)|m|0.2|0|tubo multicapa 16@1@2.2; aislamiento tubo 16@1@0.8; abrazadera@1@0.4
+Canonada multicapa 20 mm (per metre)|m|0.22|0|tubo multicapa 20@1@3; aislamiento tubo 20@1@0.9; abrazadera@1@0.4
+Canonada multicapa 26 mm (per metre)|m|0.25|0|tubo multicapa 26@1@4.5; aislamiento tubo 25@1@1.1; abrazadera@1@0.5
+Canonada PEX 16 mm (per metre)|m|0.18|0|tubo pex 16@1@1.3; tubo corrugado fontaneria@1@0.5
+Canonada de coure 15 mm (per metre)|m|0.3|0|tubo cobre 15@1@9; codo cobre 15@0.5@1.5; soldadura estaño@0.05@30
+Canonada de coure 22 mm (per metre)|m|0.35|0|tubo cobre 22@1@14; codo cobre 22@0.5@2.5; soldadura estaño@0.05@30
+Col·lector de distribució d'habitatge (6 sortides)|ud|2.5|0|colector distribucion 6 salidas@1@95; llave de paso@1@9; caja colector@1@40
+Clau de pas general 3/4"|ud|0.75|0|llave esfera 3/4@1@12
+Clau de pas encastada de 1/2"|ud|0.6|0|llave paso empotrar 1/2@1@20
+Clau d'escaire 1/2"x3/8"|ud|0.25|0|llave escuadra 1/2 3/8@1@6
+Reductor de pressió|ud|1|0|reductor presion 3/4@1@60
+Filtre d'aigua a l'entrada|ud|1|0|filtro agua autolimpiante 3/4@1@85
+Descalcificador domèstic|ud|4|0|descalcificador domestico@1@900; llave esfera 3/4@3@12; tubo multicapa 20@4@3
+Grup de pressió domèstic amb dipòsit|ud|5|1|grupo presion domestico@1@450; deposito acumulador 100L@1@180; llave esfera 1@3@18
+Bomba de pressió electrònica|ud|3|0|bomba presion electronica@1@350; llave esfera 1@2@18
+Escomesa d'aigua (comptador al nínxol)|ud|4|2|llave esfera 1@2@18; valvula retencion 1@1@12; tubo polietileno 25@6@1.5; enlace polietileno 25@4@5
+Renovació de muntant de comunitat (per planta)|ud|4|2|tubo multicapa 32@3@6; llave esfera 1@1@18; abrazadera@6@0.5
+Aïllament de canonada (per metre)|m|0.08|0|aislamiento tubo 22@1@1
+Antiariet (cop d'ariet)|ud|0.5|0|antiariete@1@25
+Comptador divisionari d'aigua|ud|1|0|contador agua 1/2@1@35; llave esfera 1/2@2@7
+
+## Fontaneria|Aparells sanitaris i aixetes|3
+Inodor compacte de sortida dual (bàsic)|ud|2.5|0|inodoro compacto salida dual@1@180; latiguillo inox 3/8@1@4; llave escuadra 1/2 3/8@1@6; silicona sanitaria@0.3@6; manguito inodoro@1@6
+Inodor compacte (qualitat, tapa amortiguada)|ud|2.5|0|inodoro compacto roca@1@380; latiguillo inox 3/8@1@4; llave escuadra 1/2 3/8@1@6; silicona sanitaria@0.3@6; manguito inodoro@1@6
+Inodor suspès amb cisterna encastada|ud|5|0|cisterna empotrada bastidor@1@220; inodoro suspendido@1@260; pulsador cisterna@1@40; manguito inodoro@1@6
+Lavabo amb peu (bàsic)|ud|2|0|lavabo con pedestal@1@90; sifon botella lavabo@1@26; valvula desague lavabo@1@10; latiguillo inox 3/8@2@4; llave escuadra 1/2 3/8@2@6
+Lavabo amb moble (60 cm)|ud|3|0|mueble base lavabo@1@230; sifon botella lavabo@1@26; valvula desague lavabo@1@10; latiguillo inox 3/8@2@4; llave escuadra 1/2 3/8@2@6
+Lavabo amb moble (80 cm, qualitat)|ud|3.5|0|mueble lavabo 80@1@480; sifon botella lavabo@1@26; valvula desague lavabo@1@10; latiguillo inox 3/8@2@4; llave escuadra 1/2 3/8@2@6
+Aixeta monocomandament de lavabo (bàsica)|ud|0.75|0|grifo monomando lavabo@1@45; latiguillo inox 3/8@2@4
+Aixeta monocomandament de lavabo (qualitat)|ud|0.75|0|grohe monomando lavabo@1@120; latiguillo inox 3/8@2@4
+Aixeta de cuina monocomandament|ud|0.75|0|grifo monomando fregadero@1@60; latiguillo inox 3/8@2@4
+Aixeta de cuina extraïble (qualitat)|ud|0.8|0|grohe monomando fregadero extraible@1@180; latiguillo inox 3/8@2@4
+Aixeta termostàtica de dutxa|ud|1|0|grifo termostatico ducha@1@110
+Conjunt de dutxa amb barra i rotllo|ud|0.75|0|barra ducha conjunto@1@60
+Columna de dutxa termostàtica|ud|1.5|0|columna ducha termostatica@1@220
+Aixeta de banyera monocomandament|ud|1|0|grifo monomando baño ducha@1@70
+Plat de dutxa de resina (fins a 120x80)|ud|3|1|plato ducha resina 120x80@1@220; valvula plato ducha@1@25; silicona sanitaria@0.5@6
+Plat de dutxa de resina gran (fins a 160x80)|ud|3.5|1|plato ducha resina 160x80@1@330; valvula plato ducha@1@25; silicona sanitaria@0.5@6
+Mampara de dutxa frontal|ud|2.5|0|mampara ducha frontal@1@300; silicona sanitaria@0.5@6
+Banyera d'acer|ud|4|1|bañera acero 170@1@180; desague bañera@1@25; silicona sanitaria@0.5@6
+Pica de cuina d'una aigüera|ud|1.5|0|fregadero inox 1 seno@1@90; valvula fregadero@1@10; sifon fregadero@1@9
+Pica de cuina de dues aigüeres|ud|1.8|0|fregadero inox 2 senos@1@140; valvula fregadero@2@10; sifon fregadero doble@1@14
+Bidet|ud|2|0|bidet@1@120; grifo monomando bidet@1@50; sifon botella lavabo@1@26; latiguillo inox 3/8@2@4
+Safareig amb aixeta|ud|2|0|pila lavadero@1@90; grifo lavadero@1@20; sifon botella lavabo@1@26
+Connexió de rentadora o rentaplats (aigua + desguàs)|ud|0.75|0|grifo lavadora@1@9; sifon lavadora@1@8; manguera lavadora@1@8
+Accessoris de bany (penjador, portarotlles...)|ud|0.3|0|portarrollos@1@20
+Mecanisme de cisterna (canvi)|ud|0.75|0|mecanismo descarga cisterna doble@1@25; grifo flotador cisterna@1@12
+Seient d'inodor (canvi)|ud|0.3|0|asiento inodoro@1@40
+Desembús d'aparell sanitari|ud|1|0|
+Canvi de latiguillos i claus d'escaire (per aparell)|ud|0.5|0|latiguillo inox 3/8@2@4; llave escuadra 1/2 3/8@2@6
+
+## Fontaneria|Sanejament i desguassos|5
+Desguàs de lavabo o bidet en PVC 40|ud|1|0|tubo evacuacion PVC 40@2@4.3; codo PVC 40@2@1; pegamento PVC@0.1@12
+Desguàs de dutxa o banyera en PVC 40|ud|1.2|0|tubo evacuacion PVC 40@2@4.3; codo PVC 40@2@1; pegamento PVC@0.1@12
+Desguàs de pica o rentadora en PVC 40|ud|1|0|tubo evacuacion PVC 40@2@4.3; codo PVC 40@2@1; pegamento PVC@0.1@12
+Connexió d'inodor a baixant (PVC 110)|ud|1.5|0|tubo evacuacion PVC 110@1.5@9; codo PVC 110@1@5; manguito inodoro@1@6; pegamento PVC@0.1@12
+Pot sifònic|ud|1.2|0|bote sifonico@1@14; tubo evacuacion PVC 40@2@4.3; pegamento PVC@0.1@12
+Baixant de PVC 110 (per metre)|m|0.5|0.3|tubo evacuacion PVC 110@1@9; abrazadera bajante 110@0.5@3; pegamento PVC@0.05@12
+Baixant de PVC insonoritzat 110 (per metre)|m|0.55|0.3|tubo evacuacion insonorizado 110@1@22; abrazadera bajante 110@0.5@3
+Col·lector penjat de PVC 125 (per metre)|m|0.6|0.4|tubo evacuacion PVC 125@1@12; abrazadera bajante 125@0.7@4
+Canonada de sanejament enterrada PVC 160 (per metre)|m|0.6|0.6|tubo saneamiento PVC 160@1@11; codo PVC 160@0.2@14
+Pericó de registre 40x40|ud|3|2|arqueta 40x40@1@30; tapa arqueta 40x40@1@25
+Canal de dutxa d'acer inoxidable|ud|2|0|canaleta ducha inox@1@120
+Sumidero sifònic de terrassa|ud|1.5|0|sumidero sifonico@1@25; tubo evacuacion PVC 50@1@5
+Vàlvula d'aireació|ud|0.5|0|valvula aireacion@1@20
+Bomba trituradora (WC en soterrani)|ud|3|0|bomba trituradora sanitaria@1@450
+Bomba d'aigües residuals amb arqueta|ud|4|2|bomba aguas residuales@1@250; tubo evacuacion PVC 40@6@4.3; valvula retencion 1 1/2@1@15
+Canal i baixant de pluvials (per metre)|m|0.5|0.3|canalon PVC@1@9; soporte canalon@1@2.5
+Desembús de canonada amb màquina|ud|2|0|
+Inspecció amb càmera de canonades|ud|1.5|0|
+
+## Aigua calenta sanitària|ACS|3
+Termo elèctric 50 L|ud|2|0|termo electrico 50@1@220; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12
+Termo elèctric 80 L|ud|2.2|0|termo electrico 80@1@260; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12
+Termo elèctric 100 L|ud|2.5|0|termo electrico 100@1@300; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12
+Termo elèctric 150 L|ud|3|0|termo electrico 150@1@420; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12
+Escalfador de gas estanc 11 L|ud|3.5|0|calentador gas estanco 11@1@450; kit salida humos calentador@1@60; llave gas@1@12; latiguillo inox 3/4@2@6
+Escalfador de gas estanc 14 L|ud|3.5|0|calentador gas estanco 14@1@560; kit salida humos calentador@1@60; llave gas@1@12; latiguillo inox 3/4@2@6
+Bomba de calor per a ACS (aerotèrmia) 200 L|ud|6|2|bomba calor acs 200@1@1700; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12; tubo evacuacion PVC 40@3@4.3
+Bomba de calor per a ACS (aerotèrmia) 100 L|ud|5|1|bomba calor acs 100@1@1200; valvula seguridad termo@1@10; latiguillo inox 3/4@2@6; llave esfera 3/4@2@12
+Interacumulador de 150 L|ud|4|1|interacumulador 150@1@700; valvula seguridad termo@1@10; vaso expansion sanitario 8@1@40
+Vas d'expansió sanitari|ud|0.75|0|vaso expansion sanitario 8@1@40
+Vàlvula termostàtica mescladora|ud|0.75|0|valvula mezcladora termostatica@1@60
+Recirculació d'ACS amb bomba|ud|3|0|bomba recirculacion acs@1@200; tubo multicapa 16@10@2.2; aislamiento tubo 16@10@0.8
+Ànode i manteniment de termo|ud|1|0|anodo magnesio termo@1@18
+Canvi de resistència de termo|ud|1.2|0|resistencia termo@1@35; junta resistencia termo@1@6
+Solar tèrmica per termosifó 200 L|ud|8|6|equipo termosifon 200@1@1500; tubo cobre 22@10@14; aislamiento tubo 22@10@1
+
+## Calefacció|Calderes i producció|3
+Caldera de condensació mixta 24 kW (canvi)|ud|6|0|caldera condensacion 24@1@1400; kit salida humos condensacion@1@90; llave gas@1@12; llave esfera 3/4@4@12; filtro magnetico calefaccion@1@60
+Caldera de condensació mixta 30-35 kW (canvi)|ud|6.5|0|caldera condensacion 35@1@1900; kit salida humos condensacion@1@90; llave gas@1@12; llave esfera 3/4@4@12; filtro magnetico calefaccion@1@60
+Caldera de condensació nova (amb sortida de fums nova)|ud|9|3|caldera condensacion 24@1@1400; kit salida humos condensacion@1@90; prolongacion humos 60/100@2@35; llave gas@1@12; llave esfera 3/4@4@12; filtro magnetico calefaccion@1@60
+Termòstat d'ambient programable|ud|1|0|termostato programable@1@60; cable manguera telefonica@10@0.5
+Termòstat wifi|ud|1|0|termostato wifi@1@140; cable manguera telefonica@10@0.5
+Aerotèrmia aire-aigua 8 kW (calefacció + ACS)|ud|24|16|bomba de calor aerotermia 8kW@1@6500; deposito acs aerotermia 200@1@1400; vaso expansion calefaccion@1@60; tubo multicapa 26@20@4.5; aislamiento tubo 25@20@1.1; magnetotermico 2P 25A@1@75
+Aerotèrmia aire-aigua 12 kW (calefacció + ACS)|ud|28|18|bomba de calor aerotermia 12kW@1@8500; deposito acs aerotermia 200@1@1400; vaso expansion calefaccion@1@60; tubo multicapa 26@20@4.5; aislamiento tubo 25@20@1.1
+Caldera de pèl·lets 20 kW|ud|16|10|caldera pellets 20kW@1@5500; tubo chimenea doble pared@4@80; vaso expansion calefaccion@1@60
+Estufa de pèl·lets d'aire|ud|5|2|estufa pellet aire@1@1300; tubo estufa pellet 80@3@25
+Neteja i posada a punt de caldera|ud|1.5|0|
+Revisió obligatòria de caldera de gas|ud|1.2|0|
+Bescanviador de plaques de caldera (canvi)|ud|2|0|intercambiador placas caldera@1@120
+Vas d'expansió de calefacció|ud|1|0|vaso expansion calefaccion@1@60
+Bomba circuladora de calefacció|ud|1.5|0|bomba circuladora calefaccion@1@200
+
+## Calefacció|Emissors i distribució|5
+Radiador d'alumini de 6 elements (instal·lat)|ud|2|0|radiador aluminio 600@6@14; llave radiador termostatizable@1@15; detentor radiador@1@9; purgador radiador@1@3; soporte radiador@2@3; tubo multicapa 16@8@2.2
+Radiador d'alumini de 10 elements (instal·lat)|ud|2.2|0|radiador aluminio 600@10@14; llave radiador termostatizable@1@15; detentor radiador@1@9; purgador radiador@1@3; soporte radiador@3@3; tubo multicapa 16@8@2.2
+Element de radiador d'alumini|ud|0.15|0|radiador aluminio 600@1@14
+Tovalloler d'aigua|ud|2|0|radiador toallero@1@180; llave radiador@2@12; tubo multicapa 16@6@2.2
+Tovalloler elèctric|ud|1|0|toallero electrico@1@180
+Capçal termostàtic per a radiador|ud|0.3|0|cabezal termostatico@1@20
+Vàlvula termostàtica + capçal (canvi)|ud|0.75|0|llave radiador termostatizable@1@15; cabezal termostatico@1@20
+Purga i equilibrat de la instal·lació|ud|1.5|0|
+Desmuntar i tornar a muntar un radiador (per pintar)|ud|0.75|0|
+Terra radiant (per m²)|m²|0.25|0.2|tubo pex 16@5@1.3; panel aislante suelo radiante@1@12; film polietileno@1@0.5; banda perimetral@0.5@1
+Col·lector de terra radiant (6 circuits)|ud|4|0|colector suelo radiante 6 vias@1@350; armario colector@1@70
+Rentat químic de la instal·lació de calefacció|ud|3|0|limpiador circuito calefaccion@1@30; inhibidor circuito calefaccion@1@30
+Radiador elèctric d'oli o fluid tèrmic|ud|0.6|0|emisor termico 1000W@1@200
+Acumulador elèctric dinàmic|ud|1.5|0|acumulador electrico dinamico@1@600
+Línia de calefacció multicapa (impulsió + retorn, per metre)|m|0.35|0|tubo multicapa 16@2@2.2; aislamiento tubo 16@2@0.8
+
+## Climatització|Aire condicionat|3
+Split 1x1 de 2.500 frigories (fins a 3 m de línia)|ud|4|2|split 1x1 2,5kw@1@700; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Split 1x1 de 3.000-3.500 frigories|ud|4|2|split 1x1 3,5kw@1@850; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Split 1x1 de 4.500-5.000 frigories|ud|4.5|2|split 1x1 5kw@1@1150; tubo cobre frigorifico 1/4 1/2@3@14; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Multisplit 2x1 (2 unitats interiors)|ud|7|4|multi split 2x1@1@1600; tubo cobre frigorifico 1/4 3/8@8@12; cable manguera 5x1,5@10@2; canal climatizacion@6@6; soporte unidad exterior@1@25
+Multisplit 3x1 (3 unitats interiors)|ud|10|6|multi split 3x1@1@2300; tubo cobre frigorifico 1/4 3/8@14@12; cable manguera 5x1,5@15@2; canal climatizacion@9@6; soporte unidad exterior@1@25
+Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|conductos 5kw inverter@1@2200; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
+Metre addicional de línia frigorífica|m|0.4|0.2|tubo cobre frigorifico 1/4 3/8@1@12; cable manguera 5x1,5@1@2; canal climatizacion@1@6
+Bomba de condensats|ud|1|0|bomba condensados@1@80
+Desmuntatge d'aire condicionat vell (amb recuperació de gas)|ud|2|1|
+Càrrega de gas refrigerant R32 (per kg)|kg|0.75|0|gas refrigerante R32@1@40
+Manteniment i neteja d'split|ud|1|0|limpiador baterias aire acondicionado@0.3@12
+Suport d'unitat exterior a terrat (bancada)|ud|0.75|0|bancada unidad exterior@1@40; silentblocks@4@3
+Línia elèctrica per a aire condicionat (circuit nou)|ud|2|0|magnetotermico 1P+N 16A@1@40; cable H07Z1-K 2,5@30@1.1; tubo corrugado M-25@10@0.75
+Ventilador de sostre amb llum|ud|1.2|0|ventilador techo luz@1@150
+
+## Ventilació i extracció|Ventilació|3
+Extractor de bany (amb sortida a conducte)|ud|1|0|extractor baño 100@1@40; tubo aluminio flexible 100@2@4; rejilla ventilacion@1@5
+Extractor de bany amb temporitzador i antiretorn|ud|1.1|0|extractor baño temporizador@1@70; tubo aluminio flexible 100@2@4; compuerta antirretorno 100@1@8
+Extractor de cuina (sortida a façana)|ud|2|0|tubo aluminio flexible 120@3@5; compuerta antirretorno 120@1@10; rejilla exterior@1@10
+Recuperador de calor domèstic|ud|12|6|recuperador calor vivienda@1@1800; tubo ventilacion 125@20@6; boca extraccion@4@15
+Ventilació mecànica controlada higroregulable (habitatge)|ud|8|4|kit ventilacion mecanica controlada@1@500; tubo ventilacion 125@15@6; boca extraccion higrorregulable@3@25
+Reixa de ventilació|ud|0.3|0|rejilla ventilacion@1@5
+Extractor helicoidal de paret (local)|ud|1.5|0|extractor helicoidal mural@1@120
+
+## Gas|Instal·lació de gas|3
+Escomesa interior de gas en coure (per metre)|m|0.4|0|tubo cobre 22@1@14; abrazadera@1@0.4; soldadura plata@0.03@60
+Clau de gas d'aparell|ud|0.5|0|llave gas@1@12
+Connexió de cuina de gas (tub flexible homologat)|ud|0.6|0|tubo flexible gas@1@25; llave gas@1@12
+Prova d'estanquitat i certificat de gas|ud|2|0|
+Canvi de tub flexible de butà|ud|0.3|0|tubo flexible butano@1@10
+Regulador de butà|ud|0.25|0|regulador butano@1@15
+Detector de gas|ud|0.75|0|detector gas@1@50
+Anul·lació d'una instal·lació de gas|ud|1.5|0|tapon cobre@2@2
+
+## Reparacions i serveis|Assistència i petites reparacions|0
+Desplaçament i primera hora de servei|ud|1|0|
+Hora d'oficial|h|1|0|
+Hora d'ajudant|h|0|1|
+Servei urgent (nit o festiu, desplaçament inclòs)|ud|2|0|
+Localització i reparació d'avaria elèctrica|ud|1.5|0|wago borna 2,5mm@5@1
+Localització de fuita d'aigua|ud|2|0|
+Reparació de fuita en canonada vista|ud|1.2|0|manguito reparacion@1@8; tubo multicapa 16@1@2.2
+Reparació de fuita en canonada encastada (sense paleta)|ud|2|0|tubo multicapa 16@1@2.2; racor multicapa 16@2@6
+Canvi d'aixeta d'escaire i latiguillo|ud|0.5|0|llave escuadra 1/2 3/8@1@6; latiguillo inox 3/8@1@4
+Canvi de sifó|ud|0.5|0|sifon botella lavabo@1@26
+Silicona de banyera o dutxa (refer)|ud|0.75|0|silicona sanitaria@1@6
+Canvi d'endoll o interruptor espatllat|ud|0.3|0|base enchufe schuko@1@6.5
+Instal·lació d'electrodomèstic (connexió)|ud|0.75|0|
+Muntatge de campana extractora|ud|1.5|0|tubo aluminio flexible 120@1@5
+Muntatge de llum del client|ud|0.75|0|wago borna 2,5mm@3@1
+Penjar quadre elèctric de comptadors provisional d'obra|ud|3|0|cuadro electrico obra@1@250
+Retirada de material i runa (per viatge)|ud|0.5|0.5|
+Neteja de l'obra|ud|0|2|
+
+## Obra auxiliar|Ajudes de paleta|0
+Regata i tapat per a tub elèctric (per metre)|m|0.15|0.2|yeso@2@0.3
+Regata i tapat per a canonada (per metre)|m|0.2|0.25|mortero@3@0.2
+Forat en paret o forjat (pas d'instal·lacions)|ud|0.5|0.5|
+Forat amb corona en façana (fins a 125 mm)|ud|1|0.5|
+Obertura i tancament de registre en fals sostre|ud|0.5|0.5|
+Ajuda de paleta per a bany complet|ud|0|8|
+Ajuda de paleta per a cuina|ud|0|6|
+Tapat i enguixat de regates d'un pis|ud|0|10|yeso@40@0.3
+
+## Reformes|Paquets de reforma|5
+Instal·lació elèctrica completa d'un pis de 70 m² (electrificació bàsica)|ud|40|20|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 16A@3@40; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 25A@1@40; tubo corrugado M-20@150@0.6; tubo corrugado M-25@120@0.75; cable H07Z1-K 1,5@400@0.75; cable H07Z1-K 2,5@450@1.1; cable H07Z1-K 6@40@2.8; interruptor@12@6; base enchufe schuko@24@6.5; caja empotrar mecanismo@36@0.7; caja registro empotrar 100x100@10@2.5
+Instal·lació elèctrica completa d'un pis de 100 m² (electrificació elevada)|ud|60|30|caja distribucion empotrar 36 modulos@1@70; magnetotermico 2P 40A@1@75; diferencial 2P 40A 30mA@2@108; magnetotermico 1P+N 16A@5@40; magnetotermico 1P+N 10A@2@40; magnetotermico 1P+N 25A@2@40; tubo corrugado M-20@220@0.6; tubo corrugado M-25@180@0.75; cable H07Z1-K 1,5@600@0.75; cable H07Z1-K 2,5@650@1.1; cable H07Z1-K 6@60@2.8; interruptor@18@6; base enchufe schuko@36@6.5; caja empotrar mecanismo@54@0.7; caja registro empotrar 100x100@14@2.5
+Fontaneria de bany complet (aigua + desguassos + aparells bàsics)|ud|16|6|tubo multicapa 16@25@2.2; codo multicapa 16@12@5; te multicapa 16@6@6; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@6@4.3; tubo evacuacion PVC 110@2@9; bote sifonico@1@14; inodoro compacto salida dual@1@180; lavabo con pedestal@1@90; plato ducha resina 120x80@1@220; grifo monomando lavabo@1@45; grifo termostatico ducha@1@110
+Fontaneria de cuina (aigua + desguassos + pica)|ud|8|3|tubo multicapa 16@15@2.2; codo multicapa 16@6@5; llave escuadra 1/2 3/8@4@6; tubo evacuacion PVC 40@4@4.3; fregadero inox 1 seno@1@90; grifo monomando fregadero@1@60; grifo lavadora@2@9
+Electricitat de cuina (circuits C3, C4, C5 + punts)|ud|10|2|tubo corrugado M-25@40@0.75; tubo corrugado M-32@10@1.1; cable H07Z1-K 2,5@120@1.1; cable H07Z1-K 4@40@1.9; cable H07Z1-K 6@30@2.8; base enchufe schuko@8@6.5; base enchufe 25A cocina@1@14; interruptor@2@6; caja empotrar mecanismo@11@0.7; magnetotermico 1P+N 16A@1@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40
+Electricitat de bany (llum, endolls i extractor)|ud|5|1|tubo corrugado M-20@15@0.6; tubo corrugado M-25@10@0.75; cable H07Z1-K 1,5@40@0.75; cable H07Z1-K 2,5@30@1.1; interruptor@2@6; base enchufe schuko@2@6.5; downlight led estanco IP65@2@22; extractor baño 100@1@40; caja empotrar mecanismo@4@0.7
+Canvi de banyera per plat de dutxa (instal·lacions)|ud|6|3|plato ducha resina 120x80@1@220; valvula plato ducha@1@25; grifo termostatico ducha@1@110; mampara ducha frontal@1@300; tubo evacuacion PVC 40@2@4.3; silicona sanitaria@1@6
+Calefacció completa d'un pis (caldera + 6 radiadors)|ud|30|12|caldera condensacion 24@1@1400; kit salida humos condensacion@1@90; radiador aluminio 600@48@14; llave radiador termostatizable@6@15; detentor radiador@6@9; purgador radiador@6@3; soporte radiador@14@3; tubo multicapa 16@90@2.2; aislamiento tubo 16@90@0.8; termostato programable@1@60

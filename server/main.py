@@ -879,6 +879,8 @@ def _pdf_versio(eid, pid, versio, refresca=True):
     return os.path.join(flux.carpeta(eid, p['numero']), f"{p['numero']}_{versio}.pdf")
 from . import taulell
 taulell.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p, v, refresca=True: _pdf_versio(e, p, v, refresca), config_usuari)
+from .pressupost import biblioteca as BIB
+BIB.instala(app, cal_oficial, cal_propietari, config_usuari, lambda e: flux.cercador(e))
 from . import enviament
 enviament.instala(app, cal_propietari, cal_oficial, _pres, lambda e, p: _pdf_client(e, p), config_usuari, None)
 @app.post('/api/adjunts/{aid}/analitza')

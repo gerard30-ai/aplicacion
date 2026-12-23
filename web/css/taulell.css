@@ -171,3 +171,39 @@ body.t-inici #msgs{display:none}
   #p-partides .graella,#p-partides [style*="grid-template-columns"]{grid-template-columns:1fr!important}
 }
 .feina .pe b small.iva{font-size:13px;font-weight:600;color:var(--mut);font-family:var(--lletra)!important}
+
+/* ---------- Biblioteca de partides ---------- */
+.bib-tabs{display:flex;gap:6px;margin:14px 0 4px;border-bottom:1px solid var(--linia,#333)}
+.bib-tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:600 16px var(--lletra-tit);padding:10px 14px;cursor:pointer}
+.bib-tabs button.on{color:var(--fg,#ededed);border-bottom-color:var(--accent,#7fa8d6)}
+.bib-tabs span{font-size:13px;color:var(--mut);font-weight:500}
+.bib-filtres input{width:100%;font-size:17px;padding:12px 14px}
+.bib-oficis{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.bib-oficis button{background:var(--c2,#1a1a1a);border:1px solid var(--linia,#333);color:var(--fg,#ededed);border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer}
+.bib-oficis button.on{background:var(--petroli,#4a7fb5);border-color:var(--petroli,#4a7fb5);color:#fff}
+.bib-oficis button.tot{margin-left:auto;border-color:var(--accent,#7fa8d6);color:var(--accent,#7fa8d6)}
+.bib-graella{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
+.bib-llista{padding:4px 0!important;max-height:calc(100dvh - 330px);overflow:auto}
+.bib-cap{font:700 12px var(--lletra-tit);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:14px 16px 6px}
+.bib-it{display:flex;justify-content:space-between;gap:12px;padding:11px 16px;border-top:1px solid var(--linia,#2a2a2a);cursor:pointer}
+.bib-it:hover,.bib-it.on{background:var(--c3,#222)}
+.bib-it.on{box-shadow:inset 3px 0 0 var(--accent,#7fa8d6)}
+.bib-preu{font:700 16px var(--lletra-tit);white-space:nowrap;text-align:right}
+.bib-preu small{font-weight:500;color:var(--mut);font-size:12px}
+#bibDet{position:sticky;top:12px}
+.bib-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bib-kpis div{background:var(--c3,#222);border-radius:10px;padding:10px 12px}
+.bib-kpis div.t{background:var(--petroli,#4a7fb5);color:#fff}
+.bib-kpis small{display:block;font-size:12px;opacity:.8}.bib-kpis b{font:700 19px var(--lletra-tit)}
+.bib-mat td{font-size:14px;padding:7px 6px;border-top:1px solid var(--linia,#2a2a2a)}
+@media (max-width:860px){
+ .bib-graella{grid-template-columns:1fr}
+ .bib-llista{max-height:none}
+ #bibDet{display:none}
+ #bibDet.obert{display:block;position:fixed;inset:64px 0 74px 0;z-index:40;overflow:auto;border-radius:0;margin:0}
+ .bib-oficis{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+ .bib-oficis button{flex:0 0 auto}
+ .bib-oficis button.tot{margin-left:0}
+}
+#p-partides .col{max-width:1240px!important;width:100%!important;margin:0 auto}
+@media (max-width:860px){body>#bibDet.obert{background:var(--c1,#161616)}}
