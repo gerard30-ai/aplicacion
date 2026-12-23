@@ -76,12 +76,36 @@ def tria(cands, ref):
     return primer if abs(math.log(primer['pvp'] / ref)) <= abs(math.log(millor['pvp'] / ref)) + 0.5 else millor
 
 
+FAMILIA = [('quadres', r'(?i)magnetotermico|diferencial|protector sobretens|caja distribucion|contactor|interruptor horario|peine|telerruptor|limitador'),
+           ('mecanismes', r'(?i)^(doble )?interruptor\b(?! (horario|automatic))|conmutador|pulsador|base enchufe|cruzamiento|^toma |marco|regulador|detector presencia'),
+           ('cables', r'(?i)^cable|tubo corrugado|tubo rigido|canal pvc')]
+
+
+def _marca_ok(marca, desc):
+    return normalitza(marca) in normalitza(desc)
+
+
+def _amb_marca(m, cercador, marques, cfg):
+    """Si el material és d'una família amb marca preferida (mecanismes, quadres, cable i tub), primer la marca de l'instal·lador."""
+    fam = next((f for f, rx in FAMILIA if re.search(rx, m['cerca'])), None)
+    if not fam: return None
+    mc = (cfg.get('marques_cat') or {}).get(fam) or list(marques)
+    variants = [m['cerca']] + ([re.sub(r'(?i)magnetotermico', 'interruptor automatico', m['cerca'])] if re.search(r'(?i)magnetotermico', m['cerca']) else [])
+    for marca in mc[:4]:
+        for v in variants:
+            try: cands = cercador.cerca(v + ' ' + marca, n=12, prefereix=[marca]) + cercador.cerca(v, n=20, prefereix=[marca])
+            except Exception: continue
+            c = tria([{**x, '_cerca': m['cerca']} for x in cands if _marca_ok(marca, (x.get('descripcio') or '') + ' ' + (x.get('categoria') or ''))], m['ref'])
+            if c: return c
+    return None
+
+
 def resol(p, cercador, marques=(), cfg=None):
     """Partida amb materials concrets del catàleg (art, ref, preu) i preu total."""
     cfg = cfg or {}; comps = []; trobats = 0
     for m in p['materials']:
         c = None
-        try: c = tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques))], m['ref'])
+        try: c = _amb_marca(m, cercador, marques, cfg) or tria([{**x, '_cerca': m['cerca']} for x in cercador.cerca(m['cerca'], n=12, prefereix=list(marques))], m['ref'])
         except Exception: c = None
         if c:
             trobats += 1
