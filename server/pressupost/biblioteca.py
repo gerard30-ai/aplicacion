@@ -54,6 +54,10 @@ def _specs_ok(cerca, desc):
     for t in _SPEC.findall(cerca):
         t = re.sub(r'\s+', '', t.lower())
         if t not in d: return False
+    for t in re.findall(r'(?i)\b(h07z1-k|h07v-k|rz1-k|rv-k|h1z2z2-k)\b', cerca):
+        if t.lower() not in desc.lower(): return False
+    m = re.match(r'(?i)cable\s.*?(\d+(?:,\d+)?)\s*$', cerca.strip())
+    if m and not re.search(r'(?<![\d,])' + re.escape(m.group(1)) + r'\s?mm', desc, re.I): return False
     for w in ('gas', 'recambio', 'repuesto', 'cuchilla', 'tijera', 'herramienta', 'llave de montaje'):
         if re.search(r'(?i)\b' + w + r'\b', desc) and not re.search(r'(?i)\b' + w + r'\b', cerca): return False
     return True
@@ -100,8 +104,11 @@ def cerca(q, ofici=None):
     for p in llista:
         w = normalitza(' '.join([p['nom'], p['capitol'], p['ofici'], p['nota']])).split()
         enc = sum(1 for g in grups if any(x.startswith(t) for t in g for x in w))
-        if enc and (enc == len(grups) or enc >= len(grups) - 1 and len(grups) > 2): res.append((enc, p))
-    return [p for _, p in sorted(res, key=lambda x: -x[0])]
+        exacte = sum(1 for g in grups if any(x == t for t in g for x in w))
+        nom = normalitza(p['nom']).split()
+        al_nom = sum(1 for g in grups if any(x == t or x.startswith(t) and len(t) >= 5 for t in g for x in nom[:4]))
+        if enc and (enc == len(grups) or enc >= len(grups) - 1 and len(grups) > 2): res.append(((enc, exacte, al_nom), p))
+    return [p for _, p in sorted(res, key=lambda x: tuple(-v for v in x[0]))]
 
 
 def per_xat(q, cercador, cfg, n=1):

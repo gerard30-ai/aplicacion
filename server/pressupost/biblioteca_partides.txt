@@ -8,10 +8,10 @@
 # Les hores són per unitat, amb el tub encastat o en superfície sense obra de paleta (la regata i el tapat són partides a part).
 
 ## Electricitat|Punts de llum i endolls|5
-Punt de llum senzill (interruptor + punt de llum)|ud|0.75|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; interruptor@1@6; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.5@2.5
-Punt de llum doble (doble interruptor + 2 punts)|ud|1.1|0|tubo corrugado M-20@14@0.6; cable H07Z1-K 1,5@42@0.75; doble interruptor@1@9; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.5@2.5
-Punt de llum commutat (2 commutadors)|ud|1.25|0|tubo corrugado M-20@12@0.6; cable H07Z1-K 1,5@40@0.75; conmutador@2@6.5; caja empotrar mecanismo@2@0.7; caja registro empotrar 100x100@0.5@2.5
-Punt de llum encreuat (2 commutadors + 1 encreuament)|ud|1.8|0|tubo corrugado M-20@18@0.6; cable H07Z1-K 1,5@62@0.75; conmutador@2@6.5; cruzamiento@1@11; caja empotrar mecanismo@3@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum senzill (interruptor + punt de llum)|ud|0.5|0|tubo corrugado M-20@6@0.6; cable H07Z1-K 1,5@18@0.75; interruptor@1@6; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.25@2.5
+Punt de llum doble (doble interruptor + 2 punts)|ud|0.9|0|tubo corrugado M-20@10@0.6; cable H07Z1-K 1,5@32@0.75; doble interruptor@1@9; caja empotrar mecanismo@1@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum commutat (2 commutadors)|ud|1.1|0|tubo corrugado M-20@12@0.6; cable H07Z1-K 1,5@40@0.75; conmutador@2@6.5; caja empotrar mecanismo@2@0.7; caja registro empotrar 100x100@0.5@2.5
+Punt de llum encreuat (2 commutadors + 1 encreuament)|ud|1.5|0|tubo corrugado M-20@15@0.6; cable H07Z1-K 1,5@50@0.75; conmutador@2@6.5; cruzamiento@1@11; caja empotrar mecanismo@3@0.7; caja registro empotrar 100x100@0.5@2.5
 Punt de llum amb polsador i telerruptor|ud|1.5|0|tubo corrugado M-20@14@0.6; cable H07Z1-K 1,5@40@0.75; pulsador@2@7; telerruptor@1@38; caja empotrar mecanismo@2@0.7
 Punt de llum amb detector de presència|ud|1|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; detector presencia techo@1@38; caja registro empotrar 100x100@0.5@2.5
 Punt de llum amb regulador (dimmer LED)|ud|1|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@24@0.75; regulador led@1@45; caja empotrar mecanismo@1@0.7
@@ -30,14 +30,14 @@ Base d'endoll industrial CETAC 16 A 2P+T|ud|1|0|tubo rigido PVC 25@6@1.8; cable 
 Base d'endoll industrial CETAC 32 A 3P+N+T|ud|1.5|0|tubo rigido PVC 32@6@2.5; cable RZ1-K 5G6@8@7; base cetac 32A 3P+N+T@1@32
 Canvi de mecanisme (interruptor o endoll)|ud|0.25|0|interruptor@1@6
 Canvi de tots els mecanismes d'un pis (per peça)|ud|0.2|0|marco simple@1@2; interruptor@1@6
-Línia de 2,5 mm² en tub encastat|m|0.12|0|tubo corrugado M-25@1@0.75; cable H07Z1-K 2,5@3@1.1
-Línia de 1,5 mm² en tub encastat|m|0.1|0|tubo corrugado M-20@1@0.6; cable H07Z1-K 1,5@3@0.75
-Línia de 6 mm² en tub encastat|m|0.15|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 6@3@2.8
-Línia de 10 mm² en tub encastat|m|0.18|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 10@3@4.5
+Línia de 2,5 mm² en tub encastat|m|0.25|0|tubo corrugado M-25@1@0.75; cable H07Z1-K 2,5@3@1.1
+Línia de 1,5 mm² en tub encastat|m|0.22|0|tubo corrugado M-20@1@0.6; cable H07Z1-K 1,5@3@0.75
+Línia de 6 mm² en tub encastat|m|0.3|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 6@3@2.8
+Línia de 10 mm² en tub encastat|m|0.35|0|tubo corrugado M-32@1@1.1; cable H07Z1-K 10@3@4.5
 Línia en safata o canal per a superfície (2,5 mm²)|m|0.15|0|canal PVC 40x16@1@3; cable H07Z1-K 2,5@3@1.1
 Cablejat nou d'un circuit existent (sense tub nou)|m|0.06|0|cable H07Z1-K 2,5@3@1.1
 Caixa de registre encastada|ud|0.3|0|caja registro empotrar 100x100@1@2.5; wago borna 2,5mm@6@1
-Timbre (polsador + timbre)|ud|0.9|0|tubo corrugado M-20@8@0.6; cable H07Z1-K 1,5@20@0.75; pulsador@1@7; timbre@1@20
+Timbre (polsador + timbre)|ud|0.6|0|tubo corrugado M-20@6@0.6; cable H07Z1-K 1,5@14@0.75; pulsador@1@7; timbre@1@20
 
 ## Electricitat|Quadres i protecció|3
 Quadre bàsic d'habitatge (IGA + diferencial + 5 circuits)|ud|4|0|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 16A@2@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40; protector sobretensiones@1@95; peine conexion@1@12
@@ -90,7 +90,7 @@ Balisa o punt de llum de jardí|ud|1.2|0.5|baliza led jardin@1@60; cable RV-K 3G
 Detector de moviment exterior|ud|0.6|0|detector movimiento exterior@1@22
 
 ## Electricitat|Telecomunicacions, porter i seguretat|5
-Presa de TV/SAT (punt nou)|ud|0.8|0|tubo corrugado M-20@10@0.6; cable coaxial@12@0.6; toma tv@1@15; caja empotrar mecanismo@1@0.7
+Presa de TV/SAT (punt nou)|ud|0.6|0|tubo corrugado M-20@10@0.6; cable coaxial@12@0.6; toma tv@1@15; caja empotrar mecanismo@1@0.7
 Presa de dades RJ45 cat. 6 (punt nou)|ud|0.9|0|tubo corrugado M-20@10@0.6; cable utp categoria 6@12@1.3; toma rj45 cat6@1@15; caja empotrar mecanismo@1@0.7
 Instal·lació d'antena TDT (antena + amplificador + 4 preses)|ud|5|2|antena uhf@1@45; amplificador mastil@1@40; fuente alimentacion amplificador@1@25; derivador 4 salidas@1@18; cable coaxial@40@0.6; toma tv@4@15
 Porter electrònic d'àudio (1 habitatge)|ud|3|0|kit portero@1@130; cable manguera telefonica@25@0.5
