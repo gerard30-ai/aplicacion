@@ -230,3 +230,9 @@ body.t-inici #msgs{display:none}
  #p-cataleg table td{font-size:15px;padding:10px 4px}
  #p-cataleg table td:last-child{font:700 16px var(--lletra-tit)}
 }
+/* descomptes al detall intern */
+.dte-f{margin:12px 0;padding:12px 14px;border:1px solid var(--linia,#333);border-radius:12px;background:var(--c2,#1a1a1a)}
+.dte-f summary{cursor:pointer;font:700 16px var(--lletra-tit)}
+.dte-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}
+.dte-c{display:flex;align-items:center;gap:6px;background:var(--c3,#222);border-radius:10px;padding:6px 10px}
+.dte-c span{flex:1;font-size:14px}.dte-c input{width:70px;font-size:16px;padding:6px 8px;text-align:right}.dte-c i{font-style:normal;color:var(--mut)}

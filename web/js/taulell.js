@@ -1,6 +1,6 @@
 // «Taulell d'obra»: barra de dalt, inici amb les feines per estat, feina oberta amb el PDF real a l'esquerra
 // i el xat fix a la dreta. Es carrega després d'app.js i envia.js i en reaprofita les funcions.
-Object.assign(TEXTOS.ca, {t_m_com: 'Llista de material per al magatzem', t_com_t: 'Material per demanar', t_com_cp: 'Copia', t_com_wa: 'Envia per WhatsApp', t_com_ok: 'Copiat', t_com_buit: 'Aquest pressupost encara no té material.', t_sense_iva: 'sense IVA', t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_treu: "Treu l'oferta de finançament", envia: 'Envia-ho al client',
+Object.assign(TEXTOS.ca, {i_dte_t: 'Els teus descomptes de compra', i_dte_d: 'Posa el descompte que et fa cada proveïdor. Serveix per a tots els pressupostos i només el veus tu.', i_dte_tots: 'General (la resta)', i_dte_desa: 'Desa els descomptes', i_dte_ok: 'Descomptes desats', t_m_com: 'Llista de material per al magatzem', t_com_t: 'Material per demanar', t_com_cp: 'Copia', t_com_wa: 'Envia per WhatsApp', t_com_ok: 'Copiat', t_com_buit: 'Aquest pressupost encara no té material.', t_sense_iva: 'sense IVA', t_m_fin: "Afegeix l'oferta de finançament", t_m_fin_treu: "Treu l'oferta de finançament", envia: 'Envia-ho al client',
   t_feines: 'Feines', t_material: 'Material', t_partides: 'Partides', t_parts: 'Parts de feina', t_informes: 'Informes', t_ajustos: 'Ajustos', t_mes_m: 'Més',
   t_per_fer: 'Per fer', t_enviats: 'Enviats', t_acceptats: 'Acceptats', t_cobrats: 'Cobrats', t_buit_c: 'Cap feina aquí',
   t_pressupostat: 'Pressupostat aquest mes', t_acceptat: 'Acceptat', t_per_cobrar: 'Per cobrar', t_busca: 'Busca client, obra o número',
@@ -12,7 +12,7 @@ Object.assign(TEXTOS.ca, {t_m_com: 'Llista de material per al magatzem', t_com_t
   i_mo: 'Mà d\'obra', i_hores: '{q} h {qui} a {p} €/h', i_sense_dte: 'No sabem el teu descompte de {n} materials: el cost i el marge d\'aquests no hi són. Posa els teus descomptes a «Preguntes d\'inici».',
   i_privat: 'Només ho veus tu. No surt mai al PDF del client ni a l\'enllaç que li envies.', i_comissio: 'Comissió', i_preu_tancat: 'Preu tancat'
 });
-Object.assign(TEXTOS.es, {t_m_com: 'Lista de material para el almacén', t_com_t: 'Material para pedir', t_com_cp: 'Copiar', t_com_wa: 'Enviar por WhatsApp', t_com_ok: 'Copiado', t_com_buit: 'Este presupuesto aún no tiene material.', t_sense_iva: 'sin IVA', t_m_fin: "Añadir la oferta de financiación", t_m_fin_treu: "Quitar la oferta de financiación", envia: 'Envíalo al cliente',
+Object.assign(TEXTOS.es, {i_dte_t: 'Tus descuentos de compra', i_dte_d: 'Pon el descuento que te hace cada proveedor. Sirve para todos los presupuestos y solo lo ves tú.', i_dte_tots: 'General (el resto)', i_dte_desa: 'Guardar descuentos', i_dte_ok: 'Descuentos guardados', t_m_com: 'Lista de material para el almacén', t_com_t: 'Material para pedir', t_com_cp: 'Copiar', t_com_wa: 'Enviar por WhatsApp', t_com_ok: 'Copiado', t_com_buit: 'Este presupuesto aún no tiene material.', t_sense_iva: 'sin IVA', t_m_fin: "Añadir la oferta de financiación", t_m_fin_treu: "Quitar la oferta de financiación", envia: 'Envíalo al cliente',
   t_feines: 'Trabajos', t_material: 'Material', t_partides: 'Partidas', t_parts: 'Partes de trabajo', t_informes: 'Informes', t_ajustos: 'Ajustes', t_mes_m: 'Más',
   t_per_fer: 'Por hacer', t_enviats: 'Enviados', t_acceptats: 'Aceptados', t_cobrats: 'Cobrados', t_buit_c: 'Ningún trabajo aquí',
   t_pressupostat: 'Presupuestado este mes', t_acceptat: 'Aceptado', t_per_cobrar: 'Por cobrar', t_busca: 'Busca cliente, obra o número',
@@ -24,7 +24,7 @@ Object.assign(TEXTOS.es, {t_m_com: 'Lista de material para el almacén', t_com_t
   i_mo: 'Mano de obra', i_hores: '{q} h {qui} a {p} €/h', i_sense_dte: 'No sabemos tu descuento de {n} materiales: su coste y margen no salen. Pon tus descuentos en «Preguntas iniciales».',
   i_privat: 'Solo lo ves tú. Nunca sale en el PDF del cliente ni en el enlace que le envías.', i_comissio: 'Comisión', i_preu_tancat: 'Precio cerrado'
 });
-Object.assign(TEXTOS.en, {t_m_com: 'Material list for the supplier', t_com_t: 'Material to order', t_com_cp: 'Copy', t_com_wa: 'Send by WhatsApp', t_com_ok: 'Copied', t_com_buit: 'This quote has no material yet.', t_sense_iva: 'excl. VAT', t_m_fin: "Add the financing offer", t_m_fin_treu: "Remove the financing offer", 
+Object.assign(TEXTOS.en, {i_dte_t: 'Your purchase discounts', i_dte_d: 'Enter the discount each supplier gives you. It applies to all quotes and only you see it.', i_dte_tots: 'General (the rest)', i_dte_desa: 'Save discounts', i_dte_ok: 'Discounts saved', t_m_com: 'Material list for the supplier', t_com_t: 'Material to order', t_com_cp: 'Copy', t_com_wa: 'Send by WhatsApp', t_com_ok: 'Copied', t_com_buit: 'This quote has no material yet.', t_sense_iva: 'excl. VAT', t_m_fin: "Add the financing offer", t_m_fin_treu: "Remove the financing offer", 
   t_feines: 'Jobs', t_material: 'Materials', t_partides: 'Bundles', t_parts: 'Timesheets', t_informes: 'Reports', t_ajustos: 'Settings', t_mes_m: 'More',
   t_per_fer: 'To do', t_enviats: 'Sent', t_acceptats: 'Accepted', t_cobrats: 'Paid', t_buit_c: 'No jobs here',
   t_pressupostat: 'Quoted this month', t_acceptat: 'Accepted', t_per_cobrar: 'To collect', t_busca: 'Search client, job or number',
@@ -179,6 +179,21 @@ async function pintaDoc() {
   docV[id] = r.v;
   pdfPags.innerHTML = Array.from({length: r.n}, (_, k) => `<img loading="${k ? 'lazy' : 'eager'}" alt="${esc(t('pressupost'))} ${esc(P.numero)} · ${k + 1}" src="/api/pressupostos/${id}/pagines/client/${k + 1}.png?v=${r.v}" onclick="obreVisor(this.src)">`).join('');
 }
+// descomptes de compra per proveïdor, aquí mateix (es desen a la configuració de l'empresa i valen per a tots els pressupostos)
+const clauProv = f => { f = (f || '').toLowerCase(); const m = f.match(/^web_([a-z]+)/); return m ? (m[1] === 'sp' ? 's&p' : m[1]) : ['saltoki', 'cahors', 'schneider'].includes(f) ? f : '*'; };
+function dteForm(d) {
+  const provs = [...new Set(d.linies.filter(l => l.tipus === 'material').map(l => clauProv(l.font)))].filter(k => k !== '*');
+  const act = (EMP_CFG && EMP_CFG.descomptes) || {};
+  const camp = (k, nom) => `<label class="dte-c"><span>${esc(nom)}</span><input type="number" min="0" max="90" step="0.5" inputmode="decimal" data-k="${esc(k)}" value="${act[k] ?? ''}" placeholder="—"><i>%</i></label>`;
+  return `<details class="dte-f" ${d.sense_cost ? 'open' : ''}><summary>${esc(t('i_dte_t'))}</summary><p class="mut pet">${esc(t('i_dte_d'))}</p>
+    <div class="dte-g">${camp('*', t('i_dte_tots'))}${provs.map(k => camp(k, k.charAt(0).toUpperCase() + k.slice(1))).join('')}</div>
+    <button class="b ple" onclick="desaDte()">${esc(t('i_dte_desa'))}</button></details>`;
+}
+async function desaDte() {
+  const dte = {...((EMP_CFG && EMP_CFG.descomptes) || {})};
+  document.querySelectorAll('.dte-f input').forEach(x => { if (x.value === '') delete dte[x.dataset.k]; else dte[x.dataset.k] = +x.value; });
+  try { EMP_CFG = await api('/api/configuracio', {method: 'PUT', body: {descomptes: dte}}); toast(t('i_dte_ok')); pintaIntern(); } catch (x) { toast(x.message); }
+}
 async function pintaIntern() {
   const id = P.id; let d; try { d = await api(`/api/pressupostos/${id}/intern`); } catch (x) { intDet.innerHTML = `<p class="nota">${esc(x.message)}</p>`; return; }
   if (!P || P.id !== id) return;
@@ -195,6 +210,7 @@ async function pintaIntern() {
     <div class="int-kpis"><div><small>${esc(t('i_venda'))}</small><b>${eur(d.base)}</b></div><div><small>${esc(t('i_cost'))}${d.aprox ? ' *' : ''}</small><b>${n(d.cost_material)}</b></div>
       <div class="bo"><small>${esc(t('i_benefici'))}${d.aprox ? ' *' : ''}</small><b>${n(d.benefici)}</b></div><div class="bo"><small>${esc(t('i_marge'))}${d.aprox ? ' *' : ''}</small><b>${d.benefici_pct == null ? '—' : pct(d.benefici_pct)}</b></div></div>
     ${d.sense_cost ? `<p class="nota">${esc(t('i_sense_dte', {n: d.sense_cost}))}</p>` : ''}
+    ${dteForm(d)}
     <table><thead><tr><th>${esc(t('i_art'))}</th><th>${esc(t('i_q'))}</th><th class="c-opt">${esc(t('i_pvp'))}</th><th class="c-opt">${esc(t('i_dte'))}</th><th class="c-opt">${esc(t('i_costu'))}</th><th>${esc(t('i_cost_t'))}</th><th>${esc(t('i_venda_t'))}</th><th>${esc(t('i_marge_t'))}</th></tr></thead>
     <tbody>${files}${d.ma_obra ? `<tr class="cp"><td colspan="8">${esc(t('i_mo'))}</td></tr><tr><td>${d.preu_tancat ? esc(t('i_preu_tancat')) : hores}</td><td></td><td class="c-opt"></td><td class="c-opt"></td><td class="c-opt"></td><td>—</td><td>${eur(d.ma_obra)}</td><td class="pos">${eur(d.ma_obra)}</td></tr>` : ''}
     ${d.comissio ? `<tr><td>${esc(t('i_comissio'))}</td><td></td><td class="c-opt"></td><td class="c-opt"></td><td class="c-opt"></td><td>${eur(d.comissio)}</td><td></td><td class="neg">−${eur(d.comissio)}</td></tr>` : ''}</tbody></table>`;
