@@ -242,6 +242,8 @@ def combina(model, regl, demana_partida=False):
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]   # el que demana l'usuari amb quantitat es manté
+    rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
+    if rd: return [rd]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
     for a in out:   # «el client vol...»: «client» no és el nom del client
         if a.get('op') == 'client' and re.fullmatch(r"(?i)\s*(el |la |al |del )?(client[ea]?|senyor[a]?|se[ñn]or[a]?|propietari[a]?|propietari[oa]|ve[iï]n[a]?|veí|vecin[oa])\s*", str(a.get('nom') or '')): a.pop('nom', None)
     rc = next((a for a in regl if a['op'] == 'client'), None)
@@ -284,6 +286,9 @@ def regles(ordre):
     o = re.sub(r"\b(\w+)-(li|hi|ho|los|les|la|lo|ne|me|te|nos|vos)\b", r"\1", o)   # treu-li -> treu, posa-hi -> posa
     o = re.sub(r"(?i)^\s*(?:necessit(?:o|em|a)|em fan falta|ens fan falta|em cal|ens cal|vull|volem|hi ha d'haver|posa'm|posa'ns|fica'm|ponme|necesito)\s+", 'afegeix ', o)
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
+    mdte = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)\s*(?:de\s+)?(?:descompte|descuento|dte|rebaixa|rebaja|menys|menos)|(?:descompte|descuento|rebaixa|rebaja|dte\.?)\s*(?:d'un |de un |del |de l'|de |d')?\s*(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)", o)
+    if mdte and not re.search(r'(?i)comissi', o):   # «un 10 % de descompte»: sobre tot el pressupost, sense el model (que l'aplica línia a línia i s'equivoca)
+        return [{'op': 'descompte_global', 'percentatge': float((mdte.group(1) or mdte.group(2)).replace(',', '.'))}]
     mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
     if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
     m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)(?:\s+(?:de|d')\s*([A-ZÀ-Ú][\wÀ-ú'·]+(?: (?:de |del |d')?[A-ZÀ-Ú][\wÀ-ú'·]+)*))?\s*:?", o)
@@ -670,6 +675,10 @@ def cerca(entrada, ex: Execucio):
         w = [x for x in re.split(r"[\s\-'’]+", normalitza(c)) if x]
         return bool(w) and all(x in VERBS_SOLS for x in w)
     accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('candidats') and not a.get('fix') and _nomes_verbs(str(a.get('cerca', ''))))]
+    # ordres sobre el pressupost que el model ha copiat com si fossin material («posa'n dos més d'endolls», «un 10 % de descompte»)
+    ORDRE_NO_MAT = re.compile(r"(?i)^\s*(posa'?n|posa-n|posa-hi|afegeix-ne|afegeix-hi|afegir-ne|treu|treure|fes-ho|fes-lo|fes|hazlo|ponle|p[oó]n|quita)\b|descompte|descuento|rebaixa|rebaja|m[eé]s barat|m[aá]s barato|\d+\s*(%|per ?cent|por ?ciento)")
+    if True:
+        accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('candidats') and not a.get('fix') and ORDRE_NO_MAT.search(str(a.get('cerca', ''))))]
     # una partida «fins a 15 m» ja porta la línia: fora el cable o la mànega que hi hagi posat el model
     if any(a.get('recepta') == 'feina' and re.search(r'(?i)fins a \d+ ?m', a.get('cerca', '')) for a in accions) or (re.search(r'(?i)rec[aà]rreg|recarga|wallbox', entrada.get('ordre', '')) and not re.search(r'(?i)\b(cable|manguera|m[aà]nega|tub|tubo)\b', entrada.get('ordre', ''))):
         accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and re.search(r'(?i)\b(cable|manguera|m[aà]nega|l[ií]nia|tub)\b', str(a.get('cerca', ''))))]
@@ -997,6 +1006,15 @@ def redacta(entrada, ex: Execucio):
             if not a.get('silenci'): fets.append(f"mà d'obra {M.import_mo(d):.2f} €")
         elif op == 'partida' and a.get('nom'):
             partida(a['nom']); fets.append(f"partida {a['nom'].upper()}")
+        elif op == 'descompte_global' and 0 < float(a.get('percentatge') or 0) < 60:
+            f_ = 1 - float(a['percentatge']) / 100
+            for c_ in d['capitols']:
+                for l_ in c_['linies']:
+                    if l_.get('p') is not None: l_['p'] = round(l_['p'] * f_, 2)
+                    if l_.get('sub') is not None: l_['sub'] = round(l_['sub'] * f_, 2)
+            d['tarifes'] = {k: (round(v * f_, 2) if k in ('oficial', 'ajudant', 'parella') and isinstance(v, (int, float)) else v) for k, v in (d.get('tarifes') or {}).items()}
+            if (d.get('ma_obra') or {}).get('preu_tancat'): d['ma_obra']['preu_tancat'] = round(d['ma_obra']['preu_tancat'] * f_, 2)
+            fets.append(f"descompte del {float(a['percentatge']):g} % a tot el pressupost")
         elif op == 'comissio' and a.get('percentatge') is not None:
             d['comissio_company'] = a['percentatge'] / 100 if a['percentatge'] > 1 else a['percentatge']; fets.append(f"comissió {d['comissio_company'] * 100:g} %")
     # els capítols buits no es guarden (excepte el que s'acaba de demanar explícitament en aquesta ordre)

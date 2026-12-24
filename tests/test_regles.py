@@ -219,3 +219,10 @@ def test_fotovoltaica_plaques_i_inversor():
     c = 'instal·lar 6 plaques solars de 450 W amb inversor'
     assert T('plaques solars de 450 W', c) == 'panel solar fotovoltaico 450 w' and T('inversor', c) == 'inversor huawei sun2000 3ktl'
     assert T('placa solar tèrmica 200 l', 'solar tèrmica') == 'placa solar tèrmica 200 l'
+
+
+def test_descompte_global():
+    from server.agents.flux import regles
+    assert regles('fes-ho una mica més barat, un 10 per cent de descompte') == [{'op': 'descompte_global', 'percentatge': 10.0}]
+    assert regles('aplica un descompte del 5%') == [{'op': 'descompte_global', 'percentatge': 5.0}]
+    assert regles('posa 3 hores més') != [{'op': 'descompte_global', 'percentatge': 3.0}]
