@@ -45,3 +45,11 @@ def test_persiana_antena_butlleti():
     assert F.detecta('posar una antena de televisió nova a la teulada')['nom'] == 'antena'
     assert F.partides(F.detecta('butlletí del local'), 'butlletí del local')[0][0].endswith('de local')
     assert F.detecta('canviar el quadre i fer el butlletí') is None
+
+
+def test_castella_i_split_per_kw():
+    assert F.partides(F.detecta('instalar un aire acondicionado de 3,5 kW en el salón'), 'instalar un aire acondicionado de 3,5 kW en el salón')[0][0] == 'Split 1x1 de 3.000-3.500 frigories'
+    assert F.partides(F.detecta('posar un split de 4.300 frigories'), 'posar un split de 4.300 frigories')[0][0] == 'Split 1x1 de 4.500-5.000 frigories'
+    assert F.detecta('el diferencial salta cuando llueve')['nom'] == 'avaria_elec'
+    out, _ = F.expandeix([{'op': 'afegir', 'cerca': 'enchufe', 'quantitat': 3}, {'op': 'afegir', 'cerca': 'toma 25A horno'}], 'poner 3 enchufes en la cocina y una toma de 25 para el horno', cerc, {})
+    assert out[0]['cerca'] == 'enchufe' and len(out) == 2

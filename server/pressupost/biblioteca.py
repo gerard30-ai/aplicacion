@@ -265,7 +265,7 @@ def per_feina(text):
     millor = None
     for p in carrega():
         n = _arrels(p['nom']); ns = set(n)
-        if any(x not in ns for x in qs if x.isdigit()): continue
+        if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x)): continue
         hc = clau & ns
         if not hc or len(hc) / len(clau) < (1 if len(clau) <= 2 else 0.66): continue
         sc = (len(hc) / len(clau), 0 if _EXTRA.search(p['nom']) and not _EXTRA.search(text) else 1, len(qs & _GENERIC & ns), len(lloc & ns), len(qs & ns) / len(qs),

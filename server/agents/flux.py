@@ -667,7 +667,7 @@ def cerca(entrada, ex: Execucio):
         from ..pressupost import biblioteca as BIB2_
         def _clau_(t): return next((r for r in BIB2_._arrels(t) if r not in BIB2_._GENERIC and not r.isdigit()), None)
         claus_f = {_clau_(a.get('cerca', '')) for a in accions if a.get('op') == 'afegir' and a.get('recepta') == 'feina'} - {None}
-        if claus_f: accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('fix') and not a.get('candidats') and _clau_(str(a.get('cerca', ''))) in claus_f)]
+        if claus_f: accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('fix') and not a.get('candidats') and (a.get('quantitat') or 1) <= 1 and _clau_(str(a.get('cerca', ''))) in claus_f)]
     except Exception: pass
     # «arreglar-la», «tapar», «anar a mirar»: només verbs, cap peça; si es busquessin al catàleg sortiria qualsevol cosa
     VERBS_SOLS = set('obrir abrir trobar buscar arreglar reparar tapar mirar picar revisar treure quitar fer hacer anar ir veure ver despres despues cal hay que i y a la el lo ho ne les los li hi s d de per para tornar volver provar probar comprovar comprobar al als en menjador sala comedor salon cuina cocina bany bano habitacio habitacions habitacion dormitori dormitorio passadis pasillo terrassa terraza garatge garaje lloc'.split())

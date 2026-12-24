@@ -10,20 +10,23 @@ FEINES = [
     {'nom': 'avaria', 'activa': r"(caldera|termo|escalfador|calentador|aire|split|bomba de calor|aerot\w*)\b.{0,40}\b(no (enc[eé]n|va|funciona|arrenca|escalfa|calienta|fa aigua calenta|refreda|enfr[ií]a)|s.ha espatllat|avaria|aver[ií]a|fa soroll|hace ruido|gotej\w*|salta|fa aigua|perd aigua|pierde agua|tira aigua|no tira|s.atura)|(avaria|aver[ií]a|mirar|revisar)\b.{0,25}\b(caldera|termo|escalfador|calentador)\b.{0,30}\b(no |espatll)",
      'no_si': r"\b(canvi\w*|cambi\w*|nova|nou|nueva|nuevo|substitu\w*|posar|instal\w*)\b.{0,30}\b(caldera|termo|escalfador|calentador|aire|split)",
      'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador')},
-    {'nom': 'avaria_elec', 'activa': r"\b(salta|salten|saltan|cau|caen?|baixa|se dispara)\b.{0,20}\b(el |la |els |los )?(diferencial|autom[aà]tic|magneto\w*|ploms|plomos|icp|iga|llum|luz)|no (hi ha|tinc|tenim|tenen|hay|tengo) (llum|luz|corrent|corriente)|curtcircuit|cortocircuito|fa olor de cremat|huele a quemado",
+    {'nom': 'avaria_elec', 'activa': r"\b(salta|salten|saltan|cau|caen?|baixa|se dispara)\b.{0,20}\b(el |la |els |los )?(diferencial|autom[aà]tic|magneto\w*|ploms|plomos|icp|iga|llum|luz)|no (hi ha|tinc|tenim|tenen|hay|tengo) (llum|luz|corrent|corriente)|curtcircuit|cortocircuito|fa olor de cremat|huele a quemado|\b(diferencial|autom[aà]tic|ploms|plomos|icp|magnetot\w*)\b.{0,12}\b(salta|salten|saltan|cau|cae|baixa|se dispara|es dispara)\b",
      'no_si': r"\b(canvi\w*|cambi\w*|posar|poner)\b.{0,20}\b(el |un |nou |nuevo )?(diferencial|quadre|cuadro)",
      'partides': [("Localització i reparació d'avaria elèctrica", 1)], 'treu': r'.'},
     {'nom': 'split_client', 'activa': r"(aire|split|m[aà]quina)\b.{0,60}\b(que ja t[eé]|que ya tiene|que t[eé] el client|que tiene el cliente|del client|del cliente|subministrat|suministrad\w*|ja comprat|ya comprad\w*|l.ha comprat|lo ha comprado|el posa el client|lo pone el cliente)|(muntar|montar|instal\w*) (nom[eé]s|solo|solament) (el |l.)?(aire|split)",
      'partides': [("Instal·lació d'split subministrat pel client (fins a 3 m de línia)", 1)], 'treu': r'.'},
     {'nom': 'linia_placa', 'activa': r"(l[ií]nia|linea|circuit\w*|cable\w*|endoll|enchufe|toma|presa)\b.{0,40}\b(inducci[oó]|placa|vitro\w*|forn|horno)\b|(inducci[oó]|vitro\w*)\b.{0,30}\b(l[ií]nia|linea|circuit|endoll|enchufe|toma)",
      'no_si': r"\b(cuina|cocina) (sencera|entera|completa|nova|nueva)|reforma|pis sencer|tot el pis|electrodom|campana",
-     'partides': [("Punt d'endoll de forn/placa 25 A (circuit C3)", 1)], 'treu': r"l[ií]nia|linea|circuit|cable|endoll|enchufe|base|toma|placa|inducci|forn|horno"},
+     'partides': [("Punt d'endoll de forn/placa 25 A (circuit C3)", 1)], 'treu': r"l[ií]nia|linea|circuit|placa|inducci|forn|horno|\b25\b"},
     {'nom': 'aire_conductes', 'activa': r"(aire|clima\w*|climatitz\w*)\b.{0,30}\b(per |por |de )?(conductes|conductos)\b|(conductes|conductos)\b.{0,20}\b(aire|clima\w*)",
      'no_si': r"netej\w*|limpi\w*|reixa|rejilla|repar\w*|avaria|aver[ií]a|no (refreda|enfr[ií]a|va|funciona)",
      'partides': [("Aire per conductes 5 kW (màquina + 4 reixes)", 1)], 'treu': r"aire|conducte|conducto|m[aà]quina|reixa|rejilla|split|climat|quadre|cuadro|diferencial|autom|magnet"},
     {'nom': 'calefaccio', 'activa': r"(\d+|dos|tres|quatre|cinc|sis|set|vuit|cuatro|cinco|seis|siete|ocho)\s+radiador\w*|radiador\w* (a|en|per a|para) (tot|todo) (el|un) (pis|piso|casa)|calefacci[oó]n? (completa|a tot el pis|a todo el piso|de tot el pis|nova|nueva)",
      'no_si': r"el[eè]ctric|emisor|emissor|purg|pintar|netej|limpi|repar|v[aà]lvul|termost[aà]tic|cap[cç]al|aerot\w*|terra radiant|suelo radiante",
      'partides': [], 'receptes': ('radiadors',), 'treu': r"radiador|junta|caldera|v[aà]lvul|valvula|llave|clau|detentor|purga|soporte|suport|tubo|tub\b|pex|multicapa"},
+    {'nom': 'split_nou', 'activa': r"(instal\w*|posar|poner|muntar|montar|col.locar|colocar)\b.{0,25}\b(aire|split)\b.{0,40}\b\d+(?:[.,]\d+)?\s*(kw|frigor\w*)",
+     'no_si': r"conductes|conductos|multisplit|2x1|3x1|que ja t[eé]|que ya tiene|del client|del cliente|trasllad|traslad|desmunt|desmont|kosner|daikin|mitsubishi|fujitsu|\blg\b|samsung|panasonic|hisense|haier|toshiba|gree\b|l[ií]nia frigor|linea frigor|canal \d|suports?|soportes?|bomba de condensats|bomba de condensados",
+     'partides': [], 'treu': r"aire|split|clima|m[aà]quina|unitat|equip|desmunt|trasll"},
     {'nom': 'aire_estances', 'activa': r"(aire|split|clima\w*)\b.{0,40}\b((\d|dues|dos|tres|quatre|cuatro) (habitacions|habitaciones|dormitoris|dormitorios)|(habitaci[oó]|dormitori|dormitorio)\b.{0,30}\b(menjador|sala|sal[oó]n|comedor)|(menjador|sala|sal[oó]n|comedor)\b.{0,30}\b(habitaci|dormitori))",
      'no_si': r"conductes|conductos|\d+[.,]?\d*\s*kw|frigor|multisplit|multi split|2x1|3x1|repar|netej|limpi|avaria",
      'partides': [], 'treu': r"aire|split|clima|m[aà]quina|unitat|equip"},
@@ -76,6 +79,12 @@ def partides(f, ordre):
         out = [("Radiador d'alumini de 10 elements (instal·lat)", n)]
         if re.search(r'(?i)caldera', ordre): out.insert(0, ("Caldera de condensació nova (amb sortida de fums nova)", 1))
         return out
+    if f['nom'] == 'split_nou':
+        m = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(kw|frigor)', ordre); v = float(m.group(1).replace(',', '.'))
+        if m.group(2).lower().startswith('frigor'): v = float(m.group(1).replace('.', '').replace(',', '.'))
+        kw = v / 860 if m.group(2).lower().startswith('frigor') else v
+        nom = 'Split 1x1 de 2.500 frigories (fins a 3 m de línia)' if kw <= 2.8 else 'Split 1x1 de 3.000-3.500 frigories' if kw <= 4.2 else 'Split 1x1 de 4.500-5.000 frigories'
+        return [(nom, 1)]
     if f['nom'] == 'aire_estances':
         m = re.search(r"(?i)(\d|dues|dos|tres|quatre|cuatro) (habitacions|habitaciones|dormitoris|dormitorios)", ordre)
         n = (int(m.group(1)) if m.group(1).isdigit() else NUM.get(m.group(1).lower(), 1)) if m else (1 if re.search(r'(?i)habitaci|dormitori', ordre) else 0)

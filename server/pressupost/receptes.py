@@ -87,7 +87,7 @@ AIGUA = {
                  {'cerca': 'valvula desague lavabo clic', 'q': 1, 'si': r'lavabo|lavamans', 'si_no': r'v[aà]lvula de desg|desag[uü]e|click|clic'},
                  {'cerca': 'sifon botella lavabo', 'q': 1, 'si': r'lavabo|lavamans', 'si_no': r'sif[oó]'},
              ]},
-    'fuita': {'treu': r'monotub', 'treu_si_no': r'radiador|calefacci', 'activa': r"\bfuit(a|es)\b|\bfugas?\b|p[eè]rdua d.aigua|p[eé]rdida de agua", 'metres_defecte': 8, 'hores_fixes': 3, 'hores_per_metre': 0.15,
+    'fuita': {'treu': r'monotub', 'treu_si_no': r'radiador|calefacci', 'activa': r"\bfuit(a|es)\b|\bfugas?\b|p[eè]rdua d.aigua|p[eé]rdida de agua", 'no_si': r"sif[oó]|desembus|desatasc|aixeta|grifo|cisterna|flexo|latiguill", 'metres_defecte': 8, 'hores_fixes': 3, 'hores_per_metre': 0.15,
               'elements': [
                   {'cerca': 'tubo multicapa 20', 'q': 'm1', 'si_no': r'multicapa|\bppr\b|coure|cobre'},
                   {'cerca': 'manguito multicapa 20', 'q': 2, 'si_no': r'maniguet|manguito', 'substitueix': r'^(els |les )?(accessoris|accesorios)'},
