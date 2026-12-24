@@ -192,6 +192,9 @@ Baixant de PVC insonoritzat 110 (per metre)|m|0.55|0.3|tubo evacuacion insonoriz
 Col·lector penjat de PVC 125 (per metre)|m|0.6|0.4|tubo evacuacion PVC 125@1@12; abrazadera bajante 125@0.7@4
 Canonada de sanejament enterrada PVC 160 (per metre)|m|0.6|0.6|tubo saneamiento PVC 160@1@11; codo PVC 160@0.2@14
 Pericó de registre 40x40|ud|3|2|arqueta 40x40@1@30; tapa arqueta 40x40@1@25
+Connexió d'escomesa o arqueta al clavegueram (fins a 3 m de tub)|ud|3|3|tubo saneamiento PVC 160@3@12; codo PVC 160@2@8|
+Trasllat del comptador d'aigua (fins a 3 m)|ud|3|1|tubo multicapa 26@3@4; llave esfera 1@2@18; racor multicapa 26@4@6|Cal permís de la companyia d'aigües
+Retirada d'element de fibrociment per empresa inscrita al RERA (amiant)|ud|0|0|!retirada amianto empresa rera@1@450|Obligatori (RD 396/2006): pla de treball i empresa inscrita al RERA. Preu orientatiu, demanar-ne pressupost
 Canal de dutxa d'acer inoxidable|ud|2|0|canaleta ducha inox@1@120
 Sumidero sifònic de terrassa|ud|1.5|0|sumidero sifonico@1@25; tubo evacuacion PVC 50@1@5
 Vàlvula d'aireació|ud|0.5|0|valvula aireacion@1@20

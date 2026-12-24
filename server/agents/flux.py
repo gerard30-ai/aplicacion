@@ -816,7 +816,7 @@ def cerca(entrada, ex: Execucio):
             eq = [c for c in cands[:8] if 'termost' in normalitza(c.get('descripcio', '')) and all(k in normalitza(c.get('descripcio', '')) for k in claus) and not no_prog(c) and c.get('pvp')]
             if 'radio' not in claus: eq = [c for c in eq if not re.search(r'(?i)\bradio\b|\brf\b|radiador', c.get('descripcio', ''))] or eq
             if eq: b = min(eq, key=lambda c: c['pvp']); cands = [b] + [c for c in cands if c is not b]
-        a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant')} for c in cands]
+        a['candidats'] = [{k: c.get(k) for k in ('font', 'tipus', 'codi', 'descripcio', 'pvp', 'ref', 'categoria', 'hores', 'components', 'hores_oficial', 'hores_ajudant', 'unitat')} for c in cands]
         tria = 0 if cands else None
         if cands and a.get('excloure'):   # peça de recepta amb molts equivalents: la marca preferida de l'usuari si n'hi ha, i entre els equivalents el més barat
             pref = [i for i, c in enumerate(cands) if marques and any(m in normalitza(c['descripcio']) or (m in PREFIX_MARCA and normalitza(c['descripcio']).startswith(PREFIX_MARCA[m] + ' ')) for m in marques)]
@@ -852,6 +852,15 @@ def cerca(entrada, ex: Execucio):
         if cands and tria is not None and re.search(r'(?i)^\s*v[aà]lvula de seguretat|^\s*valvula seguridad', a.get('cerca', '')):
             tria = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)   # peça genèrica: la més econòmica
         a['triat'] = tria
+        c_t = (a.get('candidats') or [{}])[tria] if tria is not None and a.get('candidats') else {}
+        if c_t.get('font') == 'biblioteca' and c_t.get('unitat') in ('m', 'ml', 'm²', 'm2') and (a.get('quantitat') or 1) == 1:   # partida per metre o m²: la mida de l'ordre
+            from ..pressupost import biblioteca as BIB2
+            o_ = entrada.get('ordre', '')
+            n_m2 = len(re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", o_))
+            n_ml = len(re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:ml\b|m\b|metres?\b|metros?\b)(?! quadr| cuadr)", o_))
+            if (c_t['unitat'] in ('m²', 'm2') and n_m2 == 1) or (c_t['unitat'] in ('m', 'ml') and n_ml == 1):
+                qm = BIB2.quantitat_mida(o_, c_t['unitat'])
+                if qm and qm <= 500: a['quantitat'] = qm
         try:   # si la feina s'assembla a un capítol antic de l'empresa, ho proposa com a referència (no ho posa sol)
             from ..rag import exemples as EXM
             ex_h = EXM.exemple_per(a.get('cerca', ''), os.path.join(DADES, 'usuaris', str(ex.usuari_id), 'fonts')) or (EXM.exemple_per(a.get('cerca', '')) if es_propietari(ex.usuari_id) else None)
