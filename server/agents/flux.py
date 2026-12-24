@@ -326,7 +326,7 @@ def combina(model, regl, demana_partida=False, ordre=''):
                 k = 'ajudant' if re.search(r'(?i)ajudant|ayudante', str(a.get('quin', ''))) else 'oficial'
                 if a.get('op') == 'quantitat' and a.get('quantitat') is not None: out.append({'op': 'ma_obra', k: a['quantitat']})
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
-    if not any(a.get('op') == 'afegir' for a in out) and not (any(a.get('op') in ('quantitat', 'preu') for a in out)
+    if not any(a.get('op') == 'afegir' for a in out) and not (any(a.get('op') in ('quantitat', 'preu') and re.fullmatch(r'\s*\d+\.\d+\s*', str(a.get('quin', ''))) for a in out)
             and not re.search(r"(?i)\b(afeg\w*|a[ñn]ad\w*|posa\w*|pon\b|ponle|tamb[eé]|a m[eé]s|adem[aá]s|i un|i una|y un|y una|m[eé]s de)\b", ordre or '')):   # «millor 6», «que siguin 5»: és un canvi de quantitat, no una peça nova
         out += [{**a, 'de_regles': True} for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
     if any(a.get('op') == 'afegir' and re.search(r'(?i)tira\s*leds?', a.get('cerca', '')) for a in out):   # la tira LED porta el seu perfil si s'ha demanat
@@ -464,6 +464,7 @@ def regles(ordre):
             elif re.match(r"(?i)(un|una|el|la)\s+(termo|escalfador|calentador|aire|split|extractor|timbre|videoporter|portero|antena|carregador|cargador|punt de rec)", t):
                 extra.append({'op': 'afegir', 'cerca': re.sub(r'(?i)^(un|una|el|la)\s+', '', t), 'quantitat': 1})
         return acc + [qd] + extra
+    o = re.sub(r"(?i)((?:^|[,;:])\s*\w+(?:ar|er|ir|re))\s+(?:i|y)\s+(?=\w+(?:ar|er|ir|re)\b)", r"\1 ", o)   # «netejar i revisar 3 splits»: una sola feina
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
         if re.search(r"(?i)\d\s*kw", ordre) and re.search(r"(?i)\b(desmunt\w*|muntar|monta\w*|canvi d'aire|canviar l'aire|cambio de aire)\b", t) and not re.search(r"(?i)\d\s*kw", t): continue   # descripció de la feina: l'equip ve amb els kW

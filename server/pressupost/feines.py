@@ -10,7 +10,7 @@ FEINES = [
     {'nom': 'avaria', 'activa': r"(caldera|termo|escalfador|calentador|aire|split|bomba de calor|aerot\w*)\b.{0,40}\b(no (enc[eé]n|va|funciona|arrenca|escalfa|calienta|fa aigua calenta|refreda|enfr[ií]a)|s.ha espatllat|avaria|aver[ií]a|fa soroll|hace ruido|gotej\w*|salta|fa aigua|perd aigua|pierde agua|tira aigua|no tira|s.atura)|(avaria|aver[ií]a|mirar|revisar)\b.{0,25}\b(caldera|termo|escalfador|calentador)\b.{0,30}\b(no |espatll)",
      'no_si': r"\b(canvi\w*|cambi\w*|nova|nou|nueva|nuevo|substitu\w*|posar|instal\w*)\b.{0,30}\b(caldera|termo|escalfador|calentador|aire|split)",
      'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador'),
-     'extres': [(r"c[aà]rreg\w* (de )?gas|carregar gas|recarg\w* (de )?gas|cargar gas", "Càrrega de gas refrigerant R32 (per kg)", 1)]},
+     'extres': [(r"(re)?(c[aà]rreg|carg|recarg|rec[aà]rreg)\w* (de |el |del )?gas", "Càrrega de gas refrigerant R32 (per kg)", 1)]},
     {'nom': 'cameres', 'activa': r"c[aàá]m[ae]r\w*.{0,50}(gravador|grabador|\bnvr\b|\bdvr\b)|(gravador|grabador).{0,30}c[aàá]m[ae]r", 'no_si': r"revis\w*|repar\w*|avaria|aver[ií]a|no grava|no graba",
      'partides': [], 'treu': r"c[aàá]m[ae]r|gravador|grabador|nvr|dvr|disco duro|disc dur"},
     {'nom': 'alarma', 'activa': r"\b(instal\w*|posar|poner|muntar|montar|fer|nova|nueva)\b.{0,25}\balarmas?\b|\balarma (sense fils|inal[aà]mbrica|nova|nueva)", 'no_si': r"revis\w*|repar\w*|avaria|aver[ií]a|bateria|no funciona|salta|connectar a central|c[aà]mera",
