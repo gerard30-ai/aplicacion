@@ -48,3 +48,17 @@ def test_quadre_amb_endolls_i_termo_de_regles():
 def test_tria_clara():
     assert flux._clar('termo 80 litros', [{'descripcio': 'TERMO ELECTRICO 80 LITROS'}, {'descripcio': 'TERMO 100 LITROS'}])
     assert not flux._clar('termo 80 litros', [{'descripcio': 'TERMO ELECTRICO 80 LITROS'}, {'descripcio': 'TERMO 80 LITROS VERTICAL'}])
+
+
+def test_model_n_x_material_nou(monkeypatch):
+    class Ex:
+        usuari_id = 1
+        def log(self, *a, **k): pass
+    monkeypatch.setattr(flux, 'ultima_resposta', lambda *a: '')
+    monkeypatch.setattr(flux, 'context_empresa', lambda *a: '')
+    estat = {'capitols': [{'nom': 'ELECTRICITAT', 'linies': [{'art': 'ML TUBO CORRUGADO REFORZADO M-20 NEGRO', 'q': 20, 'p': 0.93}]}], 'client': [''], 'titol': ''}
+    resp = '{"accions": [{"op": "afegir", "cerca": "50 x cable de 2,5"}, {"op": "afegir", "cerca": "20 x ML TUBO CORRUGADO REFORZADO M-20 NEGRO"}]}'
+    monkeypatch.setattr(flux.llm, 'xat', lambda *a, **k: resp)
+    out = flux.interpret({'ordre': 'i 50 metres de cable de 2,5', 'estat': estat}, Ex())
+    c = [a for a in out['accions'] if a['op'] == 'afegir']
+    assert len(c) == 1 and c[0]['cerca'] == 'cable de 2,5' and c[0]['quantitat'] == 50

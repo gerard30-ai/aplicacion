@@ -211,7 +211,16 @@ def interpret(entrada, ex: Execucio):
                       sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, temperatura=0, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)), ordre)
-        acc = [a for a in acc if not (a.get('op') == 'afegir' and re.match(r'^\s*\d+(?:[.,]\d+)?\s*[x×]\s', str(a.get('cerca', ''))))]   # el model ha repetit una línia de l'estat: no és material nou
+        arts_ = [normalitza(str(l.get('art', ''))) for c in (estat.get('capitols') or []) for l in c.get('linies', [])]
+        acc2 = []
+        for a in acc:
+            mx = re.match(r'^\s*(\d+(?:[.,]\d+)?)\s*[x×]\s+(.*)', str(a.get('cerca', ''))) if a.get('op') == 'afegir' else None
+            if mx:
+                resta = normalitza(mx.group(2))
+                if any(resta[:25] and (resta[:25] in x or x[:25] in resta) for x in arts_): continue   # el model ha repetit una línia de l'estat: no és material nou
+                a = {**a, 'cerca': mx.group(2), 'quantitat': a.get('quantitat') if (a.get('quantitat') or 1) != 1 else float(mx.group(1).replace(',', '.'))}   # «50 x cable de 2,5»: material nou amb quantitat
+            acc2.append(a)
+        acc = acc2
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
             acc = []
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
