@@ -570,7 +570,8 @@ def tradueix_cerca(q, ctx='', cfg_=None):
         if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
     if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
-    if re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
+    if re.search(r"(?i)\bfont d.alimentaci|fuente de alimentaci|\btransformador\b|\bdriver\b", q) and re.search(r'(?i)\bleds?\b|tira', q + ' ' + (ctx or '')): q = 'fuente alimentacion led 12V'   # la font de la tira no és la tira
+    elif re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
     if re.search(r'(?i)tel[eè]fons?\b', q) and re.search(r'(?i)interfon|xenia|porter|videoporter', ctx): q = 'telefono interfon xenia'
     if re.search(r'(?i)tub flexible|tubo flexible', q) and re.search(r'(?i)extractor|ventila|extracci|bany', ctx + ' ' + q): q = re.sub(r'(?i)tub flexible', 'conducto flexible aluminio', q)
     qn_ = normalitza(q)   # mecanismes d'habitatge sense especificar: la sèrie Efapel (la que fan servir), no aparellatge industrial
@@ -792,7 +793,7 @@ def cerca(entrada, ex: Execucio):
                 if qf and (a.get('quantitat') or 1) == 1 and (qf <= 20 or p_.get('unitat') in ('m²', 'm2', 'ml', 'm')) and qf <= 500: a['quantitat'] = qf
                 prev_ = next((x for x in fr if x is not a and x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio']), None)
                 if prev_:
-                    if re.search(r'\d', txt_) and (a.get('quantitat') or 1) > 1 or (prev_.get('quantitat') or 1) > 1 and (a.get('quantitat') or 1) > 1:
+                    if p_.get('unitat') not in ('m', 'ml', 'm²', 'm2') and not re.search(r'(?i)metres?|metros?|\d\s*m\b|m2|m²', txt_) and (a.get('quantitat') or 1) > 1:
                         prev_['quantitat'] = (prev_.get('quantitat') or 1) + (a.get('quantitat') or 1)   # «6 enchufes y 2 interruptores»: la mateixa partida, 8 unitats
                     a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1
@@ -806,7 +807,7 @@ def cerca(entrada, ex: Execucio):
         kit = next((x for x in accions if x.get('recepta') == 'feina' and re.search(r'(?i)(\d+) detectors', str(x.get('cerca', '')))), None)
         if kit:   # el kit d'alarma ja porta N detectors: fora la línia de detectors si no en demana més
             n_k = int(re.search(r'(?i)(\d+) detectors', kit['cerca']).group(1))
-            accions = [x for x in accions if not (x is not kit and re.search(r'(?i)^detector de moviment', str(x.get('cerca', ''))) and (x.get('quantitat') or 1) <= n_k)]
+            accions = [x for x in accions if not (x is not kit and re.search(r"(?i)^detector de moviment d'alarma", str(x.get('cerca', ''))) and (x.get('quantitat') or 1) <= n_k)]
         if trobats:
             accions = [a for a in accions if not (a in fr and a.get('de_regles') and not a.get('candidats') and len(str(a.get('cerca', '')).split()) <= 4 and not re.search(r'\d', str(a.get('cerca', ''))))]
             ex.log('cercador', f'Feines de la biblioteca per a la frase: {trobats}')

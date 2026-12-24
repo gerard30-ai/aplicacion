@@ -11,6 +11,10 @@ FEINES = [
      'no_si': r"\b(canvi\w*|cambi\w*|nova|nou|nueva|nuevo|substitu\w*|posar|instal\w*)\b.{0,30}\b(caldera|termo|escalfador|calentador|aire|split)",
      'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador'),
      'extres': [(r"c[aà]rreg\w* (de )?gas|carregar gas|recarg\w* (de )?gas|cargar gas", "Càrrega de gas refrigerant R32 (per kg)", 1)]},
+    {'nom': 'cameres', 'activa': r"c[aàá]m[ae]r\w*.{0,50}(gravador|grabador|\bnvr\b|\bdvr\b)|(gravador|grabador).{0,30}c[aàá]m[ae]r", 'no_si': r"revis\w*|repar\w*|avaria|aver[ií]a|no grava|no graba",
+     'partides': [], 'treu': r"c[aàá]m[ae]r|gravador|grabador|nvr|dvr|disco duro|disc dur"},
+    {'nom': 'alarma', 'activa': r"\b(instal\w*|posar|poner|muntar|montar|fer|nova|nueva)\b.{0,25}\balarmas?\b|\balarma (sense fils|inal[aà]mbrica|nova|nueva)", 'no_si': r"revis\w*|repar\w*|avaria|aver[ií]a|bateria|no funciona|salta|connectar a central|c[aà]mera",
+     'partides': [], 'treu': r"alarma|detector|sirena|central|teclat|teclado|comandament|mando"},
     {'nom': 'cisterna_perd', 'activa': r"(v[aà]ter|inodor\w*|cisterna|\bwc\b|tanc).{0,30}(perd|no para|gote\w*|fuit|pierde|no deja de)|(perd|pierde).{0,20}(v[aà]ter|inodor\w*|cisterna)", 'no_si': r"nou|nova|nuevo|nueva|susp[eè]s|suspendid|canviar el v[aà]ter|cambiar el inodoro",
      'partides': [("Mecanisme de cisterna (canvi)", 1)], 'treu': r"cisterna|tanque|tank|tanc|mecanism|inodor|v[aà]ter|flotador|descarga"},
     {'nom': 'amiant', 'activa': r"fibrocim\w*|uralita|amiant|asbest", 'no_si': r"^$a",
@@ -79,6 +83,16 @@ def detecta(ordre):
 
 
 def partides(f, ordre):
+    if f['nom'] == 'cameres':
+        m = re.search(r"(?i)(\d+|dues|dos|tres|quatre|cuatro|cinc|cinco|sis|seis|vuit|ocho)\s+c[aàá]m[ae]r", ordre)
+        n = (int(m.group(1)) if m.group(1).isdigit() else {'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6, 'vuit': 8, 'ocho': 8}[m.group(1).lower()]) if m else 1
+        return [("Càmera de vigilància IP", n), ("Gravador de vídeo NVR de 4 canals (amb disc)", 1 if n <= 4 else 2)]
+    if f['nom'] == 'alarma':
+        m = re.search(r"(?i)(\d+|dos|dues|tres|quatre|cinc|sis|cuatro|cinco|seis)\s+(detector|sensor)", ordre)
+        n = (int(m.group(1)) if m.group(1).isdigit() else {'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6}[m.group(1).lower()]) if m else 3
+        out = [("Alarma sense fils (central, 3 detectors de moviment, sirena i comandament)", 1)]
+        if n > 3: out.append(("Detector de moviment d'alarma (sense fils)", n - 3))
+        return out
     if f['nom'] == 'aigua_pis':
         out = []
         if re.search(r'(?i)cuina|cocina', ordre) or not re.search(r'(?i)bany|ba[ñn]o|lavabo|aseo', ordre): out.append(("Instal·lació d'aigua i desguassos de cuina (sense pica)", 1))

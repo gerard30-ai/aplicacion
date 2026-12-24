@@ -74,6 +74,7 @@ Línia de 3x2,5 mm² manguera (per metre)|m|0.08|0|cable RZ1-K 3G2,5@1.1@1.6; br
 Línia de 3x6 mm² manguera (per metre)|m|0.1|0|cable RZ1-K 3G6@1.1@4
 
 ## Electricitat|Il·luminació|3
+Detector de moviment per encendre el llum (escala, passadís o entrada)|ud|0.75|0|detector movimiento techo@1@50; cable H07Z1-K 1,5@6@0.6|
 Downlight LED encastat (fins a 18 W)|ud|0.4|0|downlight led@1@18
 Downlight LED estanc de bany|ud|0.45|0|downlight led estanco IP65@1@22
 Plafó LED de sostre|ud|0.45|0|plafon led@1@40
