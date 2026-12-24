@@ -250,7 +250,7 @@ def _arrels(text):
 
 
 _GENERIC = {'canvi', 'repara', 'punt', 'instal', 'revisi', 'muntat', 'nou', 'nova', 'aparel', 'linia', 'circui'}
-_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|(?<!['’])obra\b|provisional|terrassa|suspès|suspes|encastad|trasllat")
+_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|(?<!['’])obra\b|provisional|terrassa|suspès|suspes|encastad|trasllat|\bdoble\b|\btriple\b")
 
 
 def per_feina(text, ordre=''):
@@ -295,6 +295,7 @@ def _per_feina(text, ordre=''):
         if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x) and not (x in nums_mm and 'mm' not in p['nom'].lower()) and not (x in nums_kw and 'kw' not in p['nom'].lower())): continue   # «16 mm» de cable no ha de sortir al nom de la derivació
         if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
         if re.search(r'(?i)^canvi de (resist|v[aà]lvula|junta|purgador)|^[aà]node', p['nom']) and not re.search(r'(?i)resist|v[aà]lvul|junta|purgad|[aà]node|no escalfa|no calienta|no fa aigua calenta|no sale caliente', (ordre or '') + ' ' + (text or '')): continue   # «canviar el termo» és el termo sencer, no una peça
+        if re.search(r'(?i)\busb\b', p['nom']) and not re.search(r'(?i)\busb\b', (ordre or '') + ' ' + (text or '')): continue   # un endoll és un endoll normal, no un amb USB
         if re.match(r'(?i)radiador el[eè]ctric', p['nom']) and not re.search(r'(?i)el[eè]ctric|oli\b|aceite|emis|endoll', (ordre or '') + ' ' + (text or '')): continue
         if re.match(r'(?i)aerot[eè]rm|calefacci[oó] completa', p['nom']) and not re.search(r'(?i)aerot|bomba de cal|calefacci|pis sencer|tot el pis|todo el piso', (ordre or '') + ' ' + (text or '')): continue   # «canviar els radiadors» no és una aerotèrmia
         if p['nom'].startswith('Rajola de paret (material') and re.search(r'(?i)alicat|enrajol', ordre or ''): continue   # «alicatar … azulejo»: material i col·locació

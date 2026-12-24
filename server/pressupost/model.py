@@ -152,6 +152,14 @@ def resum(d):
 
 def troba_linia(d, quin):
     """Troba una línia per índex '2.3' o per text aproximat. Retorna (ci, li) o None."""
+    r = _troba_linia(d, quin)
+    if r is None and isinstance(quin, str):   # «quita los interruptores»: el plural castellà no comença com la paraula de la línia
+        sing = ' '.join(re.sub(r'(?i)(?<=[a-zà-ú]{4})(es|s)$', '', w) for w in quin.split())
+        if sing != quin: r = _troba_linia(d, sing)
+    return r
+
+
+def _troba_linia(d, quin):
     m = re.fullmatch(r'\s*\[?(\d+)\.(\d+)\]?\s*', str(quin))
     if m:
         ci, li = int(m.group(1)) - 1, int(m.group(2)) - 1

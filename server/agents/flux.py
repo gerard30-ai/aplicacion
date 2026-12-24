@@ -230,6 +230,7 @@ def interpret(entrada, ex: Execucio):
         acc = acc2
         acc = _mida_no_quantitat(acc, ordre, estat)
         acc = _treu_unitats(acc, ordre, estat)
+        acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.fullmatch(r"(?i)\s*(pon|ponle|ponme|ponlo|posa|posa-li|posa'm|posa-hi|afegeix|afegeix-hi|añade|añadele|fes|haz|hazme|mete|metele)\s*", str(a.get('cerca', ''))))]   # «ponle 3 horas»: el verb sol no és material
         acc = _ordena_indexos(acc)
         if any(a.get('op') in ('quantitat', 'preu') for a in acc):   # «els endolls que siguin 5»: és un canvi, no material nou de les regles
             acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.search(r"(?i)\bque (sigui|siguin|sea|sean)\b|\bposa'?n\b|\bposa-n'hi\b", str(a.get('cerca', ''))))]
@@ -774,6 +775,9 @@ def cerca(entrada, ex: Execucio):
             if re.search(r"(?i)\b\w+-ne\s+(un|una|dos|dues)\b", txt_) and ant:   # «enderrocar un envà … i fer-ne un de pladur»: el «-ne» és l'envà
                 txt_ = txt_ + ' ' + ant.split(' ', 1)[-1]
             ant = str(a.get('cerca', ''))
+            if a.get('de_regles') and not re.search(VERB_FEINA, txt_) and not re.match(r"(?i)\s*(\w+-(ne|hi|lo|la|los|les|li)\b|fer|fes|hacer|haz)\b", txt_):   # «cambiar 6 enchufes y 2 interruptores»: les regles han deixat «interruptores» sense el verb
+                vb_ = re.search(VERB_FEINA, re.sub(r'(?i)^[^:]{0,60}:\s*', '', entrada.get('ordre', '')))
+                if vb_: txt_ = vb_.group(0).strip() + ' ' + txt_
             p_ = BIB_.per_feina(txt_, entrada.get('ordre', ''))
             if p_:
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
@@ -783,7 +787,10 @@ def cerca(entrada, ex: Execucio):
                 qf = BIB_.quantitat_mida(txt_, p_.get('unitat')) or (BIB_.quantitat_mida(o_, p_.get('unitat')) if (p_.get('unitat') in ('m²', 'm2') and len(mides_o) == 1) or (p_.get('unitat') in ('ml', 'm') and len(mides_l) == 1) else None) \
                     or BIB_.quantitat_frase(a.get('cerca', ''))   # «alicatar la cuina, són 18 m2»: els m² de l'ordre
                 if qf and (a.get('quantitat') or 1) == 1 and (qf <= 20 or p_.get('unitat') in ('m²', 'm2', 'ml', 'm')) and qf <= 500: a['quantitat'] = qf
-                if any(x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio'] for x in fr if x is not a):
+                prev_ = next((x for x in fr if x is not a and x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio']), None)
+                if prev_:
+                    if re.search(r'\d', txt_) and (a.get('quantitat') or 1) > 1 or (prev_.get('quantitat') or 1) > 1 and (a.get('quantitat') or 1) > 1:
+                        prev_['quantitat'] = (prev_.get('quantitat') or 1) + (a.get('quantitat') or 1)   # «6 enchufes y 2 interruptores»: la mateixa partida, 8 unitats
                     a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1
                 cua = re.split(r'(?i)\s+(?:amb|con)\s+(?:un |una |el |la )?', txt_, maxsplit=1)
