@@ -435,6 +435,8 @@ Extractor de cuina de bar o restaurant (helicoidal de paret)|ud|4|2|extractor he
 Porter electrònic de comunitat (placa + 10 habitatges)|ud|14|6|placa calle portero 10 pulsadores@1@350; telefono portero universal@10@35; fuente alimentacion portero@1@60; abrepuertas electrico@1@40; cable manguera telefonica@120@0.55
 Abreportes elèctric (canvi)|ud|1|0|abrepuertas electrico@1@40
 Motor de porta de garatge (connexió elèctrica)|ud|2|0|magnetotermico 1P+N 10A@1@40; cable RV-K 3G1,5@10@2.7
+Motorització de porta de garatge (kit motor + 2 comandaments, muntatge i connexió)|ud|5|2|!kit motor porta garatge amb 2 comandaments@1@420; magnetotermico 1P+N 10A@1@40; cable RV-K 3G1,5@10@2.7|Preu orientatiu de mercat (kit domèstic per a porta basculant o seccional: 350-500 €)
+Comandament a distància de porta de garatge (còpia i programació)|ud|0.3|0|!comandament porta garatge@1@35|Preu orientatiu
 Connexió de motor trifàsic (guardamotor, contactor i línia fins a 10 m)|ud|3|0|guardamotor 3P regulacion@1@120; contactor 4P 25A@1@60; cable RV-K 4G2,5@10@4|Regular el guardamotor a la intensitat de placa del motor
 Fanal de jardí (punt de llum exterior amb línia enterrada fins a 10 m)|ud|2|1|farola jardin@1@250; cable RV-K 3G2,5@10@2.2; tubo corrugado doble pared 63@10@2.5|
 Rellotge astronòmic per a l'enllumenat exterior|ud|1|0|interruptor horario astronomico@1@150; contactor 2P 25A@1@40|
@@ -488,7 +490,7 @@ Parquet flotant laminat (material estàndard i col·locació)|m²|0.35|0.1|parqu
 Sòcol de DM lacat|ml|0.1|0|rodapie dm lacado@1@4|
 Sòcol de rajola, ceràmica o porcellànic (per metre, col·locat)|ml|0.15|0.05|rodapie ceramico@1@5; cemento cola flexible@0.1@12|
 Porta corredissa encastada (armadura + porta)|ud|6|4|armazon puerta corredera@1@180; puerta interior@1@180|Inclou obrir l'envà i tapar amb pladur
-Porta interior (porta + bastiment, canvi)|ud|3|1|puerta interior@1@180|
+Porta interior o de pas (porta + bastiment, canvi)|ud|3|1|puerta interior@1@180|
 Enguixat i lliscat de parets o sostre|m²|0.3|0.1|yeso@8@0.3|
 Beurada, rejuntat i neteja d'obra|m²|0.05|0.1|junta ceramica@0.3@2|
 
