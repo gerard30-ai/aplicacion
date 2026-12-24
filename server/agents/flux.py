@@ -966,6 +966,10 @@ def cerca(entrada, ex: Execucio):
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     accions = [a for a in accions if not a.get('omet')]
     accions = _absorbeix(accions, entrada.get('ordre', ''), entrada.get('estat') or {})
+    if re.search(r"(?i)olor (de|a) gas|huele a gas|fuita de gas|fuga de gas|escapament de gas", entrada.get('ordre', '')):   # seguretat primer
+        accions.append({'op': 'nota', 'text': {'es': "Si huele a gas: cierra la llave de paso del gas, ventila, no enciendas luces ni aparatos y llama al teléfono de urgencias de la distribuidora de gas.",
+                        'en': "If it smells of gas: close the gas valve, ventilate, do not switch anything on and call the gas distributor's emergency number."}.get(lang_ui,
+                        "Si fa olor de gas: tanca la clau de pas del gas, ventila, no encenguis llums ni aparells i truca al telèfon d'urgències de la distribuïdora de gas.")})
     return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
 
 # ------------------------------------------------------------------ CALCULISTA

@@ -10,6 +10,8 @@ FEINES = [
     {'nom': 'avaria', 'activa': r"(caldera|termo|escalfador|calentador|aire|split|bomba de calor|aerot\w*)\b.{0,40}\b(no (enc[eé]n|va|funciona|arrenca|escalfa|calienta|fa aigua calenta|refreda|enfr[ií]a)|s.ha espatllat|avaria|aver[ií]a|fa soroll|hace ruido|gotej\w*|salta|fa aigua|perd aigua|pierde agua|tira aigua|no tira|s.atura)|(avaria|aver[ií]a|mirar|revisar)\b.{0,25}\b(caldera|termo|escalfador|calentador)\b.{0,30}\b(no |espatll)",
      'no_si': r"\b(canvi\w*|cambi\w*|nova|nou|nueva|nuevo|substitu\w*|posar|instal\w*)\b.{0,30}\b(caldera|termo|escalfador|calentador|aire|split)",
      'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador')},
+    {'nom': 'cisterna_perd', 'activa': r"(v[aà]ter|inodor\w*|cisterna|\bwc\b|tanc).{0,30}(perd|no para|gote\w*|fuit|pierde|no deja de)|(perd|pierde).{0,20}(v[aà]ter|inodor\w*|cisterna)", 'no_si': r"nou|nova|nuevo|nueva|susp[eè]s|suspendid|canviar el v[aà]ter|cambiar el inodoro",
+     'partides': [("Mecanisme de cisterna (canvi)", 1)], 'treu': r"cisterna|tanque|tank|tanc|mecanism|inodor|v[aà]ter|flotador|descarga"},
     {'nom': 'amiant', 'activa': r"fibrocim\w*|uralita|amiant|asbest", 'no_si': r"^$a",
      'partides': [("Retirada d'element de fibrociment per empresa inscrita al RERA (amiant)", 1)], 'treu': r"^$a"},
     {'nom': 'avaria_porter', 'activa': r"\b(porter|portero|videoporter|videoportero|telefonillo|timbre|intercomunicador)\b.{0,30}\b(no funciona|no va|no sona|no suena|espatllat|averiat|aver[ií]ado|estropeado|fa soroll|no s.obre|no abre)|\b(revisar|reparar|arreglar|mirar)\b.{0,15}\b(el )?(porter|portero|videoporter|videoportero|timbre)\b",

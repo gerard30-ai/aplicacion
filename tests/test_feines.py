@@ -101,3 +101,9 @@ def test_retirades_i_radiadors():
     assert B.per_feina('desmuntar el quadre vell') is None
     assert B.per_feina('canviar el termo')['nom'].startswith('Termo elèctric')
     assert B.per_feina('canviar els radiadors')['nom'].startswith("Radiador d'alumini")
+
+
+def test_cisterna_que_perd():
+    from server.pressupost import feines as F
+    assert F.detecta('el vàter no para de perdre aigua')['nom'] == 'cisterna_perd'
+    assert F.detecta('posar un vàter suspès nou') is None or F.detecta('posar un vàter suspès nou')['nom'] != 'cisterna_perd'
