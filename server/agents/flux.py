@@ -1017,6 +1017,7 @@ def _absorbeix(accions, ordre, estat=None):
     regles = []
     if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)\bplat de dutxa|plato de?\s*ducha|\bmampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
     if any(re.match(r'(?i)termo el[eè]ctric \d+', n) for n in noms) and not re.search(r'(?i)v[aà]lvula|latiguill|flexo', ordre or ''): regles.append((r'(?i)^termo el[eè]ctric', r'(?i)valvula seguridad.*termo|v[aà]lvula de seguretat.*termo|latiguillo'))
+    if any(re.match(r'(?i)grup de pressi[oó]', n) for n in noms) and not re.search(r'(?i)latiguill|v[aà]lvul|clau de pas|llave', ordre or ''): regles.append((r'(?i)grup de pressi[oó]', r'(?i)latiguill|valvula esfera|llave esfera|v[aà]lvula d.esfera'))   # el grup ja porta les claus
     if any(re.match(r'(?i)ampliaci[oó] de pot[eè]ncia', n) for n in noms) and not re.search(r'(?i)comptador|contador|\bcpm\b|centralitz', ordre or ''): regles.append((r'(?i)ampliaci[oó] de pot[eè]ncia', r'(?i)\bicp\b|\biga\b|comptador individual|contador individual'))   # «canviar l'ICP» en una ampliació: ja hi ha el canvi d'IGA
     if not regles: return accions
     out = []

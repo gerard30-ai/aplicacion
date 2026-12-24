@@ -145,6 +145,7 @@ Filtre d'aigua a l'entrada|ud|1|0|filtro agua autolimpiante 3/4@1@85
 Descalcificador domèstic|ud|4|0|descalcificador domestico@1@900; llave esfera 3/4@3@12; tubo multicapa 20@4@3
 Equip d'osmosi inversa sota pica (amb aixeta pròpia)|ud|2|0|equipo osmosis inversa domestico@1@280; llave esfera 1/2@1@8
 Filtre d'aigua a l'entrada (sediments, amb clau de pas)|ud|1.5|0|filtro agua sedimentos 3/4@1@60; llave esfera 3/4@2@12
+Grup de pressió de comunitat (dues bombes amb variador)|ud|10|6|!grup de pressió doble amb variador@1@2900; !calderí de membrana 100 L@1@260; llave esfera 1 1/2@4@35|Preu orientatiu: depèn del cabal i l'alçada de l'edifici
 Grup de pressió domèstic amb dipòsit|ud|5|1|grupo presion domestico@1@450; deposito acumulador 100L@1@180; llave esfera 1@3@18
 Bomba de pressió electrònica|ud|3|0|bomba presion electronica@1@350; llave esfera 1@2@18
 Escomesa d'aigua (comptador al nínxol)|ud|4|2|llave esfera 1@2@18; valvula retencion 1@1@12; tubo polietileno 25@6@1.5; enlace polietileno 25@4@5
@@ -406,6 +407,7 @@ Retirada de xemeneia o conducte de fums vell (i tapat del forat)|ud|2|1|
 Revisió de la instal·lació elèctrica d'un habitatge|ud|2|0|
 Prova de diferencials i presa de terra|ud|0.75|0|
 Inspecció periòdica d'un local (OCA, acompanyament)|ud|2|0|
+Inspecció periòdica de comunitat de veïns (OCA, acompanyament i revisió prèvia)|ud|4|0||Les taxes de l'OCA van a part
 Revisió de quadre de comunitat|ud|2|0|
 Canvi de lluminàries de l'escala de veïns (per punt)|ud|0.5|0|plafon led@1@40
 Instal·lació de temporitzador d'escala|ud|1|0|automatico escalera@1@25

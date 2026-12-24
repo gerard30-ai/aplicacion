@@ -260,6 +260,7 @@ def distancies(o):
 def detecta_installacio(ordre):
     o = ordre.lower()
     if not PATRO_INST.search(o): return None
+    if re.search(r"\b(revis\w*|inspecci\w*|inspecc\w*|\boca\b|certific\w*|butllet\w*|bolet[ií]n|prova|prueba|mesur\w*|medici\w*|diagnos\w*)", o) and not re.search(r"\b(fer|nova|nueva|completa|refer|rehacer|cablejar|cablear|instal[·.l]*ar)\b", o): return None   # «revisió de la instal·lació elèctrica» és una revisió, no una instal·lació nova
     if not re.search(r"instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat|electricidad|el[eè]ctric|llums|endolls|enchufes|punts de llum|cablej|recablej|mecanismes", o) \
             and re.search(r"\b(aire|conductes?|conductos?|split|pint\w*|radiador\w*|calefacci\w*|caldera|terra radiant|suelo radiante|aerot\w*|parquet|rajol\w*|azulej\w*|fontaner\w*|aigua|agua|persian\w*|alarma|placa solar|plaques|fotovolt\w*|ventilaci\w*|desratitz\w*|neteja|limpieza)\b", o):
         return None   # «aire de conductes a un pis de 90 m», «pintar el pis de 80 m»: els metres no vol dir instal·lació elèctrica

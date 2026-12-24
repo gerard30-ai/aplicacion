@@ -257,7 +257,7 @@ def per_feina(text, ordre=''):
     """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
     p = _per_feina(text, ordre)
     if p: return p
-    for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+'):
+    for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?"):
         t2 = re.split(tall, text or '', maxsplit=1, flags=re.I)[0]
         if t2 != text and len(t2.split()) >= 2:
             p = _per_feina(t2, ordre)
