@@ -18,6 +18,18 @@ FEINES = [
     {'nom': 'linia_placa', 'activa': r"(l[ií]nia|linea|circuit\w*|cable\w*|endoll|enchufe|toma|presa)\b.{0,40}\b(inducci[oó]|placa|vitro\w*|forn|horno)\b|(inducci[oó]|vitro\w*)\b.{0,30}\b(l[ií]nia|linea|circuit|endoll|enchufe|toma)",
      'no_si': r"\b(cuina|cocina) (sencera|entera|completa|nova|nueva)|reforma|pis sencer|tot el pis|electrodom|campana",
      'partides': [("Punt d'endoll de forn/placa 25 A (circuit C3)", 1)], 'treu': r"l[ií]nia|linea|circuit|cable|endoll|enchufe|base|toma|placa|inducci|forn|horno"},
+    {'nom': 'aire_conductes', 'activa': r"(aire|clima\w*|climatitz\w*)\b.{0,30}\b(per |por |de )?(conductes|conductos)\b|(conductes|conductos)\b.{0,20}\b(aire|clima\w*)",
+     'no_si': r"netej\w*|limpi\w*|reixa|rejilla|repar\w*|avaria|aver[ií]a|no (refreda|enfr[ií]a|va|funciona)",
+     'partides': [("Aire per conductes 5 kW (màquina + 4 reixes)", 1)], 'treu': r"aire|conducte|conducto|m[aà]quina|reixa|rejilla|split|climat|quadre|cuadro|diferencial|autom|magnet"},
+    {'nom': 'calefaccio', 'activa': r"(\d+|dos|tres|quatre|cinc|sis|set|vuit|cuatro|cinco|seis|siete|ocho)\s+radiador\w*|radiador\w* (a|en|per a|para) (tot|todo) (el|un) (pis|piso|casa)|calefacci[oó]n? (completa|a tot el pis|a todo el piso|de tot el pis|nova|nueva)",
+     'no_si': r"el[eè]ctric|emisor|emissor|purg|pintar|netej|limpi|repar|v[aà]lvul|termost[aà]tic|cap[cç]al|aerot\w*|terra radiant|suelo radiante",
+     'partides': [], 'receptes': ('radiadors',), 'treu': r"radiador|junta|caldera|v[aà]lvul|valvula|llave|clau|detentor|purga|soporte|suport|tubo|tub\b|pex|multicapa"},
+    {'nom': 'aire_estances', 'activa': r"(aire|split|clima\w*)\b.{0,40}\b((\d|dues|dos|tres|quatre|cuatro) (habitacions|habitaciones|dormitoris|dormitorios)|(habitaci[oó]|dormitori|dormitorio)\b.{0,30}\b(menjador|sala|sal[oó]n|comedor)|(menjador|sala|sal[oó]n|comedor)\b.{0,30}\b(habitaci|dormitori))",
+     'no_si': r"conductes|conductos|\d+[.,]?\d*\s*kw|frigor|multisplit|multi split|2x1|3x1|repar|netej|limpi|avaria",
+     'partides': [], 'treu': r"aire|split|clima|m[aà]quina|unitat|equip"},
+    {'nom': 'pintar', 'activa': r"\b(pintar|pintura|pintat)\b.{0,40}\b(pis|piso|casa|cuina|cocina|bany|ba[ñn]o|lavabo|habitaci\w*|dormitori\w*|menjador|sala|sal[oó]n|comedor|passad[ií]s|pasillo|parets|paredes|sostres?|techos?|\d+\s*(m2|m²|metres|metros))",
+     'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble",
+     'partides': [], 'treu': r"pint|pladur|sostre|techo|paret|pared|massill|masill|guix|yeso|enguix|protec|plastic"},
     {'nom': 'fuita_paret', 'activa': r"(fuit\w*|fuga\w*|perd\w* aigua|p[eè]rdua|p[eé]rdida)\b.{0,60}\b(paret|pared|terra|suelo|encast\w*|empotr\w*|obrir|abrir|picar|rajola|azulejo)|(paret|pared)\b.{0,40}\b(fuit\w*|fuga\w*)",
      'partides': [("Localització de fuita d'aigua", 1), ("Reparació de fuita en canonada encastada (sense paleta)", 1), ("Regata i tapat per a canonada (per metre)", 1)],
      'receptes': ('fuita',), 'treu': r'.', 'mante': r"multicapa|coure|cobre|\bpex\b|\bppr\b|rajol|azulej|aixeta|grifo|termo|clau de pas|llave de paso"},
@@ -47,6 +59,26 @@ def partides(f, ordre):
         out = []
         if re.search(r'(?i)cuina|cocina', ordre) or not re.search(r'(?i)bany|ba[ñn]o|lavabo|aseo', ordre): out.append(("Instal·lació d'aigua i desguassos de cuina (sense pica)", 1))
         out.append(("Instal·lació d'aigua i desguassos de bany (sense aparells)", _banys(ordre)))
+        return out
+    if f['nom'] == 'calefaccio':
+        m = re.search(r"(?i)(\d+|dos|tres|quatre|cinc|sis|set|vuit|cuatro|cinco|seis|siete|ocho)\s+radiador", ordre)
+        n = (int(m.group(1)) if m.group(1).isdigit() else {'dos': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6, 'set': 7, 'siete': 7, 'vuit': 8, 'ocho': 8}[m.group(1).lower()]) if m else 6
+        out = [("Radiador d'alumini de 10 elements (instal·lat)", n)]
+        if re.search(r'(?i)caldera', ordre): out.insert(0, ("Caldera de condensació nova (amb sortida de fums nova)", 1))
+        return out
+    if f['nom'] == 'aire_estances':
+        m = re.search(r"(?i)(\d|dues|dos|tres|quatre|cuatro) (habitacions|habitaciones|dormitoris|dormitorios)", ordre)
+        n = (int(m.group(1)) if m.group(1).isdigit() else NUM.get(m.group(1).lower(), 1)) if m else (1 if re.search(r'(?i)habitaci|dormitori', ordre) else 0)
+        out = [("Split 1x1 de 2.500 frigories (fins a 3 m de línia)", n)] if n else []
+        if re.search(r'(?i)menjador|sala\b|sal[oó]n|comedor', ordre): out.append(("Split 1x1 de 3.000-3.500 frigories", 1))
+        return out
+    if f['nom'] == 'pintar':
+        m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres quadrats|metros cuadrados|metres|metros)\b", ordre)
+        if m and re.search(r'(?i)parets|paredes|sostres?|techos?|superf', ordre): sup = float(m.group(1).replace(',', '.'))   # ja són m² a pintar
+        elif m: sup = float(m.group(1).replace(',', '.')) * 3   # m² de terra -> parets + sostre ≈ 3 vegades
+        else: sup = 30 if re.search(r'(?i)habitaci|dormitori|menjador|sala|comedor|passad|pasillo|cuina|cocina|bany|ba[ñn]o|lavabo', ordre) else 200
+        out = [("Pintura plàstica de parets i sostres (2 mans)", round(sup)), ("Protecció i tapat de mobles i terres", 1)]
+        if re.search(r'(?i)cuina|cocina|bany|ba[ñn]o|humitat|humedad|fongs|moho', ordre): out[0] = ("Pintura antifongs per a cuina o bany (2 mans)", round(sup))
         return out
     if f['nom'] == 'banyera_plat':
         m = re.search(r'(\d{2,3})\s*(?:x|per|por)\s*(\d{2,3})', ordre)

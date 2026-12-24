@@ -58,6 +58,12 @@ def _specs_ok(cerca, desc):
         if t.lower() not in desc.lower(): return False
     m = re.match(r'(?i)cable\s.*?(\d+(?:,\d+)?)\s*$', cerca.strip())
     if m and not re.search(r'(?<![\d,])' + re.escape(m.group(1)) + r'\s?mm', desc, re.I): return False
+    kq = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s?kw\b', cerca)
+    if kq:   # «split 2,5kW»: la potència ha de ser la mateixa (±0,4 kW); un tub o un altre aparell no serveix
+        kd = [float(x.replace(',', '.')) for x in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s?kw\b', desc)]
+        if kd and not any(abs(x - float(kq.group(1).replace(',', '.'))) <= 0.4 for x in kd): return False
+        w0 = (normalitza(cerca).split() or [''])[0]
+        if not kd and (w0[:5] not in normalitza(desc) or (re.match(r'(?i)\s*(tubo|tub|cable|secci|manguera|soporte|suport|rollo|canal)', desc) and not re.match(r'(?i)(tubo|tub|cable|manguera|soporte|canal)', w0))): return False
     for w in ('gas', 'recambio', 'repuesto', 'cuchilla', 'tijera', 'herramienta', 'llave de montaje'):
         if re.search(r'(?i)\b' + w + r'\b', desc) and not re.search(r'(?i)\b' + w + r'\b', cerca): return False
     return True

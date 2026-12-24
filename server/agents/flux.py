@@ -649,8 +649,15 @@ def cerca(entrada, ex: Execucio):
         if trobats:
             accions = [a for a in accions if not (a in fr and a.get('de_regles') and not a.get('candidats') and len(str(a.get('cerca', '')).split()) <= 4 and not re.search(r'\d', str(a.get('cerca', ''))))]
             ex.log('cercador', f'Feines de la biblioteca per a la frase: {trobats}')
+    # una partida de la biblioteca ja porta l'aparell: fora la mateixa peça buscada al catàleg («canviar la caldera» → partida + caldera Warmhaus)
+    try:
+        from ..pressupost import biblioteca as BIB2_
+        def _clau_(t): return next((r for r in BIB2_._arrels(t) if r not in BIB2_._GENERIC and not r.isdigit()), None)
+        claus_f = {_clau_(a.get('cerca', '')) for a in accions if a.get('op') == 'afegir' and a.get('recepta') == 'feina'} - {None}
+        if claus_f: accions = [a for a in accions if not (a.get('op') == 'afegir' and not a.get('recepta') and not a.get('fix') and not a.get('candidats') and _clau_(str(a.get('cerca', ''))) in claus_f)]
+    except Exception: pass
     # «arreglar-la», «tapar», «anar a mirar»: només verbs, cap peça; si es busquessin al catàleg sortiria qualsevol cosa
-    VERBS_SOLS = set('obrir abrir trobar buscar arreglar reparar tapar mirar picar revisar treure quitar fer hacer anar ir veure ver despres despues cal hay que i y a la el lo ho ne les los li hi s d de per para tornar volver provar probar comprovar comprobar'.split())
+    VERBS_SOLS = set('obrir abrir trobar buscar arreglar reparar tapar mirar picar revisar treure quitar fer hacer anar ir veure ver despres despues cal hay que i y a la el lo ho ne les los li hi s d de per para tornar volver provar probar comprovar comprobar al als en menjador sala comedor salon cuina cocina bany bano habitacio habitacions habitacion dormitori dormitorio passadis pasillo terrassa terraza garatge garaje lloc'.split())
     def _nomes_verbs(c):
         w = [x for x in re.split(r"[\s\-'’]+", normalitza(c)) if x]
         return bool(w) and all(x in VERBS_SOLS for x in w)

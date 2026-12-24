@@ -25,3 +25,16 @@ def test_feines_electricista():
     out, nom = F.expandeix([{'op': 'afegir', 'cerca': 'línia placa inducció', 'quantitat': 8}], "fer una línia nova per a la placa d'inducció des del quadre, uns 8 metres", cerc, {})
     assert nom == 'linia_placa' and len(out) == 1 and out[0]['recepta'] == 'feina'
     assert F.detecta('reforma de cuina amb placa i forn') is None
+
+
+def test_feines_clima():
+    f = F.detecta('posar aire condicionat a dues habitacions i al menjador'); assert dict(F.partides(f, 'posar aire condicionat a dues habitacions i al menjador'))['Split 1x1 de 2.500 frigories (fins a 3 m de línia)'] == 2
+    assert F.detecta('posar un aire de conductes a un pis de 90 metres')['nom'] == 'aire_conductes'
+    assert F.detecta("netejar els conductes de l'aire") is None and F.detecta('purgar els 5 radiadors') is None
+    p = F.partides(F.detecta('posar radiadors a tot el pis, 5 radiadors i caldera'), 'posar radiadors a tot el pis, 5 radiadors i caldera')
+    assert p[0][0].startswith('Caldera') and p[1] == ("Radiador d'alumini de 10 elements (instal·lat)", 5)
+
+
+def test_pintar():
+    assert F.partides(F.detecta('pintar el pis de 80 metres'), 'pintar el pis de 80 metres')[0] == ("Pintura plàstica de parets i sostres (2 mans)", 240)
+    assert F.detecta('pintar els radiadors') is None
