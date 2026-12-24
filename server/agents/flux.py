@@ -361,7 +361,11 @@ def combina(model, regl, demana_partida=False, ordre=''):
             out += [{'op': 'afegir', 'cerca': c, 'quantitat': 1, 'de_regles': True, 'clausula': True} for c in cl_
                     if len(c) > 3 and not re.search(r'(?i)instal.laci|electric|el[eè]ctric|aigua|agua|desgu|desag|fontaner|lampister', c) and normalitza(c).split()[-1][:5] not in ja_]
     rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
-    if rd: return [rd]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
+    if rd: return [rd]
+    ri = next((a for a in regl if a['op'] == 'iva'), None)
+    if ri: return [ri]   # «posa l'IVA al 10 %»: és una dada del pressupost, no material
+    if regl and all(a['op'] == 'client' for a in regl) and any(a.get('telefon') or a.get('nif') for a in regl):   # «el telèfon del client és…»: res de material
+        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quantitat', 'preu', 'treure')]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
     for a in out:   # «el client vol...»: «client» no és el nom del client
         if a.get('op') == 'client' and re.fullmatch(r"(?i)\s*(el |la |al |del )?(client[ea]?|senyor[a]?|se[ñn]or[a]?|propietari[a]?|propietari[oa]|ve[iï]n[a]?|veí|vecin[oa])\s*", str(a.get('nom') or '')): a.pop('nom', None)
     rc = next((a for a in regl if a['op'] == 'client'), None)
@@ -410,6 +414,14 @@ def regles(ordre):
     o = re.sub(r"\b(\w+)-(li|hi|ho|los|les|la|lo|ne|me|te|nos|vos)\b", r"\1", o)   # treu-li -> treu, posa-hi -> posa
     o = re.sub(r"(?i)^\s*(?:necessit(?:o|em|a)|em fan falta|ens fan falta|em cal|ens cal|vull|volem|hi ha d'haver|posa'm|posa'ns|fica'm|ponme|necesito)\s+", 'afegeix ', o)
     if re.search(r"(?i)\b(en catal[aà]|catalan)\b", o): return acc + [{'op': 'idioma', 'idioma': 'ca'}]
+    miva = re.search(r"(?i)\b(?:l'|el\s+)?i\.?v\.?a\.?\s*(?:al|del|a|de|en|=)?\s*(\d{1,2})\s*%?|(\d{1,2})\s*%\s*(?:d'|de\s+)i\.?v\.?a", o)
+    if miva and int(miva.group(1) or miva.group(2)) in (0, 4, 10, 21): return [{'op': 'iva', 'iva': int(miva.group(1) or miva.group(2))}]   # «posa l'IVA al 10 %» (reforma d'habitatge)
+    if re.search(r"(?i)\biva\s+(?:reduït|reduit|reducido|del deu|del diez)\b", o): return [{'op': 'iva', 'iva': 10}]
+    mtel = re.search(r"(?i)\b(?:tel[eèé]fon\w*|m[oòó]bil|m[oó]vil|tlf\.?|tel\.)\s*(?:del client\w*|de la client\w*|del cliente|de la cliente)?\s*(?:és|es|:|=)?\s*((?:\+?\d[\d\s.]{7,14}\d))", o)
+    if mtel: acc.append({'op': 'client', 'telefon': re.sub(r'[\s.]', '', mtel.group(1))}); o = o.replace(mtel.group(0), ' ')
+    mnif = re.search(r"(?i)\b(?:nif|dni|nie|cif)\s*(?:del client\w*|de la client\w*|del cliente)?\s*(?:és|es|:|=)?\s*([0-9XYZ]\d{7}[A-Z]|[A-HJNP-SUVW]\d{7}[0-9A-J])\b", o)
+    if mnif: acc.append({'op': 'client', 'nif': mnif.group(1).upper()}); o = o.replace(mnif.group(0), ' ')
+    if (mtel or mnif) and not re.search(r'[A-Za-zÀ-ú]{4,}', re.sub(r"(?i)\b(el|la|del|de|client\w*|cliente|és|es|i|y|seu|su)\b", '', o)): return acc
     mdte = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)\s*(?:de\s+)?(?:descompte|descuento|dte|rebaixa|rebaja|menys|menos)|(?:descompte|descuento|rebaixa|rebaja|dte\.?)\s*(?:d'un |de un |del |de l'|de |d')?\s*(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)", o)
     if mdte and not re.search(r'(?i)comissi', o):   # «un 10 % de descompte»: sobre tot el pressupost, sense el model (que l'aplica línia a línia i s'equivoca)
         return [{'op': 'descompte_global', 'percentatge': float((mdte.group(1) or mdte.group(2)).replace(',', '.'))}]
@@ -1269,7 +1281,7 @@ def redacta(entrada, ex: Execucio):
                 l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
             elif op == 'preu' and a.get('preu') is not None:
                 l['p'] = a['preu']; l.pop('sub', None); fets.append(f"{l['art']}: preu {a['preu']:.2f} €")
-        elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon'):
+        elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon') and not a.get('nif'):
             continue
         elif op == 'client':
             cl = d['client']; abans = list(cl)
@@ -1281,8 +1293,11 @@ def redacta(entrada, ex: Execucio):
                         v, c2 = GEO.treu_cp(v); cp = cp or c2
                     cl[i] = v.upper()
             if cp and GEO.linia_cp(cp): cl[3] = GEO.linia_cp(cp)
-            if a.get('telefon'): d['telefons'] = a['telefon']
+            if a.get('telefon'): d['telefons'] = a['telefon']; fets.append(f"telèfon {a['telefon']}")
+            if a.get('nif'): d['nif'] = a['nif'].upper(); fets.append(f"NIF {d['nif']}")
             if cl[0] and cl != abans: fets.append(f"client {cl[0]}")
+        elif op == 'iva' and a.get('iva') is not None and 0 <= float(a['iva']) <= 21:
+            d.setdefault('tarifes', {})['iva'] = float(a['iva']) / 100; fets.append(f"IVA al {float(a['iva']):g} %")
         elif op == 'financiacio':
             d['financiacio'] = bool(a.get('activa', True)); fets.append('oferta de finançament ' + ('afegida' if d['financiacio'] else 'treta'))
         elif op == 'titol' and _valid(a.get('titol')):
