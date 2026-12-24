@@ -296,6 +296,7 @@ def _per_feina(text, ordre=''):
         if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
         if re.search(r'(?i)^canvi de (resist|v[aà]lvula|junta|purgador)|^[aà]node', p['nom']) and not re.search(r'(?i)resist|v[aà]lvul|junta|purgad|[aà]node|no escalfa|no calienta|no fa aigua calenta|no sale caliente', (ordre or '') + ' ' + (text or '')): continue   # «canviar el termo» és el termo sencer, no una peça
         if re.search(r'(?i)\busb\b', p['nom']) and not re.search(r'(?i)\busb\b', (ordre or '') + ' ' + (text or '')): continue   # un endoll és un endoll normal, no un amb USB
+        if re.search(r'(?i)solars? t[eè]rmiques', p['nom']) and not re.search(r'(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b', (ordre or '') + ' ' + (text or '')): continue   # «plaques solars» sense més és fotovoltaica
         if re.match(r'(?i)radiador el[eè]ctric', p['nom']) and not re.search(r'(?i)el[eè]ctric|oli\b|aceite|emis|endoll', (ordre or '') + ' ' + (text or '')): continue
         if re.match(r'(?i)aerot[eè]rm|calefacci[oó] completa', p['nom']) and not re.search(r'(?i)aerot|bomba de cal|calefacci|pis sencer|tot el pis|todo el piso', (ordre or '') + ' ' + (text or '')): continue   # «canviar els radiadors» no és una aerotèrmia
         if p['nom'].startswith('Rajola de paret (material') and re.search(r'(?i)alicat|enrajol', ordre or ''): continue   # «alicatar … azulejo»: material i col·locació

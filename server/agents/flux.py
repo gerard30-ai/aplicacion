@@ -232,6 +232,7 @@ def interpret(entrada, ex: Execucio):
         acc = _treu_unitats(acc, ordre, estat)
         acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.fullmatch(r"(?i)\s*(pon|ponle|ponme|ponlo|posa|posa-li|posa'm|posa-hi|afegeix|afegeix-hi|añade|añadele|fes|haz|hazme|mete|metele)\s*", str(a.get('cerca', ''))))]   # «ponle 3 horas»: el verb sol no és material
         acc = _ordena_indexos(acc)
+        acc = _plaques_fv(acc, ordre)
         acc = [({'op': 'afegir', 'cerca': a['text'], 'quantitat': 1, 'de_regles': True, 'clausula': True}
                 if a.get('op') == 'subcontracta' and not a.get('cost') and not re.search(r'(?i)subcontract|empresa|industrial|€|euros', ordre)
                 and re.match(r"(?i)\s*(treure|retirar|desmuntar|desmontar|quitar|enderrocar|derribar)\b", str(a.get('text', ''))) else a) for a in acc]   # «treure el vàter vell» és feina nostra, no una subcontracta de 0 €
@@ -244,6 +245,20 @@ def interpret(entrada, ex: Execucio):
     except Exception as e:
         ex.log('interpret', f"Model no disponible ({str(e)[:120]}); faig servir regles", 'avis')
     return {**entrada, 'accions': regles(ordre), 'resposta': '', 'via': 'regles'}
+
+def _plaques_fv(acc, ordre):
+    """«8 plaques solars amb inversor» és fotovoltaica (panells + inversor), no 8 equips solars tèrmics; si la IA no ho ha desglossat, ho fem nosaltres."""
+    m = re.search(r"(?i)\b(\d+)\s+(plaques|panells|m[oò]duls|placas|paneles|m[oó]dulos)\s+(solars?|solares|fotovolt\w*)", ordre or '')
+    if not m or re.search(r"(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b", ordre): return acc
+    if any(a.get('op') == 'afegir' and re.search(r'(?i)panel|placa solar|m[oò]dul fv|fotovolt|instal.laci[oó] fv', str(a.get('cerca', ''))) and not a.get('de_regles') for a in acc): return acc
+    w = re.search(r'(?i)(\d{3})\s*w\b', ordre)
+    acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.search(r'(?i)plaques|placas|panell|paneles|solar', str(a.get('cerca', ''))))]
+    acc.append({'op': 'afegir', 'cerca': f"panel solar {w.group(1) if w else 500}W", 'quantitat': int(m.group(1))})
+    if re.search(r'(?i)inversor', ordre) and not any(re.search(r'(?i)inversor', str(a.get('cerca', ''))) for a in acc if a.get('op') == 'afegir'):
+        kw = int(m.group(1)) * (int(w.group(1)) if w else 500) / 1000
+        acc.append({'op': 'afegir', 'cerca': f"inversor red monofasico {3 if kw <= 3.3 else 5 if kw <= 5.5 else 6}kW", 'quantitat': 1})
+    return acc
+
 
 def _ordena_indexos(acc):
     """Els «1.2» del model es refereixen a l'estat d'abans: primer els canvis per índex, després les línies tretes de la darrera a la primera (si no, en treure la 1.1 la 1.2 passa a ser una altra)."""
@@ -570,6 +585,7 @@ def tradueix_cerca(q, ctx='', cfg_=None):
         if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
     if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
+    if re.fullmatch(r"(?i)\s*(placa|plaques|placas|panell|panells|panel|paneles|m[oò]dul|m[oó]dulo)s?\s+(solars?|solares|fotovolt\w*)\s*", q) and not re.search(r"(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b", ctx or ''): q = 'panel solar 500W'   # una «placa solar» d'autoconsum, no la d'una estació GPRS
     if re.search(r"(?i)\bfont d.alimentaci|fuente de alimentaci|\btransformador\b|\bdriver\b", q) and re.search(r'(?i)\bleds?\b|tira', q + ' ' + (ctx or '')): q = 'fuente alimentacion led 12V'   # la font de la tira no és la tira
     elif re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
     if re.search(r'(?i)tel[eè]fons?\b', q) and re.search(r'(?i)interfon|xenia|porter|videoporter', ctx): q = 'telefono interfon xenia'
