@@ -260,6 +260,8 @@ def distancies(o):
 def detecta_installacio(ordre):
     o = ordre.lower()
     if not PATRO_INST.search(o): return None
+    if re.search(r"\b(tapa\w*|enguix\w*|engui\w*|rematar?|repassar?|tancar?)\b.{0,20}\b(regat\w*|roza\w*|forats?|agujeros?)\b", o) and not re.search(r"\b(fer|hacer|nova|nueva|completa|refer|rehacer|cablejar)\b.{0,25}instal", o):
+        return None   # «tapar les regates després de la instal·lació elèctrica»: és feina de paleta, no una instal·lació
     if re.search(r"\b(revis\w*|inspecci\w*|inspecc\w*|\boca\b|certific\w*|butllet\w*|bolet[ií]n|prova|prueba|mesur\w*|medici\w*|diagnos\w*)", o) and not re.search(r"\b(fer|nova|nueva|completa|refer|rehacer|cablejar|cablear|instal[·.l]*ar)\b", o): return None   # «revisió de la instal·lació elèctrica» és una revisió, no una instal·lació nova
     if not re.search(r"instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat|electricidad|el[eè]ctric|llums|endolls|enchufes|punts de llum|cablej|recablej|mecanismes", o) \
             and re.search(r"\b(aire|conductes?|conductos?|split|pint\w*|radiador\w*|calefacci\w*|caldera|terra radiant|suelo radiante|aerot\w*|parquet|rajol\w*|azulej\w*|fontaner\w*|aigua|agua|persian\w*|alarma|placa solar|plaques|fotovolt\w*|ventilaci\w*|desratitz\w*|neteja|limpieza)\b", o):

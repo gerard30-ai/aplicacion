@@ -227,7 +227,7 @@ def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
 # ---- feina dita en una frase («desembussar la pica», «fuita sota la banyera», «punt de recàrrega per al cotxe») -> partida
 _LLOC = {w[:6] for w in 'pasillo comedor habitacion dormitorio recibidor rebedor galeria safareig lavadero cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori planta plantes bar restaurant oficina botiga tienda local nau nave magatzem almacen'.split()}
 _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
-          'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fregadero': 'pica', 'aiguera': 'pica', 'debajo': 'sota', 'bajo': 'sota', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
+          'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'regates': 'regata', 'rozas': 'regata', 'roza': 'regata', 'tapar': 'tapat', 'enguixar': 'enguixat', 'rodapie': 'socol', 'rodapies': 'socol', 'zocalo': 'socol', 'socols': 'socol', 'porcelanico': 'porcellanic', 'fregadero': 'pica', 'aiguera': 'pica', 'debajo': 'sota', 'bajo': 'sota', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
           'purgar': 'purga', 'desmuntatge': 'retira', 'desmuntar': 'retira', 'desmontar': 'retira', 'desmontaje': 'retira', 'gravador': 'gravad', 'grabador': 'gravad', 'camares': 'camera', 'càmeres': 'camera', 'camaras': 'camera', 'detectors': 'detect', 'punto': 'punt', 'puntos': 'punt', 'luz': 'llum', 'luces': 'llum', 'finestres': 'finestr', 'ventana': 'finestr', 'ventanas': 'finestr', 'aluminio': 'alumini', 'impermeabilizar': 'impermeabilitz', 'impermeabilitzar': 'impermeabilitz', 'impermeabilitzacio': 'impermeabilitz', 'impermeabilizacion': 'impermeabilitz', 'azotea': 'terrat', 'terraza': 'terrat', 'puerta blindada': 'blindada', 'sensor': 'detect', 'sensors': 'detect', 'sensores': 'detect', 'detector': 'detect', 'detectores': 'detect', 'azulejo': 'rajola', 'azulejos': 'rajola', 'baldosa': 'rajola', 'baldosas': 'rajola', 'rajoles': 'rajola', 'presion': 'pressi', 'presio': 'pressi', 'bajante': 'baixan', 'farola': 'fanal', 'farolas': 'fanal', 'pladur': 'pladur', 'techo': 'sostre', 'falso': 'fals', 'puerta': 'porta', 'corredera': 'corred', 'arqueta': 'perico', 'arquetes': 'perico', 'moure': 'trasll', 'mover': 'trasll', 'traslladar': 'trasll', 'trasladar': 'trasll', 'canviar de lloc': 'trasll', 'connectar': 'connex', 'conectar': 'connex', 'connexio': 'connex', 'conexion': 'connex', 'augmentar': 'ampli', 'augment': 'ampli', 'aumentar': 'ampli', 'aumento': 'ampli', 'ampliar': 'ampli', 'ampliacio': 'ampli', 'pintar': 'pintur', 'pintat': 'pintur', 'pintado': 'pintur', 'pintada': 'pintur', 'alicatar': 'enrajo', 'alicatat': 'enrajo', 'alicatado': 'enrajo', 'enderrocar': 'enderr', 'enderrocament': 'enderr', 'derribar': 'enderr', 'derribo': 'enderr', 'tabique': 'enva', 'suspendido': 'suspes', 'suspendida': 'suspes', 'suspès': 'suspes', 'envans': 'enva', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
           'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
@@ -257,7 +257,7 @@ _EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|
 def per_feina(text, ordre=''):
     """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
     p = _per_feina(text, ordre)
-    if p: return p
+    if p: return _mida_gran(p, text)
     for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?"):
         t2 = re.split(tall, text or '', maxsplit=1, flags=re.I)[0]
         if t2 != text and len(t2.split()) >= 2:
@@ -265,6 +265,14 @@ def per_feina(text, ordre=''):
             if p: return p
     return None
 
+
+def _mida_gran(p, text):
+    """«plat de dutxa de 140»: si la partida té una germana «gran (fins a 160x80)», es fa servir aquesta."""
+    m = re.search(r"(?i)\b(plat|plato)\b.{0,25}?\b(\d{3})\b", text or '')
+    if not m or not 120 < int(m.group(2)) <= 200 or 'gran' in p['nom'].lower(): return p
+    base = re.sub(r'\s*\(.*$', '', p['nom']).strip().lower()
+    g = next((x for x in carrega() if x['nom'].lower().startswith(base + ' gran')), None)
+    return g or p
 
 _DF = {}
 
@@ -288,6 +296,8 @@ def _per_feina(text, ordre=''):
     q = _arrels(text)
     mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos|frigor|btu|kcal|elements|elementos)[a-zà-ú]", text or '')
     if mq: q = [w for w in q if w != mq.group(1)]
+    mida_ = re.search(r"(?i)\b(plat|plato|mampara|banyera|ba[ñn]era)\b.{0,25}?\b(\d{2,3})\b(?!\s*x)", text or '')
+    if mida_ and 70 <= int(mida_.group(2)) <= 200: q = [w for w in q if w != mida_.group(2)] or q   # «plat de 140»: la mida no ha de sortir al nom
     if re.search(r'(?i)pot[eè]ncia', text or ''): q = [w for w in q if not (re.fullmatch(r'\d+(p\d+)?', w) and w in nums_kw)] or q   # «de 3,45 a 5,75 kW»: és la potència contractada, no part del nom   # «3 endolls»: el 3 és la quantitat, no una mida
     if not q: return None
     qs = set(q); lloc = {w for w in qs if w in _LLOC}; clau = {w for w in qs if w not in _GENERIC and not re.fullmatch(r'\d+(p\d+)?', w) and w not in _LLOC}

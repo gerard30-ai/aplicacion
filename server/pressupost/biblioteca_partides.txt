@@ -481,6 +481,7 @@ Envà de pladur amb aïllament (fins a 2,7 m d'alçada)|ml|1.5|1|placa yeso lami
 Lliscat de guix de parets|m²|0.35|0.15|yeso@4@0.4|
 Parquet flotant laminat (material estàndard i col·locació)|m²|0.35|0.1|parquet flotante laminado@1.08@14; aislamiento acustico parquet@1.05@1.7|Sòcol a part
 Sòcol de DM lacat|ml|0.1|0|rodapie dm lacado@1@4|
+Sòcol de rajola, ceràmica o porcellànic (per metre, col·locat)|ml|0.15|0.05|rodapie ceramico@1@5; cemento cola flexible@0.1@12|
 Porta corredissa encastada (armadura + porta)|ud|6|4|armazon puerta corredera@1@180; puerta interior@1@180|Inclou obrir l'envà i tapar amb pladur
 Porta interior (porta + bastiment, canvi)|ud|3|1|puerta interior@1@180|
 Enguixat i lliscat de parets o sostre|m²|0.3|0.1|yeso@8@0.3|

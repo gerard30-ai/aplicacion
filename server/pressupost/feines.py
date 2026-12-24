@@ -152,7 +152,9 @@ def partides(f, ordre):
         return [(f['partides'][0][0], n), (f['partides'][1][0], n)]
     if f['nom'] == 'banyera_plat':
         m = re.search(r'(\d{2,3})\s*(?:x|per|por)\s*(\d{2,3})', ordre)
-        if m and max(int(m.group(1)), int(m.group(2))) > 120: return [f['partides'][0], ("Plat de dutxa de resina gran (fins a 160x80)", 1)]
+        m1 = re.search(r"(?i)\b(plat|plato)\b.{0,25}?\b(\d{3})\b", ordre)
+        if (m and max(int(m.group(1)), int(m.group(2))) > 120) or (m1 and 120 < int(m1.group(2)) <= 200):
+            return [("Canvi de banyera per plat de dutxa gran (fins a 160x80)", 1), ("Plat de dutxa de resina gran (fins a 160x80)", 1)]
     return f['partides']
 
 
