@@ -233,3 +233,12 @@ def test_aplic_i_feina_amb_cua():
     from server.agents import flux
     assert flux.tradueix_cerca('aplic estanc') == 'aplique exterior pared'
     assert B.per_feina('posar un extractor al bany que no té finestra')['nom'].startswith('Extractor de bany')
+
+
+def test_installacio_nomes_cuina():
+    from server.normativa import rebt
+    q = rebt.detecta_installacio("reforma de cuina: fer la instal·lació elèctrica nova i posar placa d'inducció")
+    assert q['nomes'] == ['cuina']
+    r = rebt.installacio(q)
+    assert r['quadre'] is None and any('MAGNETOT' in l['art'] for l in r['linies'])
+    assert rebt.detecta_installacio("instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions")['nomes'] is None

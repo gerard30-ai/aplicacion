@@ -433,12 +433,12 @@ Revisió d'instal·lació de gas (cada 5 anys, acompanyament)|ud|1|0|
 Anul·lació de la connexió de gas (tap i prova)|ud|1|0|tapon laton 1/2@1@4
 
 ## Obra auxiliar|Desmuntatges i retirades|0
-Desmuntatge d'aparell sanitari|ud|0.5|0.5|
+Desmuntatge d'aparell sanitari (vàter, lavabo, bidet o pica)|ud|0.5|0.5|
 Desmuntatge de banyera|ud|1|2|
-Desmuntatge de caldera o escalfador vell|ud|1|0.5|
+Desmuntatge de caldera, termo o escalfador vell|ud|1|0.5|
 Desmuntatge de radiador|ud|0.5|0|
 Desmuntatge d'instal·lació elèctrica vella (pis)|ud|4|4|
-Retirada d'electrodomèstic o aparell vell al punt verd|ud|0.5|0.5|
+Retirada d'electrodomèstic vell al punt verd (nevera, rentadora, forn, placa…)|ud|0.5|0.5|
 Contenidor o sac de runa|ud|0.3|0.3|saco runa@1@15
 
 ## Reformes|Paquets de reforma (variants)|5

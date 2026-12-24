@@ -275,7 +275,10 @@ def detecta_installacio(ordre):
     sala = re.search(r'(?:menjador|sala|sal[oó]n|comedor)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
     pass_ = re.search(r'(?:passad[ií]s|pasillo)\s+(?:de\s+)?(\d+)\s*(?:m|metres|metros)', o)
     cuina = re.search(r'(?:cuina|cocina)\s+(?:de\s+)?(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
-    return {'op': 'installacio', 'elevada': bool(re.search(r'elevad|elevat', o)), 'm2': m2, 'dormitoris': dorms, 'banys': banys,
+    nomes = None
+    if not re.search(r'\b(pis|casa|habitatge|vivienda|piso|apartament|apartamento|xalet|chalet|dormitor\w*|habitaci\w*|menjador|comedor|sal[oó]n?)\b', o):
+        nomes = [t for t, rx in (('cuina', r'\b(cuina|cocina)\b'), ('bany', r'\b(bany|ba[ñn]o|lavabo|aseo)\b')) if re.search(rx, o)] or None   # «reforma de cuina … instal·lació elèctrica nova»: només la cuina
+    return {'op': 'installacio', 'nomes': nomes, 'elevada': bool(re.search(r'elevad|elevat', o)), 'm2': m2, 'dormitoris': dorms, 'banys': banys,
             'menjador_m2': int(sala.group(1)) if sala else None, 'passadis_m': int(pass_.group(1)) if pass_ else None,
             'cuina_m2': int(cuina.group(1)) if cuina else None,
             'terrassa': bool(re.search(r'terrassa|terraza', o)), 'balco': bool(re.search(r'balc[oó]', o)),
@@ -287,6 +290,8 @@ def detecta_installacio(ordre):
 
 def distribueix(q):
     """Estances de l'habitatge (amb mides per defecte raonables quan no es diuen)."""
+    if q.get('nomes'):   # només unes estances (reforma de cuina o de bany)
+        return [(t, (q.get('cuina_m2') or q.get('m2') or 10) if t == 'cuina' else (q.get('m2') or 5) if len(q['nomes']) == 1 else 5, 0) for t in q['nomes']]
     m2 = q.get('m2') or 80
     dorms = q.get('dormitoris') if q.get('dormitoris') is not None else (1 if m2 < 55 else 2 if m2 < 80 else 3 if m2 < 120 else 4)
     banys = q.get('banys') if q.get('banys') is not None else (1 if m2 < 100 else 2)
@@ -381,6 +386,11 @@ def installacio(q, lang='ca', cercador=None):
     n_mec = sum(mec.values())
     hores_mec = round(n_mec * HORES_MECANISME * 4) / 4
     quadre = {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres, 'muntatge': 'superficie'}
+    if q.get('nomes'):   # una estança: circuits nous al quadre que hi ha, no un quadre sencer
+        quadre = None
+        AMP = {'C1': 10, 'C2': 16, 'C3': 25, 'C4': 20, 'C5': 16, 'C10': 16}
+        for c in sorted(total, key=lambda x: int(x[1:])):
+            if c in AMP: linies.append({'ref': '', 'art': f'MAGNETOTÈRMIC 1P+N {AMP[c]}A ({c})', 'p': None, 'q': 1, 'cerca': f'magnetotermico 1P+N {AMP[c]}A'})
     # explicació
     T = {'ca': ("Segons la ITC-BT-25 (punts mínims per estança) he calculat la instal·lació d'un habitatge de {m2} m²: {est}. "
                 "Surten {nl} punts de llum, {ne} endolls i {nc} circuits. Circuits: {mt}. {mec} mecanismes {serie} ({hm} h de col·locació). "
@@ -405,4 +415,9 @@ def installacio(q, lang='ca', cercador=None):
     mt = ', '.join(f"{int(math.ceil(v / 5.0) * 5)} m de {noms_c[k]}" for k, v in metres.items() if v)
     serie = 'Efapel Logus 90' if efapel else ('/'.join(sorted({l['art'].split()[0].capitalize() for l in linies if l.get('p') is not None and not l['art'].startswith('ML ') and l['art'].split()})) or '')
     expl = T.format(serie=serie, m2=q.get('m2') or sum(m for _, m, _, _ in per_est), est=est_txt, nl=nl, ne=ne, nc=len(circuits), mt=mt, mec=n_mec, hm=f"{hores_mec:g}".replace('.', ',' if L != 'en' else '.'))
+    if q.get('nomes'):
+        expl = re.sub(r"(?:la instal·lació d'un habitatge|la instalación de una vivienda|the installation for a) de [\d.,]+ m²|the installation for a [\d.,]+ m² home",
+                      {'ca': 'la instal·lació nova', 'es': 'la instalación nueva', 'en': 'the new installation'}[L], expl) + \
+            {'ca': ' Els circuits nous van al quadre que ja hi ha (un magnetotèrmic per circuit).', 'es': ' Los circuitos nuevos van al cuadro existente (un magnetotérmico por circuito).',
+             'en': ' The new circuits go to the existing board (one breaker per circuit).'}[L]
     return {'linies': linies, 'hores': {'oficial': hores_mec}, 'explicacio': expl, 'quadre': quadre, 'estances': per_est, 'circuits': circuits}

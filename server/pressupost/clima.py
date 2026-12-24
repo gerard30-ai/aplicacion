@@ -69,7 +69,7 @@ def linies(r):
         if r['radiant']: out += _radiant(r['m2'])
         else: out.append(('clima', 'Neteja i purga del circuit de radiadors', 1))
         if r['caldera']:
-            out.append(('desm', 'Desmuntatge de caldera o escalfador vell', 1))
+            out.append(('desm', 'Desmuntatge de caldera, termo o escalfador vell', 1))
             if r['gas']: out.append(('desm', 'Anul·lació de la connexió de gas (tap i prova)', 1))
     elif r['tipus'] == 'radiant':
         out += _radiant(r['m2'])

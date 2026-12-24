@@ -92,3 +92,12 @@ def test_castella_paleta():
     assert B.per_feina('tirar cable de 2,5') is None
     assert B.per_feina('azulejo 15 m2', 'alicatar el baño, 15 m2 de azulejo')['nom'].startswith('Enrajolat de parets amb rajola')
     assert B.per_feina('revisar la presión de la caldera')['nom'].startswith('Purga de radiadors')
+
+
+def test_retirades_i_radiadors():
+    from server.pressupost import biblioteca as B
+    assert B.per_feina('treure el vàter vell')['nom'].startswith("Desmuntatge d'aparell sanitari")
+    assert B.per_feina('retirar la nevera vella')['nom'].startswith("Retirada d'electrodomèstic")
+    assert B.per_feina('desmuntar el quadre vell') is None
+    assert B.per_feina('canviar el termo')['nom'].startswith('Termo elèctric')
+    assert B.per_feina('canviar els radiadors')['nom'].startswith("Radiador d'alumini")

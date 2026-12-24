@@ -95,7 +95,7 @@ def linies(r):
     else:
         parets = _arr(4 * math.sqrt(m2) * 2.4 - 1.6); petit = r['variant'] == 'petit'
         if e:
-            a(('enderroc', "Desmuntatge d'aparell sanitari", 2 if petit else 3))
+            a(('enderroc', "Desmuntatge d'aparell sanitari (vàter, lavabo, bidet o pica)", 2 if petit else 3))
             if not petit: a(('enderroc', 'Desmuntatge de banyera', 1))
             a(('enderroc', 'Enderroc de rajola de paret (fins al suport)', parets))
             a(('enderroc', 'Enderroc de paviment ceràmic', _arr(m2)))

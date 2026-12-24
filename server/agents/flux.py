@@ -262,11 +262,16 @@ def combina(model, regl, demana_partida=False, ordre=''):
         # el que l'ordre demana a més del quadre (endolls, llums, un termo...) es manté, del model o de les regles; el del quadre surt de la recepta
         on_ = normalitza(ordre)
         def _dit(c): return any(len(w) >= 4 and w[:5] in on_ for w in normalitza(c).split()[:2])   # només el que surt a l'ordre, res inventat
-        mod_af = [a for a in out if a.get('op') == 'afegir' and rq['op'] == 'quadre' and not re.search(QUADRE_RX, str(a.get('cerca', ''))) and _dit(str(a.get('cerca', '')))
+        mod_af = [a for a in out if a.get('op') == 'afegir' and (rq['op'] == 'quadre' or rq.get('nomes')) and not re.search(QUADRE_RX, str(a.get('cerca', ''))) and _dit(str(a.get('cerca', '')))
 ]
         def _a4(c): return (normalitza(str(c)).split() or [''])[0][:4]
         regl_af = [r_ for r_ in regl_af if not any(_a4(r_.get('cerca')) == _a4(m_.get('cerca')) for m_ in mod_af)]   # el mateix dit pel model i per les regles: el del model (ja porta el que és)
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + regl_af + mod_af
+        if rq['op'] == 'installacio' and rq.get('nomes'):   # reforma d'una estança: la resta de frases («treure els mobles», «placa i forn») són feines a part
+            cl_ = [c.strip(' .:;') for c in re.split(r'(?i),|;|\s+i\s+|\s+y\s+', re.sub(r'(?i)^.*?:', '', ordre))]
+            ja_ = ' '.join(normalitza(str(x.get('cerca', ''))) for x in regl_af + mod_af)
+            out += [{'op': 'afegir', 'cerca': c, 'quantitat': 1, 'de_regles': True, 'clausula': True} for c in cl_
+                    if len(c) > 3 and not re.search(r'(?i)instal.laci|electric|el[eè]ctric|aigua|agua|desgu|desag|fontaner|lampister', c) and normalitza(c).split()[-1][:5] not in ja_]
     rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
     if rd: return [rd]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
     for a in out:   # «el client vol...»: «client» no és el nom del client
@@ -616,8 +621,9 @@ def expandeix_installacio(accions, lang, ex, idioma_ui='ca', cfg=None):
                  'descripcio': l['art'], 'pvp': l['p'], 'categoria': 'instalacion electrica', 'hores': l.get('hores_ofi_u')}
             out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
         out.append({'op': 'nota', 'text': r['explicacio']})
-        out.append({**r['quadre'], 'hores_extra': r['hores']})
-        ex.log('cercador', f"Recepta REBT instal·lació: {len(r['linies'])} línies + quadre {r['quadre']['tipus']}")
+        if r['quadre'] is None: out.append({'op': 'ma_obra', **{k: v + 0.5 * len(r['circuits']) if k == 'oficial' else v for k, v in r['hores'].items()}, 'silenci': True, 'suma': True})   # circuits nous al quadre existent
+        else: out.append({**r['quadre'], 'hores_extra': r['hores']})
+        ex.log('cercador', f"Recepta REBT instal·lació: {len(r['linies'])} línies + quadre {(r['quadre'] or {}).get('tipus', 'existent')}")
     return out
 
 def expandeix_quadre(accions, lang, ex, idioma_ui='ca', cfg=None):
@@ -706,7 +712,7 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador', str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -900,11 +906,30 @@ def cerca(entrada, ex: Execucio):
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     accions = [a for a in accions if not a.get('omet')]
+    accions = _absorbeix(accions, entrada.get('ordre', ''))
     return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
     (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
+def _absorbeix(accions, ordre):
+    """Partides de la biblioteca que ja porten unes peces: fora les mateixes peces soltes (no dites a part)."""
+    def nom(x):
+        c = (x.get('candidats') or [{}])[x['triat']] if x.get('triat') is not None and x.get('candidats') else {}
+        return str(c.get('descripcio') or x.get('cerca') or '')
+    noms = [nom(x) for x in accions if x.get('op') == 'afegir']
+    regles = []
+    if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)^plat de dutxa|plato de?\s*ducha|^mampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
+    if any(re.match(r'(?i)termo el[eè]ctric \d+', n) for n in noms) and not re.search(r'(?i)v[aà]lvula|latiguill|flexo', ordre or ''): regles.append((r'(?i)^termo el[eè]ctric', r'(?i)valvula seguridad.*termo|v[aà]lvula de seguretat.*termo|latiguillo'))
+    if not regles: return accions
+    out = []
+    for x in accions:
+        n = nom(x)
+        if x.get('op') == 'afegir' and any(not re.match(k, n) and re.search(t, n) for k, t in regles): continue
+        out.append(x)
+    return out
+
+
 def RC_hores(acc, ordre, cfg):
     from ..pressupost import receptes as RC
     return RC.hores_aigua(acc, ordre, cfg)[0]
