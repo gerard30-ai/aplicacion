@@ -228,6 +228,7 @@ def interpret(entrada, ex: Execucio):
                 a = {**a, 'cerca': mx.group(2), 'quantitat': a.get('quantitat') if (a.get('quantitat') or 1) != 1 else float(mx.group(1).replace(',', '.'))}   # «50 x cable de 2,5»: material nou amb quantitat
             acc2.append(a)
         acc = acc2
+        acc = _mida_no_quantitat(acc, ordre, estat)
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
             acc = []
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
@@ -235,6 +236,25 @@ def interpret(entrada, ex: Execucio):
     except Exception as e:
         ex.log('interpret', f"Model no disponible ({str(e)[:120]}); faig servir regles", 'avis')
     return {**entrada, 'accions': regles(ordre), 'resposta': '', 'via': 'regles'}
+
+def _mida_no_quantitat(acc, ordre, estat):
+    """«el plat que sigui de 140»: el 140 és la mida, no la quantitat. Canvia la línia per la de mida gran."""
+    m = re.search(r"(?i)\b(plat|plato|mampara|banyera|ba[ñn]era)\b.{0,25}?\b(?:de|que sigui de|que sea de|a)\s+(\d{2,3})(?:\s*cm)?\b(?!\s*(?:unitats|uds|litres|litros|l\b|w\b|kw))", ordre or '')
+    if not m or not 70 <= int(m.group(2)) <= 200: return acc
+    n = int(m.group(2))
+    acc = [a for a in acc if not (a.get('op') == 'quantitat' and float(a.get('quantitat') or 0) == n)
+           and not (a.get('op') == 'afegir' and a.get('de_regles') and str(n) in str(a.get('cerca', '')) and not re.search(r'\d\s*x\s*\d', str(a.get('cerca', ''))))]
+    linies = [(ci, li, l) for ci, c in enumerate(estat.get('capitols') or []) for li, l in enumerate(c.get('linies', []))]
+    for ci, li, l in linies:
+        art = str(l.get('art', ''))
+        if re.match(r'(?i)canvi de banyera per plat|plat de dutxa de resina', art) and n > 120 and 'GRAN' not in art.upper():
+            acc = [a for a in acc if str(a.get('quin', '')) != f'{ci + 1}.{li + 1}']   # el model repetia la quantitat i el preu de la línia que canviem
+        if re.match(r'(?i)canvi de banyera per plat', art) and n > 120 and 'GRAN' not in art.upper():
+            return [{'op': 'treure', 'quin': f'{ci + 1}.{li + 1}'}, {'op': 'afegir', 'cerca': 'Canvi de banyera per plat de dutxa gran (fins a 160x80)', 'quantitat': l.get('q') or 1, 'de_regles': True, 'clausula': True}] + acc
+        if re.match(r'(?i)plat de dutxa de resina', art) and n > 120 and 'GRAN' not in art.upper():
+            return [{'op': 'treure', 'quin': f'{ci + 1}.{li + 1}'}, {'op': 'afegir', 'cerca': 'Plat de dutxa de resina gran (fins a 160x80)', 'quantitat': l.get('q') or 1, 'de_regles': True, 'clausula': True}] + acc
+    return acc
+
 
 MO_PARAULES = re.compile(r"\b(oficial|ajudant|ayudante|parella|pareja|hores|horas|m[aà] d'obra|mano de obra)\b", re.I)
 
@@ -906,26 +926,29 @@ def cerca(entrada, ex: Execucio):
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     accions = [a for a in accions if not a.get('omet')]
-    accions = _absorbeix(accions, entrada.get('ordre', ''))
+    accions = _absorbeix(accions, entrada.get('ordre', ''), entrada.get('estat') or {})
     return {**entrada, 'accions': accions + [{'op': 'nota', 'text': t} for t in notes_var]}
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
     (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
-def _absorbeix(accions, ordre):
+def _absorbeix(accions, ordre, estat=None):
     """Partides de la biblioteca que ja porten unes peces: fora les mateixes peces soltes (no dites a part)."""
     def nom(x):
         c = (x.get('candidats') or [{}])[x['triat']] if x.get('triat') is not None and x.get('candidats') else {}
         return str(c.get('descripcio') or x.get('cerca') or '')
     noms = [nom(x) for x in accions if x.get('op') == 'afegir']
+    tretes = {str(x.get('quin')) for x in accions if x.get('op') == 'treure'}
+    noms += [str(l.get('art', '')) for ci, c in enumerate((estat or {}).get('capitols') or []) for li, l in enumerate(c.get('linies', [])) if f'{ci + 1}.{li + 1}' not in tretes]
     regles = []
-    if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)^plat de dutxa|plato de?\s*ducha|^mampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
+    if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)\bplat de dutxa|plato de?\s*ducha|\bmampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
     if any(re.match(r'(?i)termo el[eè]ctric \d+', n) for n in noms) and not re.search(r'(?i)v[aà]lvula|latiguill|flexo', ordre or ''): regles.append((r'(?i)^termo el[eè]ctric', r'(?i)valvula seguridad.*termo|v[aà]lvula de seguretat.*termo|latiguillo'))
     if not regles: return accions
     out = []
     for x in accions:
         n = nom(x)
-        if x.get('op') == 'afegir' and any(not re.match(k, n) and re.search(t, n) for k, t in regles): continue
+        if x.get('op') == 'afegir' and any(not re.match(k, n) and re.search(t, n) for k, t in regles):
+            out.append({'op': 'nota', 'text': f"{n[:1].upper() + n[1:].lower()}: ja és dins de la partida que hi ha al pressupost."}); continue
         out.append(x)
     return out
 
