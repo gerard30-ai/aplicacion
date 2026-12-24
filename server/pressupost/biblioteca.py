@@ -225,13 +225,13 @@ def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
 
 
 # ---- feina dita en una frase («desembussar la pica», «fuita sota la banyera», «punt de recàrrega per al cotxe») -> partida
-_LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori'.split()}
+_LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori bar restaurant oficina botiga tienda local nau nave magatzem almacen'.split()}
 _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
           'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
           'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
           'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
-_BUIT = set('el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
+_BUIT = set('mes més potent bo bona millor gran petit petita altre altra el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
             'aqui alla mes molt tot tota obrir abrir mirar veure '
             'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos '
             'vol vull volen quiere quieren necessita necesita perque porque te tenen tiene ja ya'.split())
@@ -304,6 +304,8 @@ NUMS = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cinc': 
 
 def quantitat_frase(text):
     """«netejar els dos splits» -> 2 (o None)."""
+    md = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|w\b)[a-zà-ú]", text or '')
+    if md: return float(md.group(1))   # un número escrit mana sobre «un/una» («un aparador amb 6 focus» -> 6)
     m = re.search(r"(?i)\b(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|sis|seis|set|vuit)\b\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b)\w", text or '')
     if not m: return None
     v = m.group(1).lower(); return float(v) if v.isdigit() else float(NUMS.get(v, 1))

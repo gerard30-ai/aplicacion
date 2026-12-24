@@ -664,7 +664,7 @@ def cerca(entrada, ex: Execucio):
     except Exception as e_: ex.log('cercador', f'Feina de lampista: error {e_}')
     # el model no ha sabut quin material posar i les regles han partit la frase («desembussar la pica», «cal obrir», «reparar»):
     # cada tros que és clarament una feina de la biblioteca hi va com a partida; els trossos sense sentit, fora
-    VERB_FEINA = r"(?i)^\s*(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar)\b"
+    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar)\b"
     her = [a for a in accions if a.get('op') == 'afegir' and a.get('hereta_q')]
     if not her:   # el model ha fet el canvi pel seu compte: es queda el primer aparell que digui el mateix
         for r_ in regles(entrada.get('ordre', '')):

@@ -407,6 +407,8 @@ Instal·lació elèctrica de local comercial de 100 m²|ud|50|25|caja distribuci
 Instal·lació elèctrica de local comercial (per m², sense quadre ni llums)|m²|0.35|0.2|tubo rigido PVC 20@1.3@2.5; cable H07Z1-K 1,5@3@0.75; cable H07Z1-K 2,5@2.5@1.1; base enchufe schuko@0.12@6.5; interruptor@0.06@6; caja registro superficie@0.1@3
 Certificat i butlletí elèctric (CIE) de local|ud|4|0|
 Rètol lluminós (connexió amb rellotge)|ud|1.5|0|interruptor horario@1@60; cable RV-K 3G1,5@10@2.7
+Aparador amb carril i focus LED (per focus)|ud|0.6|0|foco carril led 30w@1@45; carril trifasico 1m@0.5@25|Carril monofàsic o trifàsic segons el que hi hagi; 1 m de carril cada 2 focus
+Extractor de cuina de bar o restaurant (helicoidal de paret)|ud|4|2|extractor helicoidal mural@1@250; conducto flexible aluminio 127@1@70|
 Porter electrònic de comunitat (placa + 10 habitatges)|ud|14|6|placa calle portero 10 pulsadores@1@350; telefono portero universal@10@35; fuente alimentacion portero@1@60; abrepuertas electrico@1@40; cable manguera telefonica@120@0.55
 Abreportes elèctric (canvi)|ud|1|0|abrepuertas electrico@1@40
 Motor de porta de garatge (connexió elèctrica)|ud|2|0|magnetotermico 1P+N 10A@1@40; cable RV-K 3G1,5@10@2.7
