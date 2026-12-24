@@ -229,6 +229,10 @@ def interpret(entrada, ex: Execucio):
             acc2.append(a)
         acc = acc2
         acc = _mida_no_quantitat(acc, ordre, estat)
+        acc = _treu_unitats(acc, ordre, estat)
+        acc = _ordena_indexos(acc)
+        if any(a.get('op') in ('quantitat', 'preu') for a in acc):   # «els endolls que siguin 5»: és un canvi, no material nou de les regles
+            acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.search(r"(?i)\bque (sigui|siguin|sea|sean)\b|\bposa'?n\b|\bposa-n'hi\b", str(a.get('cerca', ''))))]
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
             acc = []
         ex.log('interpret', f"Model: {len(d.get('accions', []))} accions ({len(acc)} després de combinar amb les regles)")
@@ -236,6 +240,34 @@ def interpret(entrada, ex: Execucio):
     except Exception as e:
         ex.log('interpret', f"Model no disponible ({str(e)[:120]}); faig servir regles", 'avis')
     return {**entrada, 'accions': regles(ordre), 'resposta': '', 'via': 'regles'}
+
+def _ordena_indexos(acc):
+    """Els «1.2» del model es refereixen a l'estat d'abans: primer els canvis per índex, després les línies tretes de la darrera a la primera (si no, en treure la 1.1 la 1.2 passa a ser una altra)."""
+    IX = re.compile(r'\s*\[?(\d+)\.(\d+)\]?\s*$')
+    ix = lambda a: IX.match(str(a.get('quin', ''))) if a.get('quin') is not None else None
+    tr = [a for a in acc if a.get('op') == 'treure' and ix(a)]
+    if len(tr) < 2: return acc
+    altres_ix = [a for a in acc if a.get('op') != 'treure' and ix(a)]
+    tr.sort(key=lambda a: (-int(ix(a).group(1)), -int(ix(a).group(2))))
+    return altres_ix + tr + [a for a in acc if not ix(a)]
+
+
+def _treu_unitats(acc, ordre, estat):
+    """«treu un endoll» amb 5 endolls a la línia: en queden 4 (no s'esborra la línia)."""
+    m = re.match(r"(?i)\s*(?:treu|treure|quita|quitar|elimina|lleva)\s+(un|una|1|dos|dues|2|tres|3)\s+(\w+)", ordre or '')
+    if not m: return acc
+    n = {'un': 1, 'una': 1, '1': 1, 'dos': 2, 'dues': 2, '2': 2, 'tres': 3, '3': 3}[m.group(1).lower()]
+    out = []
+    for a in acc:
+        if a.get('op') == 'treure':
+            pos = M.troba_linia(estat, a.get('quin') or m.group(2))
+            if pos:
+                l = estat['capitols'][pos[0]]['linies'][pos[1]]
+                if float(l.get('q') or 1) > n:
+                    out.append({'op': 'quantitat', 'quin': f'{pos[0] + 1}.{pos[1] + 1}', 'quantitat': float(l.get('q') or 1) - n}); continue
+        out.append(a)
+    return out
+
 
 def _mida_no_quantitat(acc, ordre, estat):
     """«el plat que sigui de 140»: el 140 és la mida, no la quantitat. Canvia la línia per la de mida gran."""
@@ -791,7 +823,7 @@ def cerca(entrada, ex: Execucio):
     notes_var = []
     nous = []
     for a in accions:   # «inodor suspès amb cisterna encastada» són dues peces
-        m_ = re.match(r"(?i)^(.+?)\s+amb\s+(cisterna|moble|mampara|kit)\b\s*(.*)$", str(a.get('cerca', ''))) if a.get('op') == 'afegir' and not a.get('fix') else None
+        m_ = re.match(r"(?i)^(.+?)\s+(?:amb|con)\s+(?:un |una |el |la )?(cisterna|moble|mueble|mampara|kit|rociador|ruixador|roci[aà]dor|teleducha|tel[eè]fon de dutxa)\b\s*(.*)$", str(a.get('cerca', ''))) if a.get('op') == 'afegir' and not a.get('fix') else None
         if m_: nous += [{**a, 'cerca': m_.group(1).strip()}, {**a, 'cerca': (m_.group(2) + ' ' + m_.group(3)).strip()}]
         else: nous.append(a)
     accions = nous
@@ -969,7 +1001,15 @@ def ma_obra_auto(entrada, ex):
     # receptes senceres (reforma, clima): les hores ja van dins de cada partida
     if any(a.get('recepta') in ('reforma', 'clima', 'feina') for a in acc) and not any(a['op'] == 'afegir' and not a.get('recepta') for a in acc): return acc
     if suma:
-        acc_nou = [a for a in acc if not a.get('hereta_q') and not a.get('recepta')]
+        est_ = entrada.get('estat') or {}
+        tretes_ = []
+        for t_ in [a for a in acc if a.get('op') == 'treure']:
+            pos_ = M.troba_linia(est_, t_.get('quin')) if est_.get('capitols') else None
+            if pos_: tretes_.append(normalitza(est_['capitols'][pos_[0]]['linies'][pos_[1]].get('art', '')))
+        def _canvi(a):   # «el termo que sigui de 100»: es treu el de 80 i s'hi posa el de 100, la feina és la mateixa
+            w = [x for x in normalitza(str(a.get('cerca', ''))).split() if len(x) >= 4][:1]
+            return a.get('op') == 'afegir' and w and any(w[0][:4] in t for t in tretes_)
+        acc_nou = [a for a in acc if not a.get('hereta_q') and not a.get('recepta') and not _canvi(a)]
         if not any(a['op'] == 'afegir' for a in acc_nou) and not RC_hores(acc, ordre, entrada.get('config')): return acc
         r = ma_obra_auto({**entrada, 'accions': acc_nou + [a for a in acc if a.get('recepta')], 'estat': {**(entrada.get('estat') or {}), 'ma_obra': {}}}, ex)
         mo = next((a for a in r if a.get('op') == 'ma_obra'), None)

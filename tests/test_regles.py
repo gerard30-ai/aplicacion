@@ -242,3 +242,12 @@ def test_installacio_nomes_cuina():
     r = rebt.installacio(q)
     assert r['quadre'] is None and any('MAGNETOT' in l['art'] for l in r['linies'])
     assert rebt.detecta_installacio("instal·lació elèctrica d'un pis de 80 m2 amb 3 habitacions")['nomes'] is None
+
+
+def test_ordena_indexos_i_treu_unitats():
+    from server.agents import flux
+    r = flux._ordena_indexos([{'op': 'treure', 'quin': '1.1'}, {'op': 'treure', 'quin': '1.2'}, {'op': 'afegir', 'cerca': 'x'}])
+    assert [a.get('quin') for a in r] == ['1.2', '1.1', None]
+    estat = {'capitols': [{'nom': 'E', 'linies': [{'art': 'ENDOLL SCHUKO', 'q': 5, 'p': 5}]}]}
+    r = flux._treu_unitats([{'op': 'treure', 'quin': 'un endoll'}], 'treu un endoll', estat)
+    assert r == [{'op': 'quantitat', 'quin': '1.1', 'quantitat': 4.0}]
