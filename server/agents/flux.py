@@ -800,7 +800,7 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r"(?i)\bport(a|es) (interior|de pas|blindad|d'entrada)|\bpuertas? (interior|de paso|blindad|de entrada)|azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp", str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r"(?i)\bpunts? de llum\b|\bpuntos? de luz\b|\bport(a|es) (interior|de pas|blindad|d'entrada)|\bpuertas? (interior|de paso|blindad|de entrada)|azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp", str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -1357,7 +1357,29 @@ def _valid(v):
 def _clau(d):
     return json.dumps([d.get('client'), d.get('titol'), d.get('capitols'), d.get('ma_obra')], sort_keys=True, ensure_ascii=False, default=str)
 
+_NUM_VEU = {'cent': '100', 'cien': '100', 'dos-cents': '200', 'doscientos': '200', 'vint': '20', 'veinte': '20', 'trenta': '30', 'treinta': '30', 'quaranta': '40', 'cuarenta': '40',
+            'cinquanta': '50', 'cincuenta': '50', 'seixanta': '60', 'sesenta': '60', 'setanta': '70', 'setenta': '70', 'vuitanta': '80', 'ochenta': '80', 'noranta': '90', 'noventa': '90',
+            'deu': '10', 'diez': '10', 'dotze': '12', 'doce': '12', 'quinze': '15', 'quince': '15', 'cent cinquanta': '150', 'ciento cincuenta': '150'}
+
+
+def neteja_veu(ordre):
+    """El que diu el micròfon: «vale apunta canviar el termo el termo de cent litres» -> «canviar el termo de 100 litres»."""
+    o = (ordre or '').strip()
+    for _ in range(3):   # crossitos del principi («eh», «vale», «doncs mira», «apunta»)
+        o2 = re.sub(r"(?i)^(eh+|em+|vale|val|ok|okey|bueno|bé|be|doncs|pues|mira|escolta|oye|a veure|a ver|apunta(?:'m|me)?|anota(?:'m|me)?|apunt[aá]|bé doncs)\b[\s,.:]*", '', o)
+        if o2 == o: break
+        o = o2
+    o = re.sub(r"(?i)(?<=[\s,])(eh+|em+)\b[\s,]*", ' ', o)   # «i eh dos punts»
+    o = re.sub(r"(?i)\b((?:\w+\s+){1,3}?\w+)\s+\1\b", r'\1', o)   # «el termo el termo» -> «el termo»
+    o = re.sub(r"(?i)\b(cent cinquanta|ciento cincuenta|dos-cents|doscientos|cent|cien|vint|veinte|trenta|treinta|quaranta|cuarenta|cinquanta|cincuenta|seixanta|sesenta|setanta|setenta|vuitanta|ochenta|noranta|noventa|deu|diez|dotze|doce|quinze|quince)\b(?=\s+(?:litres?|litros?|metres?|metros?|m2|m²|watts?|w\b|kw|frigor|unitats|unidades|euros?|€|mm))",
+               lambda m: _NUM_VEU[m.group(1).lower()], o)   # números dits en lletra davant d'una unitat
+    o = re.sub(r"(?i)\bdos i mig\b|\bdos y medio\b|\bdos coma cinc\b", '2,5', o)
+    o = re.sub(r'\s{2,}', ' ', o).strip()
+    return o[:1].lower() + o[1:] if o and o != (ordre or '').strip() else (o or ordre)
+
+
 def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None, idioma='ca'):
+    ordre = neteja_veu(ordre)
     p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
     estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
