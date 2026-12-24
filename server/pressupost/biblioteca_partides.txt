@@ -93,11 +93,16 @@ Detector de moviment exterior|ud|0.6|0|detector movimiento exterior@1@22
 
 ## Electricitat|Telecomunicacions, porter i seguretat|5
 Presa de TV/SAT (punt nou)|ud|0.6|0|tubo corrugado M-20@10@0.6; cable coaxial@12@0.6; toma tv@1@15; caja empotrar mecanismo@1@0.7
-Presa de dades RJ45 cat. 6 (punt nou)|ud|0.9|0|tubo corrugado M-20@10@0.6; cable utp categoria 6@12@1.3; toma rj45 cat6@1@15; caja empotrar mecanismo@1@0.7
+Presa de dades o xarxa RJ45 cat. 6 (punt nou)|ud|0.9|0|tubo corrugado M-20@10@0.6; cable utp categoria 6@12@1.3; toma rj45 cat6@1@15; caja empotrar mecanismo@1@0.7
 Instal·lació d'antena TDT (antena + amplificador + 4 preses)|ud|5|2|antena uhf@1@45; amplificador mastil@1@40; fuente alimentacion amplificador@1@25; derivador 4 salidas@1@18; cable coaxial@40@0.6; toma tv@4@15
 Porter electrònic d'àudio (1 habitatge)|ud|3|0|kit portero@1@130; cable manguera telefonica@25@0.5
 Videoporter (1 habitatge)|ud|4|0|kit videoportero@1@260; cable manguera telefonica@25@0.5
 Canvi del telèfon del porter|ud|0.75|0|telefono portero universal@1@35
+Orientació i revisió d'antena de TV (sense canviar l'antena)|ud|1.5|0||Revisar l'antena, l'amplificador i el senyal a les preses
+Canvi d'antena TDT (antena nova a la mateixa torre)|ud|2|1|antena uhf@1@45; cable coaxial@10@0.6; conector f@4@0.5
+Presa de telèfon RJ11 (punt nou)|ud|0.6|0|tubo corrugado M-20@10@0.6; cable telefonico 2 pares@12@0.3; toma telefono rj11@1@10; caja empotrar mecanismo@1@0.7
+Cable de xarxa cat. 6 per tub (per metre, sense obra)|m|0.05|0|cable utp categoria 6@1@1.3; tubo corrugado M-20@1@0.6
+Repetidor wifi o sistema mesh (configuració inclosa)|ud|0.75|0|repetidor wifi mesh@1@70|Configurat amb la xarxa del client
 Canvi de monitor de videoporter|ud|1|0|monitor videoportero@1@150
 Rack de comunicacions de paret 6U|ud|2|0|armario rack 6U@1@90; regleta rack enchufes@1@25; panel parcheo cat6@1@45
 Càmera de vigilància IP|ud|1.2|0|camara ip exterior@1@70; cable utp categoria 6@20@1.3
