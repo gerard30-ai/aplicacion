@@ -254,12 +254,12 @@ Acumulador elèctric dinàmic|ud|1.5|0|acumulador electrico dinamico@1@600
 Línia de calefacció multicapa (impulsió + retorn, per metre)|m|0.35|0|tubo multicapa 16@2@2.2; aislamiento tubo 16@2@0.8
 
 ## Climatització|Aire condicionat|3
-Split 1x1 de 2.500 frigories (fins a 3 m de línia)|ud|4|2|split 1x1 2,5kw@1@700; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
-Split 1x1 de 3.000-3.500 frigories|ud|4|2|split 1x1 3,5kw@1@850; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
-Split 1x1 de 4.500-5.000 frigories|ud|4.5|2|split 1x1 5kw@1@1150; tubo cobre frigorifico 1/4 1/2@3@14; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
-Multisplit 2x1 (2 unitats interiors)|ud|7|4|multi split 2x1@1@1600; tubo cobre frigorifico 1/4 3/8@8@12; cable manguera 5x1,5@10@2; canal climatizacion@6@6; soporte unidad exterior@1@25
+Split 1x1 de 2.500 frigories (fins a 3 m de línia)|ud|4|2|kit split pared txf25 sensira daikin@1@700; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Split 1x1 de 3.000-3.500 frigories|ud|4|2|kit split pared txf35 sensira daikin@1@850; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Split 1x1 de 4.500-5.000 frigories|ud|4.5|2|kit split pared txf50 sensira daikin@1@1150; tubo cobre frigorifico 1/4 1/2@3@14; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Multisplit 2x1 (2 unitats interiors)|ud|7|4|kit multisplit pared sensira 2mxf40 daikin@1@1600; tubo cobre frigorifico 1/4 3/8@8@12; cable manguera 5x1,5@10@2; canal climatizacion@6@6; soporte unidad exterior@1@25
 Multisplit 3x1 (3 unitats interiors)|ud|10|6|multi split 3x1@1@2300; tubo cobre frigorifico 1/4 3/8@14@12; cable manguera 5x1,5@15@2; canal climatizacion@9@6; soporte unidad exterior@1@25
-Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|conductos 5kw inverter@1@2200; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
+Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|kit split conductos ba50a daikin@1@2200; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
 Metre addicional de línia frigorífica|m|0.4|0.2|tubo cobre frigorifico 1/4 3/8@1@12; cable manguera 5x1,5@1@2; canal climatizacion@1@6
 Bomba de condensats|ud|1|0|bomba condensados@1@80
 Desmuntatge d'aire condicionat o split vell (amb recuperació de gas)|ud|2|1|
@@ -430,7 +430,7 @@ Contenidor o sac de runa|ud|0.3|0.3|saco runa@1@15
 Reforma d'instal·lació elèctrica d'un pis petit (fins a 50 m²)|ud|28|14|caja distribucion empotrar 18 modulos@1@36; magnetotermico 2P 25A@1@75; diferencial 2P 40A 30mA@1@108; magnetotermico 1P+N 16A@3@40; magnetotermico 1P+N 10A@1@40; magnetotermico 1P+N 25A@1@40; tubo corrugado M-20@100@0.6; tubo corrugado M-25@80@0.75; cable H07Z1-K 1,5@280@0.75; cable H07Z1-K 2,5@300@1.1; cable H07Z1-K 6@30@2.8; interruptor@8@6; base enchufe schuko@16@6.5; caja empotrar mecanismo@24@0.7
 Bany complet de qualitat (fontaneria + aparells de gamma mitjana-alta)|ud|20|8|tubo multicapa 16@25@2.2; codo multicapa 16@12@5; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@6@4.3; tubo evacuacion PVC 110@2@9; inodoro suspendido@1@260; cisterna empotrada bastidor@1@220; pulsador cisterna@1@40; mueble lavabo 80@1@480; plato ducha resina 160x80@1@330; columna ducha termostatica@1@220; grohe monomando lavabo@1@120; mampara ducha frontal@1@300
 Cuina completa (aigua, desguassos, electricitat i connexions)|ud|18|5|tubo multicapa 16@15@2.2; llave escuadra 1/2 3/8@4@6; tubo evacuacion PVC 40@4@4.3; tubo corrugado M-25@40@0.75; tubo corrugado M-32@10@1.1; cable H07Z1-K 2,5@120@1.1; cable H07Z1-K 4@40@1.9; cable H07Z1-K 6@30@2.8; base enchufe schuko@8@6.5; base enchufe 25A cocina@1@14; magnetotermico 1P+N 16A@1@40; magnetotermico 1P+N 20A@1@40; magnetotermico 1P+N 25A@1@40
-Aire condicionat per a tot un pis (3 splits)|ud|12|8|split 1x1 2,5kw@2@700; split 1x1 3,5kw@1@850; tubo cobre frigorifico 1/4 3/8@12@12; cable manguera 5x1,5@15@2; canal climatizacion@12@6; soporte unidad exterior@3@25; magnetotermico 1P+N 16A@3@40
+Aire condicionat per a tot un pis (3 splits)|ud|12|8|kit split pared txf25 sensira daikin@2@700; kit split pared txf35 sensira daikin@1@850; tubo cobre frigorifico 1/4 3/8@12@12; cable manguera 5x1,5@15@2; canal climatizacion@12@6; soporte unidad exterior@3@25; magnetotermico 1P+N 16A@3@40
 Aerotèrmia per substituir una caldera de gas (pis amb radiadors)|ud|30|20|bomba de calor aerotermia 8kW@1@6500; deposito acs aerotermia 200@1@1400; vaso expansion calefaccion@1@60; tubo multicapa 26@20@4.5; magnetotermico 2P 25A@1@75; filtro magnetico calefaccion@1@60
 
 ## Paleta|Enderrocs i runa|0

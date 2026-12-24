@@ -207,3 +207,15 @@ def test_quadre_en_castella_i_canvi_de_termo():
     r = regles('cambiar el cuadro entero, 6 circuitos con dos diferenciales')
     assert r[0]['op'] == 'quadre' and r[0]['tipus'] == 'elevada'
     assert regles('canviar el termo de 80 litres per un de 100 al pis de la Rosa')[1]['cerca'] == 'termo 100 litres'
+
+
+def test_canvi_per_un_altre_aparell():
+    from server.agents.flux import regles
+    assert [a['cerca'] for a in regles('canviar el calentador de gas per un termo elèctric') if a.get('op') == 'afegir'] == ['termo elèctric']
+
+
+def test_fotovoltaica_plaques_i_inversor():
+    from server.agents.flux import tradueix_cerca as T
+    c = 'instal·lar 6 plaques solars de 450 W amb inversor'
+    assert T('plaques solars de 450 W', c) == 'panel solar fotovoltaico 450 w' and T('inversor', c) == 'inversor huawei sun2000 3ktl'
+    assert T('placa solar tèrmica 200 l', 'solar tèrmica') == 'placa solar tèrmica 200 l'

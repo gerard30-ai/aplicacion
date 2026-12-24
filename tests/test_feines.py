@@ -38,3 +38,10 @@ def test_feines_clima():
 def test_pintar():
     assert F.partides(F.detecta('pintar el pis de 80 metres'), 'pintar el pis de 80 metres')[0] == ("Pintura plàstica de parets i sostres (2 mans)", 240)
     assert F.detecta('pintar els radiadors') is None
+
+
+def test_persiana_antena_butlleti():
+    assert F.partides(F.detecta('motoritzar 3 persianes'), 'motoritzar 3 persianes')[0][1] == 3
+    assert F.detecta('posar una antena de televisió nova a la teulada')['nom'] == 'antena'
+    assert F.partides(F.detecta('butlletí del local'), 'butlletí del local')[0][0].endswith('de local')
+    assert F.detecta('canviar el quadre i fer el butlletí') is None

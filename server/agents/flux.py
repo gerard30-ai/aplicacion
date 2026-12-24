@@ -1,7 +1,7 @@
 """Flux d'agents que construeix i modifica un pressupost a partir d'una ordre (veu o text).
 Intèrpret -> Cercador -> Calculista -> Redactor -> Revisor -> Maquetador.
 El model d'IA (local o API) només s'usa per entendre l'ordre i triar entre candidats; preus, càlculs i regles són codi fix."""
-import json, os, re, copy
+import json, math, os, re, copy
 from .runner import Execucio
 from . import llm
 from .. import config as _cfg
@@ -354,8 +354,8 @@ def regles(ordre):
             base = re.sub(r"(?i)\s+(?:de\s+)?\d+(?:[.,]\d+)?\s*(\w+)?.*$", '', vell).strip() or vell   # «termo de 80 litres» -> «termo»
             uv = re.search(r"(?i)\d+(?:[.,]\d+)?\s*(litres?|litros?|l\b|kw|w\b|mm|a\b|metres?|metros?)", vell)
             if re.fullmatch(r"\d+(?:[.,]\d+)?", nou) and uv: nou = f"{nou} {uv.group(1)}"   # «per un de 100» -> «100 litres»
-            arrel = normalitza(base).split()[-1][:5] if normalitza(base).split() else ''
-            if arrel and arrel not in normalitza(nou):
+            arrel = normalitza(base).split()[0][:5] if normalitza(base).split() else ''
+            if arrel and arrel not in normalitza(nou) and (re.match(r'\d', nou) or len(nou.split()) == 1):   # «per un de 100 litres», «per una de condensació»; no «per un termo elèctric»
                 nou = f"{base} {nou}"   # «per un de 100 litres» -> «termo 100 litres»
             acc += [{'op': 'treure', 'quin': mx.group(1).strip(), 'si_hi_es': True}, {'op': 'afegir', 'cerca': nou, 'quantitat': 1, 'hereta_q': True, 'de': mx.group(1).strip()}]; continue
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
@@ -439,6 +439,14 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    fvc = re.search(r'(?i)\b(plaques?|placas?|panells?|panel(?:es)?|m[oò]duls?)\b(?: solars?| fotovolt\w*)?\s*(?:de\s+)?(\d{3})\s*wp?\b', q)
+    if fvc and not re.search(r'(?i)t[eè]rmic|termic|acs|aigua calenta|agua caliente|termosif', q + ' ' + ctx):
+        q = f'panel solar fotovoltaico {fvc.group(2)} w'   # «plaques solars de 450 W» = mòdul fotovoltaic, no un kit solar tèrmic
+    if re.fullmatch(r'(?i)\s*inversor(?:s)?(?: (?:per|para|de) (?:a )?(?:les |las )?(?:plaques|placas|panells|paneles)(?: solars?| solares)?)?\s*', q):
+        mm = re.search(r'(?i)(\d+)\s+(?:plaques|placas|panells|paneles|m[oò]duls)\b.*?(\d{3})\s*wp?\b', ctx)
+        if mm:
+            kw = max(2, math.ceil(int(mm.group(1)) * int(mm.group(2)) / 1000 - 0.3))
+            q = f'inversor huawei sun2000 {kw}ktl'
     if re.search(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', q) and not re.search(r'(?i)piscina|carril|projector|proyector|exterior|jard', q + ' ' + ctx):
         q = re.sub(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', 'downlight encastat' if not re.search(r'(?i)bany|ba[ñn]o|dutxa|ducha|estanc', q + ' ' + ctx) else 'downlight', q)   # «focus led» a casa = downlight encastat, no el focus de piscina
     if re.search(r'(?i)\b(endoll|enchufe|base|presa)\b.*\b25\s*(a|amp)', q) and not re.search(r'(?i)industrial|clavija|mobil|móvil', q):
@@ -485,8 +493,8 @@ FAMILIES = [   # (la petició diu..., l'article ha de dir...): una paraula coinc
     (r'interfon|porter|videoporter|xenia|videointerfon', r'porter|interfon|videoporter|xenia|telefon|videointerfon'),
     (r'v[aà]lvula antigel|antihielo|antigel', r'antihielo|anticongel|antigel'),
     (r'placa de control|placa electr[oò]nica|tarjeta', r'placa|pcb|tarjeta|recambio|electronic'),
-    (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'panel|modulo|fotovolt|trina|jinko|solar'),
-    (r'\bpanell?s?\b.*\d{3}\s*wp?\b|\b\d{3}\s*wp\b', r'panel|modulo|fotovolt|trina|jinko|solar|wp'), (r'string', r'string|fotovolt|solar|\bdc\b'), (r'rociador|ruixador|ducha de mano', r'rociador|ducha|ruixador'),
+    (r'panell?s? (?:solars?|fotovolt)|panel(?:es)? solar|m[oò]duls? fotovolt|plaques? solars', r'\bpanel\b|\bmodulo fotovolt|trina|jinko'),
+    (r'\bpanell?s?\b.*\d{3}\s*wp?\b|\b\d{3}\s*wp\b', r'\bpanel\b|\bmodulo\b|trina|jinko|\d{3}\s*wp?\b'), (r'string', r'string|fotovolt|solar|\bdc\b'), (r'rociador|ruixador|ducha de mano', r'rociador|ducha|ruixador'),
     (r'resist[eè]nci', r'termo|calentador|escalfador|acumulador|inmersion|blindada|calefactor|2200|1500|2000'),
     (r'\bfocus\b|\bfocos\b', r'foco|proyector|led|luminaria|carril|downlight'),
     (r'quadre.*m[oò]duls|cuadro.*m[oó]dulos', r'caja|armario|envolvente|pns|pnf|mod'),

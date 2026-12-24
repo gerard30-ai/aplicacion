@@ -30,6 +30,16 @@ FEINES = [
     {'nom': 'pintar', 'activa': r"\b(pintar|pintura|pintat)\b.{0,40}\b(pis|piso|casa|cuina|cocina|bany|ba[ñn]o|lavabo|habitaci\w*|dormitori\w*|menjador|sala|sal[oó]n|comedor|passad[ií]s|pasillo|parets|paredes|sostres?|techos?|\d+\s*(m2|m²|metres|metros))",
      'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble",
      'partides': [], 'treu': r"pint|pladur|sostre|techo|paret|pared|massill|masill|guix|yeso|enguix|protec|plastic"},
+    {'nom': 'butlleti', 'activa': r"\b(butllet[ií]|bolet[ií]n|\bcie\b|certificat d.instal\w*|certificado de instalaci[oó]n)\b",
+     'no_si': r"\b(quadre|cuadro|instal.laci[oó] el[eè]ctrica (nova|sencera)|pis sencer|reforma)\b",
+     'partides': [("Certificat i butlletí elèctric (CIE) habitatge", 1)], 'treu': r"butllet|bolet|cie|certific|alta|llum|luz"},
+    {'nom': 'persiana_motor', 'activa': r"persian\w*\b.{0,40}\b(motor\w*|el[eè]ctric\w*|autom[aà]tic\w*)|motor\w* (de |a |per a |para )?(la |les |las )?(\w+ )?persian",
+     'no_si': r"repar|avaria|aver[ií]a|no (puja|baixa|sube|baja|va)",
+     'partides': [("Motor de persiana tubular (canvi de corda per motor)", 1), ("Interruptor de persiana", 1)], 'treu': r"persian|motor|interruptor|hager|m[oò]dul"},
+    {'nom': 'antena', 'activa': r"\bantena\b", 'no_si': r"parab[oò]lica|satèl|sat[eé]l|orient|repar|no es veu|no se ve",
+     'partides': [("Instal·lació d'antena TDT (antena + amplificador + 4 preses)", 1)], 'treu': r"antena|amplific|presa|toma|cable coaxial|m[aà]stil|pal\b"},
+    {'nom': 'gas_a_termo', 'activa': r"(calentador|escalfador|caldera)\w* (de |a )?gas\b.{0,30}\b(per|por)\b.{0,20}\b(termo|aerot\w*|bomba de calor)",
+     'partides': [("Anul·lació de la connexió de gas (tap i prova)", 1)], 'receptes': ('escalfador',), 'treu': r"^(calentador|escalfador|caldera)|llave gas|clau de gas|gas\b"},
     {'nom': 'fuita_paret', 'activa': r"(fuit\w*|fuga\w*|perd\w* aigua|p[eè]rdua|p[eé]rdida)\b.{0,60}\b(paret|pared|terra|suelo|encast\w*|empotr\w*|obrir|abrir|picar|rajola|azulejo)|(paret|pared)\b.{0,40}\b(fuit\w*|fuga\w*)",
      'partides': [("Localització de fuita d'aigua", 1), ("Reparació de fuita en canonada encastada (sense paleta)", 1), ("Regata i tapat per a canonada (per metre)", 1)],
      'receptes': ('fuita',), 'treu': r'.', 'mante': r"multicapa|coure|cobre|\bpex\b|\bppr\b|rajol|azulej|aixeta|grifo|termo|clau de pas|llave de paso"},
@@ -80,6 +90,11 @@ def partides(f, ordre):
         out = [("Pintura plàstica de parets i sostres (2 mans)", round(sup)), ("Protecció i tapat de mobles i terres", 1)]
         if re.search(r'(?i)cuina|cocina|bany|ba[ñn]o|humitat|humedad|fongs|moho', ordre): out[0] = ("Pintura antifongs per a cuina o bany (2 mans)", round(sup))
         return out
+    if f['nom'] == 'butlleti' and re.search(r'(?i)\b(local|botiga|tienda|oficina|nau|nave|bar)\b', ordre): return [("Certificat i butlletí elèctric (CIE) de local", 1)]
+    if f['nom'] == 'persiana_motor':
+        m = re.search(r"(?i)(\d+|dues|dos|tres|quatre|cuatro|cinc|cinco|sis|seis)\s+persian", ordre)
+        n = (int(m.group(1)) if m.group(1).isdigit() else {**NUM, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6}.get(m.group(1).lower(), 1)) if m else 1
+        return [(f['partides'][0][0], n), (f['partides'][1][0], n)]
     if f['nom'] == 'banyera_plat':
         m = re.search(r'(\d{2,3})\s*(?:x|per|por)\s*(\d{2,3})', ordre)
         if m and max(int(m.group(1)), int(m.group(2))) > 120: return [f['partides'][0], ("Plat de dutxa de resina gran (fins a 160x80)", 1)]
