@@ -251,3 +251,14 @@ def test_ordena_indexos_i_treu_unitats():
     estat = {'capitols': [{'nom': 'E', 'linies': [{'art': 'ENDOLL SCHUKO', 'q': 5, 'p': 5}]}]}
     r = flux._treu_unitats([{'op': 'treure', 'quin': 'un endoll'}], 'treu un endoll', estat)
     assert r == [{'op': 'quantitat', 'quin': '1.1', 'quantitat': 4.0}]
+
+
+def test_redacta_indexos_estat_anterior():
+    from server.agents import flux
+    class Ex:
+        usuari_id = 1
+        def log(self, *a, **k): pass
+    estat = {'idioma': 'ca', 'capitols': [{'nom': 'E', 'linies': [{'art': 'A', 'q': 1, 'p': 1}, {'art': 'B', 'q': 1, 'p': 1}, {'art': 'C', 'q': 1, 'p': 1}]}]}
+    r = flux.redacta({'estat': estat, 'accions': [{'op': 'treure', 'quin': '1.1'}, {'op': 'quantitat', 'quin': '1.3', 'quantitat': 7}, {'op': 'treure', 'quin': '1.2'}]}, Ex())
+    ls = r['estat']['capitols'][0]['linies'] if 'estat' in r else r['capitols'][0]['linies']
+    assert [(l['art'], l['q']) for l in ls] == [('C', 7)]

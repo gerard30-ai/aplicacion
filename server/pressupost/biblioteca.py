@@ -173,7 +173,7 @@ def candidat(p, cercador, cfg):
     if True:
         r = resol(p, cercador, cfg.get('marques') or [], cfg)
         return {'font': 'biblioteca', 'tipus': 'partida', 'codi': p['id'], 'descripcio': p['nom'].upper(), 'pvp': r['preu'], 'unitat': p.get('unitat'),
-                    'ref': p['id'], 'categoria': 'partida biblioteca ' + p['capitol'], 'hores': p['hores_oficial'] + p['hores_ajudant'],
+                    'ref': p['id'], 'categoria': 'partida biblioteca ' + p['ofici'] + ' | ' + p['capitol'], 'hores': p['hores_oficial'] + p['hores_ajudant'],
                     'puntuacio': 90, 'components': [{'art': c['art'], 'q': c['q'], 'p': c['p'], 'font': c.get('font')} for c in r['components']],
                     'hores_oficial': p['hores_oficial'], 'hores_ajudant': p['hores_ajudant']}
 

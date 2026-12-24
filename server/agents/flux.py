@@ -1108,8 +1108,23 @@ PARTIDES = [  # (paraules de la categoria, nom ca, nom es)
     (('renovab', 'fotovolt', 'solar'), 'ENERGIA SOLAR', 'ENERGÍA SOLAR'),
     (('albañil', 'tabique', 'ceram', 'obra civil', 'impermeab', 'aislam'), 'PALETERIA', 'ALBAÑILERÍA'),
 ]
+BIB_CAPITOLS = [   # partides de la biblioteca: el capítol surt de l'ofici
+    (r'fotovolt', 'ENERGIA SOLAR', 'ENERGÍA SOLAR'), (r'sanitaris i aixetes|^sanitaris', 'SANITARIS', 'SANITARIOS'),
+    (r'electrodom', 'ELECTRODOMÈSTICS', 'ELECTRODOMÉSTICOS'), (r'^electricitat', 'ELECTRICITAT', 'ELECTRICIDAD'),
+    (r'^fontaneria|^aigua calenta', 'AIGUA I DESGUASSOS', 'AGUA Y DESAGÜES'), (r'^calefacci|^gas', 'CALEFACCIÓ', 'CALEFACCIÓN'),
+    (r'^climatitz|^ventilaci', 'CLIMATITZACIÓ', 'CLIMATIZACIÓN'), (r'^paleta|^obra auxiliar \| ajudes', 'PALETERIA', 'ALBAÑILERÍA'),
+    (r'desmuntatges i retirades', 'DESMUNTATGES I RETIRADES', 'DESMONTAJES Y RETIRADAS'), (r'^reformes', 'REFORMA', 'REFORMA'),
+    (r'^pintor', 'PINTURA', 'PINTURA'), (r'^fusteria', 'MOBLES DE CUINA', 'MUEBLES DE COCINA'), (r'^neteja', 'NETEJA FINAL', 'LIMPIEZA FINAL'),
+    (r'^reparacions', 'REPARACIONS I SERVEIS', 'REPARACIONES Y SERVICIOS'),
+]
+
+
 def nom_partida(cat, lang):
     c = (cat or '').lower()
+    if c.startswith('partida biblioteca ') and '|' in c:
+        b = c[len('partida biblioteca '):]
+        for rx, ca, es in BIB_CAPITOLS:
+            if re.search(rx, b) or re.search(rx, b.split('|', 1)[1].strip()): return ca if lang == 'ca' else es
     if re.search(r"\btermo\b|latiguill|v[aà]lvula|sif[oó]n|multicapa|manguito|desag[uü]|evacuaci|escuadra", c) and not re.search(r"gas|solar|cable|electrov", c):
         return "AIGUA I DESGUASSOS" if lang == 'ca' else 'AGUA Y DESAGÜES'   # el termo i el petit material d'aigua van junts
     for claus, ca, es in PARTIDES:
@@ -1126,6 +1141,16 @@ def redacta(entrada, ex: Execucio):
         return c
     ordre_ops = {'treure_capitols': -1, 'treure': 0, 'quantitat': 1, 'preu': 1}
     trets = set(); q_tret = None
+    obj_ix = {}   # els «1.2» es refereixen a l'estat d'abans: es resolen ara, abans de treure res (si no, en treure la 1.1 la 1.2 passa a ser una altra)
+    for k_, a_ in enumerate(entrada['accions']):
+        if a_.get('op') in ('treure', 'quantitat', 'preu') and re.fullmatch(r'\s*\[?\d+\.\d+\]?\s*', str(a_.get('quin', ''))):
+            p_ = M.troba_linia(d, a_['quin'])
+            if p_: obj_ix[id(a_)] = d['capitols'][p_[0]]['linies'][p_[1]]
+    def _pos_obj(o):
+        for ci_, c_ in enumerate(d['capitols']):
+            for li_, l_ in enumerate(c_['linies']):
+                if l_ is o: return ci_, li_
+        return None
     for a in sorted(entrada['accions'], key=lambda a: ordre_ops.get(a['op'], 2)):
         op = a['op']
         if op == 'treure_capitols':   # reforma recalculada: fora els capítols de l'anterior
@@ -1159,7 +1184,7 @@ def redacta(entrada, ex: Execucio):
                     cap['linies'].pop(); fets.append(f"− {ll['art']}")
                     if not cap['linies']: d['capitols'].remove(cap)
                 continue
-            pos = M.troba_linia(d, a.get('quin', ''))
+            pos = _pos_obj(obj_ix[id(a)]) if id(a) in obj_ix else M.troba_linia(d, a.get('quin', ''))
             if not pos:
                 ex.log('redactor', f"No trobo la línia «{a.get('quin')}»", 'avis')
                 if not a.get('si_hi_es'): no_linia.append(a.get('quin', ''))   # «canvia X per Y» quan X encara no hi és: només s'afegeix Y
