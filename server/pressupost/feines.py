@@ -16,7 +16,7 @@ FEINES = [
     {'nom': 'alarma', 'activa': r"\b(instal\w*|posar|poner|muntar|montar|fer|nova|nueva)\b.{0,25}\balarmas?\b|\balarma (sense fils|inal[aà]mbrica|nova|nueva)", 'no_si': r"revis\w*|repar\w*|avaria|aver[ií]a|bateria|no funciona|salta|connectar a central|c[aà]mera",
      'partides': [], 'treu': r"alarma|detector|sirena|central|teclat|teclado|comandament|mando"},
     {'nom': 'cisterna_perd', 'activa': r"(v[aà]ter|inodor\w*|cisterna|\bwc\b|tanc).{0,30}(perd|no para|gote\w*|fuit|pierde|no deja de)|(perd|pierde).{0,20}(v[aà]ter|inodor\w*|cisterna)", 'no_si': r"nou|nova|nuevo|nueva|susp[eè]s|suspendid|canviar el v[aà]ter|cambiar el inodoro",
-     'partides': [("Mecanisme de cisterna (canvi)", 1)], 'treu': r"cisterna|tanque|tank|tanc|mecanism|inodor|v[aà]ter|flotador|descarga"},
+     'partides': [("Mecanisme de cisterna (canvi)", 1)], 'treu': r"cisterna|tanque|tank|tanc|mecanism|inodor|v[aà]ter|\bwc\b|flotador|descarga"},
     {'nom': 'amiant', 'activa': r"fibrocim\w*|uralita|amiant|asbest", 'no_si': r"^$a",
      'partides': [("Retirada d'element de fibrociment per empresa inscrita al RERA (amiant)", 1)], 'treu': r"^$a"},
     {'nom': 'avaria_porter', 'activa': r"\b(porter|portero|videoporter|videoportero|telefonillo|timbre|intercomunicador)\b.{0,30}\b(no funciona|no va|no sona|no suena|espatllat|averiat|aver[ií]ado|estropeado|fa soroll|no s.obre|no abre)|\b(revisar|reparar|arreglar|mirar)\b.{0,15}\b(el )?(porter|portero|videoporter|videoportero|timbre)\b",

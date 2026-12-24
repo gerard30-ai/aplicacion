@@ -462,11 +462,12 @@ def regles(ordre):
         if mt and len(mt.group(1).split()) <= 6 and not re.search(r"(?i)pressupost|presupuesto|ppto|\bper a\b|\bpara\b|\bper\b", mt.group(1)) and not MATERIAL_PARAULES.search(mt.group(1)):
             if not any(a.get('op') == 'titol' for a in acc): acc.append({'op': 'titol', 'titol': mt.group(1).strip()})
             t = mt.group(2).strip()
-        mx = re.match(r"(?i)(?:canviar|canvia|cambiar|cambia|substitueix|substituir|sustituye|sustituir)\s+(?:el |la |els |les |l')?(.+?)\s+per\s+(?:(?:un|una|uns|unes|el|la|els|les)\s+)?(?:de |d')?(.+)$", t)
+        mx = re.match(r"(?i)(?:canviar|canvia|cambiar|cambia|substitueix|substituir|sustituye|sustituir)\s+(?:el |la |els |les |los |las |l')?(.+?)\s+(?:per|por)\s+(?:(?:un|una|uns|unes|uno|unos|unas|el|la|els|les|los|las)\s+)?(?:de |d')?(.+)$", t)
         if mx and not re.search(r"(?i)\b(preu|precio|quantitat)\b", mx.group(1)):   # «canvia el termo per un de 100 litres»: treu l'un i posa l'altre
             nou = re.sub(r"(?i)\s+(?:al|a la|a l'|als|en el|en la|del|de la|per a|para)\s+(?:pis|piso|casa|cuina|cocina|bany|baño|garatge|garaje|local|client\w*|senyor\w*|sr|sra)\b.*$", '', mx.group(2).strip())
             vell = mx.group(1).strip()
-            base = re.sub(r"(?i)\s+(?:de\s+)?\d+(?:[.,]\d+)?\s*(\w+)?.*$", '', vell).strip() or vell   # «termo de 80 litres» -> «termo»
+            base = re.sub(r"(?i)\s+(?:de\s+)?\d+(?:[.,]\d+)?\s*(\w+)?.*$", '', vell).strip() or vell
+            base = re.sub(r"^\d+\s+", '', base) or base   # «4 finestres» -> «finestres» (la quantitat va a part)   # «termo de 80 litres» -> «termo»
             uv = re.search(r"(?i)\d+(?:[.,]\d+)?\s*(litres?|litros?|l\b|kw|w\b|mm|a\b|metres?|metros?)", vell)
             if re.fullmatch(r"\d+(?:[.,]\d+)?", nou) and uv: nou = f"{nou} {uv.group(1)}"   # «per un de 100» -> «100 litres»
             arrel = normalitza(base).split()[0][:5] if normalitza(base).split() else ''
@@ -475,7 +476,7 @@ def regles(ordre):
             qn = 1; mn = re.match(r"(?i)(\d+)\s+([a-zà-ú·]+)", vell)
             if mn and len(normalitza(mn.group(2))) > 3:   # «canviar 4 finestres per unes d'alumini»: 4 finestres d'alumini
                 qn = int(mn.group(1))
-                if normalitza(mn.group(2))[:5] not in normalitza(nou) and re.search(r"(?i)\bper\s+(?:un|una|uns|unes|unos|unas)\s+(?:de\s|d')", t): nou = f"{mn.group(2)} {nou}"
+                if normalitza(mn.group(2))[:5] not in normalitza(nou) and re.search(r"(?i)\b(?:per|por)\s+(?:un|una|uns|unes|unos|unas)\s+(?:de\s|d')", t): nou = f"{mn.group(2)} {nou}"
             acc += [{'op': 'treure', 'quin': mx.group(1).strip(), 'si_hi_es': True}, {'op': 'afegir', 'cerca': nou, 'quantitat': qn, 'hereta_q': True, 'de': mx.group(1).strip()}]; continue
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
         if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", ordre) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
@@ -579,8 +580,8 @@ def tradueix_cerca(q, ctx='', cfg_=None):
         if mm:
             kw = max(2, math.ceil(int(mm.group(1)) * int(mm.group(2)) / 1000 - 0.3))
             q = f'inversor huawei sun2000 {kw}ktl'
-    if re.search(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', q) and not re.search(r'(?i)piscina|carril|projector|proyector|exterior|jard', q + ' ' + ctx):
-        q = re.sub(r'(?i)\b(focus|focos?|ulls de bou|ojos? de buey)\b', 'downlight encastat' if not re.search(r'(?i)bany|ba[ñn]o|dutxa|ducha|estanc', q + ' ' + ctx) else 'downlight', q)   # «focus led» a casa = downlight encastat, no el focus de piscina
+    if re.search(r'(?i)\b(focus|focos?|focs?|ulls de bou|ojos? de buey)\b', q) and not re.search(r'(?i)piscina|carril|projector|proyector|exterior|jard', q + ' ' + ctx):
+        q = re.sub(r'(?i)\b(focus|focos?|focs?|ulls de bou|ojos? de buey)\b', 'downlight encastat' if not re.search(r'(?i)bany|ba[ñn]o|dutxa|ducha|estanc', q + ' ' + ctx) else 'downlight', q)   # «focus led» a casa = downlight encastat, no el focus de piscina
     if re.search(r'(?i)\b(endoll|enchufe|base|presa)\b.*\b25\s*(a|amp)', q) and not re.search(r'(?i)industrial|clavija|mobil|móvil', q):
         q = 'base enchufe 25A 2P+T'                       # l'endoll del forn: base 2P+T, no una clavilla industrial
     # --- climatització: com ho diu l'instal·lador -> com surt al catàleg ---
@@ -592,6 +593,7 @@ def tradueix_cerca(q, ctx='', cfg_=None):
         if re.search(r'(?i)conducte', q): q = re.sub(r'(?i)\b(m[aà]quina|maquina|unitat|de|conductes?|conductos?)\b', ' ', q) + ' conducto cd'
         else: q = re.sub(r'(?i)\bde paret\b', 'pared', q)
     if re.search(r'(?i)radiador.*el[eè]ctric|el[eè]ctric.*radiador', q): q = re.sub(r'(?i)radiadors?\s+el[eè]ctrics?|el[eè]ctrics?\s+radiadors?', 'emisor termico', q)
+    if re.search(r'(?i)\bcalentador', q) and not re.search(r'(?i)el[eé]ctric|termo|piscina|toallero|aceite', q): q = re.sub(r'(?i)\blitros?\b', 'litres', re.sub(r'(?i)\bcalentador(es)?\b', 'escalfador', q))   # «calentador de gas» = escalfador (la partida estanca, no un atmosfèric)
     if re.fullmatch(r"(?i)\s*(placa|plaques|placas|panell|panells|panel|paneles|m[oò]dul|m[oó]dulo)s?\s+(solars?|solares|fotovolt\w*)\s*", q) and not re.search(r"(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b", ctx or ''): q = 'panel solar 500W'   # una «placa solar» d'autoconsum, no la d'una estació GPRS
     if re.search(r"(?i)\bfont d.alimentaci|fuente de alimentaci|\btransformador\b|\bdriver\b", q) and re.search(r'(?i)\bleds?\b|tira', q + ' ' + (ctx or '')): q = 'fuente alimentacion led 12V'   # la font de la tira no és la tira
     elif re.search(r'(?i)\btira\b.*\bleds?\b', q): q = 'tira leds'
@@ -650,6 +652,7 @@ def _encaixa(q, c, ctx=''):
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
     if c.get('tipus') == 'partida' and len(normalitza(q).split()) <= 1:   # «interruptor» sol és un material, no una partida
         return False
+    if re.search(r'(?i)atmosf', c.get('descripcio', '')) and re.search(r'(?i)escalfador|calentador', q) and not re.search(r'(?i)atmosf', q + ' ' + (ctx or '')): return False   # un escalfador nou dins de casa és estanc
     if re.search(r'(?i)aplique|aplic\b|llum|luz|l[aá]mpara', q) and re.search(r'(?i)\bn[uú]mero\b', c.get('descripcio', '')) and not re.search(r'(?i)n[uú]mero', q + ' ' + (ctx or '')): return False   # l'aplic amb el número de la casa
     qp, cp = _pols(q), _pols(c.get('descripcio', ''))
     if qp and cp and qp != cp: return False
@@ -793,7 +796,7 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (a.get('hereta_q') and re.search(r'(?i)escalfador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -1139,7 +1142,7 @@ PARTIDES = [  # (paraules de la categoria, nom ca, nom es)
 ]
 BIB_CAPITOLS = [   # partides de la biblioteca: el capítol surt de l'ofici
     (r'fotovolt', 'ENERGIA SOLAR', 'ENERGÍA SOLAR'), (r'sanitaris i aixetes|^sanitaris', 'SANITARIS', 'SANITARIOS'),
-    (r'electrodom', 'ELECTRODOMÈSTICS', 'ELECTRODOMÉSTICOS'), (r'^electricitat', 'ELECTRICITAT', 'ELECTRICIDAD'),
+    (r'electrodom', 'ELECTRODOMÈSTICS', 'ELECTRODOMÉSTICOS'), (r'rec[aà]rrega de vehicle', 'RECÀRREGA DE VEHICLE', 'RECARGA DE VEHÍCULO'), (r'^electricitat', 'ELECTRICITAT', 'ELECTRICIDAD'),
     (r'^fontaneria|^aigua calenta', 'AIGUA I DESGUASSOS', 'AGUA Y DESAGÜES'), (r'^calefacci|^gas', 'CALEFACCIÓ', 'CALEFACCIÓN'),
     (r'^climatitz|^ventilaci', 'CLIMATITZACIÓ', 'CLIMATIZACIÓN'), (r'cobertes', 'COBERTES I IMPERMEABILITZACIÓ', 'CUBIERTAS E IMPERMEABILIZACIÓN'), (r'^paleta|^obra auxiliar \| ajudes', 'PALETERIA', 'ALBAÑILERÍA'),
     (r'desmuntatges i retirades', 'DESMUNTATGES I RETIRADES', 'DESMONTAJES Y RETIRADAS'), (r'^reformes', 'REFORMA', 'REFORMA'),
