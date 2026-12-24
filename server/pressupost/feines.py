@@ -43,7 +43,7 @@ FEINES = [
      'no_si': r"conductes|conductos|\d+[.,]?\d*\s*kw|frigor|multisplit|multi split|2x1|3x1|repar|netej|limpi|avaria",
      'partides': [], 'treu': r"aire|split|clima|m[aà]quina|unitat|equip"},
     {'nom': 'pintar', 'activa': r"\b(pintar|pintura|pintat)\b.{0,40}\b(pis|piso|casa|cuina|cocina|bany|ba[ñn]o|lavabo|habitaci\w*|dormitori\w*|menjador|sala|sal[oó]n|comedor|passad[ií]s|pasillo|parets|paredes|sostres?|techos?|\d+\s*(m2|m²|metres|metros))",
-     'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble",
+     'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble", 'no_si_clausula': True,
      'partides': [], 'treu': r"pint|pladur|sostre|techo|paret|pared|massill|masill|guix|yeso|enguix|protec|plastic"},
     {'nom': 'butlleti', 'activa': r"\b(butllet[ií]|bolet[ií]n|\bcie\b|certificat d.instal\w*|certificado de instalaci[oó]n)\b",
      'no_si': r"\b(quadre|cuadro|instal.laci[oó] el[eè]ctrica (nova|sencera)|pis sencer|reforma)\b",
@@ -78,7 +78,14 @@ def _banys(o):
 def detecta(ordre):
     o = ordre or ''
     for f in FEINES:
-        if re.search('(?i)' + f['activa'], o) and not (f.get('no_si') and re.search('(?i)' + f['no_si'], o)): return f
+        m = re.search('(?i)' + f['activa'], o)
+        if not m: continue
+        zona = o
+        if f.get('no_si_clausula'):   # «pintar 3 habitacions, posar parquet i canviar portes»: el parquet i les portes són d'una altra frase
+            ini = max([o.rfind(x, 0, m.start()) for x in (',', ';', ':', ' i ', ' y ')] + [-1]) + 1
+            fins = [k for k in (o.find(x, m.end()) for x in (',', ';', ' i ', ' y ')) if k >= 0]
+            zona = o[ini:min(fins) if fins else len(o)]
+        if not (f.get('no_si') and re.search('(?i)' + f['no_si'], zona)): return f
     return None
 
 
@@ -127,6 +134,10 @@ def partides(f, ordre):
         if re.search(r'(?i)menjador|sala\b|sal[oó]n|comedor', ordre): out.append(("Split 1x1 de 3.000-3.500 frigories", 1))
         return out
     if f['nom'] == 'pintar':
+        mp = re.search(r"(?i)\b(pintar|pintura|pintat)\b[^,;]*", ordre); ordre_p = mp.group(0) if mp else ordre
+        k = re.search(r"(?i)\b(\d+|dues|dos|tres|quatre|cuatro)\s+(habitacions|habitaciones|dormitoris|dormitorios|sales|estances|estancias)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m2|m²)", ordre_p)
+        if k: ordre = ordre_p.replace(k.group(0), f"{(int(k.group(1)) if k.group(1).isdigit() else NUM.get(k.group(1).lower(), 2)) * float(k.group(3).replace(',', '.')):g} m2")   # «3 habitacions de 12 m2» = 36 m² de terra
+        elif mp: ordre = ordre_p
         m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres quadrats|metros cuadrados|metres|metros)\b", ordre)
         if m and re.search(r'(?i)parets|paredes|sostres?|techos?|superf', ordre): sup = float(m.group(1).replace(',', '.'))   # ja són m² a pintar
         elif m: sup = float(m.group(1).replace(',', '.')) * 3   # m² de terra -> parets + sostre ≈ 3 vegades

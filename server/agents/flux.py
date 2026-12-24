@@ -323,6 +323,10 @@ def combina(model, regl, demana_partida=False, ordre=''):
         arrel = normalitza(a['cerca']).split()[:1]
         r = next((x for x in regl if x.get('op') == 'afegir' and arrel and normalitza(x.get('cerca', '')).split()[:1] == arrel and x.get('unitat') != 'm'), None)
         if r and r.get('quantitat') and a.get('quantitat') != r['quantitat'] and a.get('unitat') != 'm': a['quantitat'] = r['quantitat']
+    if any(a.get('op') == 'afegir' for a in model) and not any(a.get('op') in ('treure', 'quantitat', 'preu') for a in regl):   # «treure el vàter vell i posar-ne un de suspès»: el model de vegades oblida la retirada
+        ja_ret = any(re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar|retirada|desmuntatge|desmontaje)\b', str(a.get('cerca', ''))) for a in out if a.get('op') == 'afegir')
+        if not ja_ret:
+            out += [{**a, 'de_regles': True, 'clausula': True} for a in regl if a.get('op') == 'afegir' and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(a.get('cerca', ''))) and re.search(r'(?i)\b(vell|vella|vells|velles|antic|antiga|viejo|vieja|viejos|antiguo)\b', str(a.get('cerca', '')))]
     rp = [a for a in regl if a.get('recepta')]
     if rp:   # recepta curta (circuit de plaques): mana sobre el que hagi inventat el model per a la mateixa frase
         out = [a for a in out if not (a.get('op') == 'afegir' and re.search(r'(?i)circuit|plaques?|placa|vitro|inducci', a.get('cerca', '')))] + rp
@@ -796,7 +800,7 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r"(?i)\bport(a|es) (interior|de pas|blindad|d'entrada)|\bpuertas? (interior|de paso|blindad|de entrada)|azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp", str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
