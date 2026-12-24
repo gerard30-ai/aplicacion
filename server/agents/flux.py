@@ -367,7 +367,10 @@ def combina(model, regl, demana_partida=False, ordre=''):
         ops = {a['op'] for a in rt}
         out = [a for a in out if a.get('op') not in ops and not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + rt
         hq = [a for a in regl if a.get('hereta_q')]   # «canvia X per Y»: la Y nova sí que s'afegeix (i no la versió del model)
-        if hq: out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + [a for a in hq if a not in out]
+        if hq:
+            sense = lambda x: {k: v for k, v in x.items() if k != 'de_regles'}
+            out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))]
+            out += [a for a in hq if sense(a) not in [sense(b) for b in out]]
         # «... i treure la xemeneia vella»: una altra feina de la mateixa frase (no és el que es canvia) també hi va
         out += [{**a, 'de_regles': True} for a in regl if a.get('op') == 'afegir' and not a.get('hereta_q') and a not in out and not toca(a.get('cerca'))
                 and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(a.get('cerca', '')))]
@@ -469,7 +472,11 @@ def regles(ordre):
             arrel = normalitza(base).split()[0][:5] if normalitza(base).split() else ''
             if arrel and arrel not in normalitza(nou) and (re.match(r'\d', nou) or len(nou.split()) == 1):   # «per un de 100 litres», «per una de condensació»; no «per un termo elèctric»
                 nou = f"{base} {nou}"   # «per un de 100 litres» -> «termo 100 litres»
-            acc += [{'op': 'treure', 'quin': mx.group(1).strip(), 'si_hi_es': True}, {'op': 'afegir', 'cerca': nou, 'quantitat': 1, 'hereta_q': True, 'de': mx.group(1).strip()}]; continue
+            qn = 1; mn = re.match(r"(?i)(\d+)\s+([a-zà-ú·]+)", vell)
+            if mn and len(normalitza(mn.group(2))) > 3:   # «canviar 4 finestres per unes d'alumini»: 4 finestres d'alumini
+                qn = int(mn.group(1))
+                if normalitza(mn.group(2))[:5] not in normalitza(nou) and re.search(r"(?i)\bper\s+(?:un|una|uns|unes|unos|unas)\s+(?:de\s|d')", t): nou = f"{mn.group(2)} {nou}"
+            acc += [{'op': 'treure', 'quin': mx.group(1).strip(), 'si_hi_es': True}, {'op': 'afegir', 'cerca': nou, 'quantitat': qn, 'hereta_q': True, 'de': mx.group(1).strip()}]; continue
         mk = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", t)
         if mk and re.search(r"(?i)\b(aire|split|climatitz\w*|m[aà]quina)\b", ordre) and not re.match(r"(?i)\s*(?:afegeix|afegir|posa|pon|añade)?\s*\d+\s*(?:ud|unitats?)?\s+de\b", t):
             marca_t = next((m for m in MARQUES_NOMS if m in ordre.lower()), '')
@@ -1134,9 +1141,9 @@ BIB_CAPITOLS = [   # partides de la biblioteca: el capítol surt de l'ofici
     (r'fotovolt', 'ENERGIA SOLAR', 'ENERGÍA SOLAR'), (r'sanitaris i aixetes|^sanitaris', 'SANITARIS', 'SANITARIOS'),
     (r'electrodom', 'ELECTRODOMÈSTICS', 'ELECTRODOMÉSTICOS'), (r'^electricitat', 'ELECTRICITAT', 'ELECTRICIDAD'),
     (r'^fontaneria|^aigua calenta', 'AIGUA I DESGUASSOS', 'AGUA Y DESAGÜES'), (r'^calefacci|^gas', 'CALEFACCIÓ', 'CALEFACCIÓN'),
-    (r'^climatitz|^ventilaci', 'CLIMATITZACIÓ', 'CLIMATIZACIÓN'), (r'^paleta|^obra auxiliar \| ajudes', 'PALETERIA', 'ALBAÑILERÍA'),
+    (r'^climatitz|^ventilaci', 'CLIMATITZACIÓ', 'CLIMATIZACIÓN'), (r'cobertes', 'COBERTES I IMPERMEABILITZACIÓ', 'CUBIERTAS E IMPERMEABILIZACIÓN'), (r'^paleta|^obra auxiliar \| ajudes', 'PALETERIA', 'ALBAÑILERÍA'),
     (r'desmuntatges i retirades', 'DESMUNTATGES I RETIRADES', 'DESMONTAJES Y RETIRADAS'), (r'^reformes', 'REFORMA', 'REFORMA'),
-    (r'^pintor', 'PINTURA', 'PINTURA'), (r'^fusteria', 'MOBLES DE CUINA', 'MUEBLES DE COCINA'), (r'^neteja', 'NETEJA FINAL', 'LIMPIEZA FINAL'),
+    (r'^pintor', 'PINTURA', 'PINTURA'), (r'finestres i portes', 'FUSTERIA I FINESTRES', 'CARPINTERÍA Y VENTANAS'), (r'^fusteria', 'MOBLES DE CUINA', 'MUEBLES DE COCINA'), (r'^neteja', 'NETEJA FINAL', 'LIMPIEZA FINAL'),
     (r'^reparacions', 'REPARACIONS I SERVEIS', 'REPARACIONES Y SERVICIOS'),
 ]
 

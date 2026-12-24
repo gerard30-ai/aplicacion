@@ -522,3 +522,17 @@ Accessoris de bany (penjador, portarotllos, tovalloler)|ud|1|0|accesorios bano@1
 
 ## Neteja|Final d'obra|0
 Neteja final d'obra (cuina o bany)|ud|0|4|bolsa basura@10@0.3|
+
+## Paleta|Cobertes i impermeabilització|0
+Impermeabilització de terrat amb làmina asfàltica (doble capa)|m²|0.25|0.35|!làmina asfàltica@2.2@6; !imprimació asfàltica@0.3@8|Sense el paviment de damunt
+Impermeabilització de terrat amb cautxú líquid de poliuretà|m²|0.15|0.1|!impermeabilitzant de poliuretà@1.5@9; !malla de fibra de vidre@1.1@1.5|Per a terrats sense trànsit o de poc trànsit
+Retirada de paviment de terrat|m²|0.1|0.45||Inclou carregar la runa
+Rajola catalana de terrat (paviment de damunt)|m²|0.5|0.3|!rajola catalana@1.05@12; mortero@20@0.25|
+Reparació puntual de gotera a teulada (canvi de teules)|ud|3|3|!teula ceràmica@10@1.5; mortero@20@0.25|
+
+## Fusteria|Finestres i portes exteriors|0
+Finestra d'alumini amb trencament de pont tèrmic i doble vidre (fins a 120x120, canvi)|ud|2.5|2.5|!finestra d'alumini RPT 120x120 amb doble vidre@1@420; !escuma de poliuretà@1@8; !silicona@1@6|Preu orientatiu: depèn de les mides, l'obertura i el color. Inclou treure la vella
+Balconera d'alumini amb trencament de pont tèrmic i doble vidre (fins a 160x220, canvi)|ud|3.5|3.5|!balconera d'alumini RPT amb doble vidre@1@780; !escuma de poliuretà@1@8; !silicona@2@6|Preu orientatiu: depèn de les mides, l'obertura i el color. Inclou treure la vella
+Finestra de PVC amb doble vidre (fins a 120x120, canvi)|ud|2.5|2.5|!finestra de PVC 120x120 amb doble vidre@1@360; !escuma de poliuretà@1@8; !silicona@1@6|Preu orientatiu: depèn de les mides i l'obertura. Inclou treure la vella
+Persiana d'alumini amb caixa (canvi de lames)|ud|1.5|0.5|!persiana d'alumini (lames)@1.6@45; !cinta de persiana@1@6|Mida orientativa 120x130
+Porta d'entrada blindada (canvi)|ud|4|3|!porta blindada@1@650|Preu orientatiu
