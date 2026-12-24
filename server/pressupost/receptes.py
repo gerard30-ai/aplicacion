@@ -113,7 +113,7 @@ AIGUA = {
     # feines petites de cada dia (només quan l'ordre és d'aquesta feina sola, no dins d'una reforma)
     'aixeta': {'activa': r"(canvi|canviar|canvia|posar|posa|cambiar|cambio|poner|instal\w*)\b.{0,25}\b(aixeta|grifo|monomando|monocomand\w*)", 'no_si': r'reforma|complet|sencer|cuina|cocina|piscina|reparar|repara\b',
                'hores_fixes': 1, 'elements': [{'cerca': 'latiguillo 3/8 30', 'q': 2, 'si_no': r'latiguill|flexible'}]},
-    'cisterna': {'activa': r"mecanisme\w* de (la )?(cisterna|desc[aà]rrega)|mecanismo de (la )?(cisterna|descarga)|(canvi|cambio|canviar|cambiar)\w* (de )?(la )?cisterna", 'no_si': r'reforma|complet|sencer',
+    'cisterna': {'activa': r"mecanisme\w* de (la )?(cisterna|desc[aà]rrega)|mecanismo de (la )?(cisterna|descarga)|(canvi|cambio|canviar|cambiar)\w* (de )?(la )?cisterna", 'no_si': r'reforma|complet|sencer|\bperd|pierde|gote|fuit|no para|no deja',
                  'hores_fixes': 1, 'elements': [{'cerca': 'mecanismo descarga cisterna', 'q': 1, 'si_no': r'mecanism'}]},
     'clau_pas': {'activa': r"clau de pas|claus de pas|llaves? de paso|v[aà]lvula general", 'no_si': r'reforma|complet|sencer|gas',
                  'hores_fixes': 1.5, 'elements': []},
