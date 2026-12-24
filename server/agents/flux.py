@@ -1090,7 +1090,7 @@ def ma_obra_auto(entrada, ex):
         for a in acc:
             if a['op'] != 'afegir' or not a.get('linia'): continue
             t = normalitza(a['linia'].get('art', '')); q = float(a.get('quantitat') or 1)
-            if re.search(r'enchufe|interruptor|conmutador|base |punto|foco|downlight|plafon|luminaria|lampara|grifo|inodoro|lavabo', t) and not re.search(r'diferencial|magneto|automatico', t): pts += q
+            if re.search(r'enchufe|endoll|interruptor|conmutador|commutador|base |punto|punt de|foco|focus|downlight|plafon|luminaria|lampara|llum |aplic|grifo|aixeta|inodoro|lavabo', t) and not re.search(r'diferencial|magneto|automatico', t): pts += q
             elif re.search(r'inox|multicapa|\bpex\b|cobre|pressman|presspress|premsat', t) and re.search(r'tubo|tuberia|\bml\b|acero', t) and not re.search(r'codo|abrazadera|\bte\b|manguito', t): aig += q
             elif re.search(r'tubo|cable|manguera|canal', t): met += q
         if pts + met / 10 + aig < 2: return acc
