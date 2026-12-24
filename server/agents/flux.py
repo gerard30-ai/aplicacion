@@ -317,6 +317,14 @@ def combina(model, regl, demana_partida=False, ordre=''):
     """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
     per a aquests dos camps manen les regles (deterministes)."""
     out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
+    # «no, que siguin 5 endolls»: el model a vegades retoca les hores amb un «quantitat» a «ma_obra.oficial», que acabava canviant una línia
+    mo_q = [a for a in out if a.get('op') in ('quantitat', 'preu') and re.match(r'(?i)\s*(ma_obra|m[aà] d.obra|mano de obra|oficial|ajudant|ayudante)', str(a.get('quin', '')))]
+    if mo_q:
+        out = [a for a in out if a not in mo_q]
+        if MO_PARAULES.search(ordre or ''):
+            for a in mo_q:
+                k = 'ajudant' if re.search(r'(?i)ajudant|ayudante', str(a.get('quin', ''))) else 'oficial'
+                if a.get('op') == 'quantitat' and a.get('quantitat') is not None: out.append({'op': 'ma_obra', k: a['quantitat']})
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
     if not any(a.get('op') == 'afegir' for a in out):
         out += [{**a, 'de_regles': True} for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
