@@ -300,4 +300,5 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
 /* informes al mòbil: 2 per fila i taules que es poden lliscar */
 @media (max-width:700px){#kpis{display:grid!important;grid-template-columns:1fr 1fr!important;overflow:visible!important;gap:10px!important}
  #kpis .card{min-width:0!important;width:auto!important}#p-informes .col>div[style*="1.4fr"]{grid-template-columns:1fr!important}
- #p-informes .card{overflow-x:auto;max-width:100%}#p-informes table{min-width:100%}}
+ #p-informes .card{overflow-x:auto;max-width:100%}#p-informes table{min-width:100%}
+ #p-informes th{white-space:normal;font-size:10.5px;letter-spacing:.02em;padding-left:6px;padding-right:6px}#p-informes td{padding-left:6px;padding-right:6px}}
