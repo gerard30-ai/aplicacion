@@ -60,3 +60,11 @@ def test_quadre_local_i_pis():
     assert R.detecta('per al Joan: canviar el quadre, posar 6 endolls al menjador')['tipus'] == 'basica'
     assert R.detecta('quadre de la piscina amb programador') is None
     assert F.detecta('local de 60 m2: 8 panells LED, 10 endolls, 2 emergències i quadre nou')['nom'] == 'quadre_local'
+
+
+def test_porter_i_descalcificador():
+    from server.pressupost import biblioteca as B
+    assert F.detecta('el porter automàtic no funciona, revisar-lo')['nom'] == 'avaria_porter'
+    assert F.detecta('canviar el telèfon del porter') is None or F.detecta('canviar el telèfon del porter')['nom'] != 'avaria_porter'
+    assert B.per_feina("instal·lar un descalcificador a l'entrada d'aigua")['nom'] == 'Descalcificador domèstic'
+    assert B.per_feina("posar un filtre a l'entrada d'aigua")['nom'].startswith("Filtre d'aigua")
