@@ -310,6 +310,7 @@ Servei urgent (nit o festiu, desplaçament inclòs)|ud|2|0|
 Localització i reparació d'avaria elèctrica|ud|1.5|0|wago borna 2,5mm@5@1
 Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)|ud|1.5|0|
 Localització de fuita d'aigua|ud|2|0|
+Reparació de fuita sota la pica o el lavabo (sifó, latiguillos i juntes)|ud|1|0|sifon botella lavabo@1@26; latiguillo inox 3/8@2@4; silicona sanitaria@0.3@6|Fuita a la vista sota l'aigüera o el lavabo: es canvien les peces que perden.
 Reparació de fuita en canonada vista|ud|1.2|0|manguito reparacion@1@8; tubo multicapa 16@1@2.2
 Reparació de fuita en canonada encastada (sense paleta)|ud|2|0|tubo multicapa 16@1@2.2; racor multicapa 16@2@6
 Canvi d'aixeta d'escaire i latiguillo|ud|0.5|0|llave escuadra 1/2 3/8@1@6; latiguillo inox 3/8@1@4

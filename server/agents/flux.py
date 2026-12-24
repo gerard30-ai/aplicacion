@@ -293,8 +293,12 @@ def _mida_no_quantitat(acc, ordre, estat):
     m = re.search(r"(?i)\b(plat|plato|mampara|banyera|ba[ñn]era)\b.{0,25}?\b(?:de|que sigui de|que sea de|a)\s+(\d{2,3})(?:\s*cm)?\b(?!\s*(?:unitats|uds|litres|litros|l\b|w\b|kw))", ordre or '')
     if not m or not 70 <= int(m.group(2)) <= 200: return acc
     n = int(m.group(2))
+    nom_ = m.group(1).lower()[:5]
+    altres_ = [a for a in acc if a.get('op') == 'afegir' and not a.get('de_regles') and nom_ in normalitza(str(a.get('cerca', '')))[:200]]
     acc = [a for a in acc if not (a.get('op') == 'quantitat' and float(a.get('quantitat') or 0) == n)
-           and not (a.get('op') == 'afegir' and a.get('de_regles') and str(n) in str(a.get('cerca', '')) and not re.search(r'\d\s*x\s*\d', str(a.get('cerca', ''))))]
+           and not (a.get('op') == 'afegir' and a.get('de_regles') and altres_ and str(n) in str(a.get('cerca', '')) and not re.search(r'\d\s*x\s*\d', str(a.get('cerca', ''))))]
+    for a in acc:   # si només hi ha la frase de les regles («posar una mampara de 120»), es queda, però el 120 no és quantitat
+        if a.get('op') == 'afegir' and a.get('de_regles') and not altres_ and float(a.get('quantitat') or 1) == n: a['quantitat'] = 1
     linies = [(ci, li, l) for ci, c in enumerate(estat.get('capitols') or []) for li, l in enumerate(c.get('linies', []))]
     for ci, li, l in linies:
         art = str(l.get('art', ''))
