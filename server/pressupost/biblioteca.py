@@ -239,6 +239,7 @@ _BUIT = set('vell vella vells velles antic antiga antics viejo vieja viejos anti
 
 def _arrels(text):
     out = []
+    text = re.sub(r'(?<=\d)\.(?=\d{3}\b)', '', text or '')   # «2.500 frigories» = «2500 frigories»
     for w in normalitza(text).replace('·', ' ').split():
         w = _ACCIO.get(w, w)
         if w in _BUIT or (len(w) < 3 and not w.isdigit()): continue
@@ -285,7 +286,7 @@ def _per_feina(text, ordre=''):
     nums_kw = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)(?=\s*kw|\s+a\s+\d+(?:[.,]\d+)?\s*kw)', text or '')}
     nums_mm = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s*mm', text or '')}
     q = _arrels(text)
-    mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos)[a-zà-ú]", text or '')
+    mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos|frigor|btu|kcal|elements|elementos)[a-zà-ú]", text or '')
     if mq: q = [w for w in q if w != mq.group(1)]
     if re.search(r'(?i)pot[eè]ncia', text or ''): q = [w for w in q if not (re.fullmatch(r'\d+(p\d+)?', w) and w in nums_kw)] or q   # «de 3,45 a 5,75 kW»: és la potència contractada, no part del nom   # «3 endolls»: el 3 és la quantitat, no una mida
     if not q: return None
@@ -334,8 +335,8 @@ def quantitat_mida(text, unitat):
 
 def quantitat_frase(text):
     """«netejar els dos splits» -> 2 (o None)."""
-    md = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|w\b)[a-zà-ú]", text or '')
+    md = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|w\b|frigor|btu|kcal|elements|elementos)[a-zà-ú]", text or '')
     if md: return float(md.group(1))   # un número escrit mana sobre «un/una» («un aparador amb 6 focus» -> 6)
-    m = re.search(r"(?i)\b(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|sis|seis|set|vuit)\b\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b)\w", text or '')
+    m = re.search(r"(?i)\b(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|sis|seis|set|vuit)\b\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|frigor|btu|kcal|elements|elementos)\w", text or '')
     if not m: return None
     v = m.group(1).lower(); return float(v) if v.isdigit() else float(NUMS.get(v, 1))

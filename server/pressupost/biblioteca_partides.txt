@@ -271,7 +271,9 @@ Split 1x1 de 3.000-3.500 frigories|ud|4|2|kit split pared txf35 sensira daikin@1
 Split 1x1 de 4.500-5.000 frigories|ud|4.5|2|kit split pared txf50 sensira daikin@1@1150; tubo cobre frigorifico 1/4 1/2@3@14; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
 Multisplit 2x1 (2 unitats interiors)|ud|7|4|kit multisplit pared sensira 2mxf40 daikin@1@1600; tubo cobre frigorifico 1/4 3/8@8@12; cable manguera 5x1,5@10@2; canal climatizacion@6@6; soporte unidad exterior@1@25
 Multisplit 3x1 (3 unitats interiors)|ud|10|6|multi split 3x1@1@2300; tubo cobre frigorifico 1/4 3/8@14@12; cable manguera 5x1,5@15@2; canal climatizacion@9@6; soporte unidad exterior@1@25
-Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|kit split conductos ba50a daikin@1@2200; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
+Aire per conductes 5 kW (màquina + 4 reixes)|ud|14|10|kit split conductos ADEAS50A daikin@1@2391; panel conducto climaver@12@12; rejilla impulsion@4@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 1/2@5@14
+Aire per conductes 7,1 kW (màquina + 6 reixes, pis de 80 a 120 m²)|ud|18|12|kit split conductos ADEAS71A daikin@1@2464; panel conducto climaver@18@12; rejilla impulsion@6@25; rejilla retorno@1@35; tubo cobre frigorifico 1/4 5/8@6@16
+Aire per conductes 10 kW (màquina + 8 reixes, habitatge de més de 120 m²)|ud|22|14|kit split conductos ADEAS100A daikin@1@3542; panel conducto climaver@24@12; rejilla impulsion@8@25; rejilla retorno@2@35; tubo cobre frigorifico 3/8 5/8@8@18
 Metre addicional de línia frigorífica|m|0.4|0.2|tubo cobre frigorifico 1/4 3/8@1@12; cable manguera 5x1,5@1@2; canal climatizacion@1@6
 Bomba de condensats|ud|1|0|bomba condensados@1@80
 Desmuntatge d'aire condicionat o split vell (amb recuperació de gas)|ud|2|1|

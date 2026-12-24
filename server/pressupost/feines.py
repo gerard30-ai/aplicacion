@@ -83,6 +83,12 @@ def detecta(ordre):
 
 
 def partides(f, ordre):
+    if f['nom'] == 'aire_conductes':
+        m2 = re.search(r"(?i)(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)", ordre); kw = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*kw", ordre)
+        kw = float(kw.group(1).replace(',', '.')) if kw else None; m2 = int(m2.group(1)) if m2 else None
+        if (kw and kw > 8.5) or (not kw and m2 and m2 > 120): return [("Aire per conductes 10 kW (màquina + 8 reixes, habitatge de més de 120 m²)", 1)]
+        if (kw and kw > 5.5) or (not kw and m2 and m2 > 80): return [("Aire per conductes 7,1 kW (màquina + 6 reixes, pis de 80 a 120 m²)", 1)]
+        return [("Aire per conductes 5 kW (màquina + 4 reixes)", 1)]
     if f['nom'] == 'cameres':
         m = re.search(r"(?i)(\d+|dues|dos|tres|quatre|cuatro|cinc|cinco|sis|seis|vuit|ocho)\s+c[aàá]m[ae]r", ordre)
         n = (int(m.group(1)) if m.group(1).isdigit() else {'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6, 'vuit': 8, 'ocho': 8}[m.group(1).lower()]) if m else 1
