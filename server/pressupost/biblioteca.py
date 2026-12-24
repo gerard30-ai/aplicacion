@@ -229,7 +229,7 @@ _LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje m
 _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
           'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
-          'purgar': 'purga', 'pintar': 'pintur', 'pintat': 'pintur', 'pintado': 'pintur', 'pintada': 'pintur', 'alicatar': 'enrajo', 'alicatat': 'enrajo', 'alicatado': 'enrajo', 'enderrocar': 'enderr', 'enderrocament': 'enderr', 'derribar': 'enderr', 'derribo': 'enderr', 'tabique': 'enva', 'envans': 'enva', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
+          'purgar': 'purga', 'connectar': 'connex', 'conectar': 'connex', 'connexio': 'connex', 'conexion': 'connex', 'augmentar': 'ampli', 'augment': 'ampli', 'aumentar': 'ampli', 'aumento': 'ampli', 'ampliar': 'ampli', 'ampliacio': 'ampli', 'pintar': 'pintur', 'pintat': 'pintur', 'pintado': 'pintur', 'pintada': 'pintur', 'alicatar': 'enrajo', 'alicatat': 'enrajo', 'alicatado': 'enrajo', 'enderrocar': 'enderr', 'enderrocament': 'enderr', 'derribar': 'enderr', 'derribo': 'enderr', 'tabique': 'enva', 'envans': 'enva', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
           'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
 _BUIT = set('son són hi ha mes més potent bo bona millor gran petit petita altre altra el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
             'aqui alla mes molt tot tota obrir abrir mirar veure '
@@ -279,16 +279,18 @@ def _per_feina(text, ordre=''):
     """La partida de la biblioteca que és clarament la feina d'una frase curta, o None.
     Cal que hi siguin totes les paraules importants (o 2 de cada 3), els números de la frase, i no només paraules genèriques («canviar», «reparar»)."""
     text = re.sub(r"(?i)\b\d+(?:[.,]\d+)?\s*(?:m2|m²|ml|m\b|metres?(?: quadrats| lineals)?|metros?(?: cuadrados| lineales)?)", ' ', text or '')   # les mides són quantitat, no part del nom
+    nums_kw = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s*kw', text or '')}
+    nums_mm = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s*mm', text or '')}
     q = _arrels(text)
     mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos)[a-zà-ú]", text or '')
     if mq: q = [w for w in q if w != mq.group(1)]   # «3 endolls»: el 3 és la quantitat, no una mida
     if not q: return None
-    qs = set(q); lloc = {w for w in qs if w in _LLOC}; clau = {w for w in qs if w not in _GENERIC and not w.isdigit() and w not in _LLOC}
+    qs = set(q); lloc = {w for w in qs if w in _LLOC}; clau = {w for w in qs if w not in _GENERIC and not re.fullmatch(r'\d+(p\d+)?', w) and w not in _LLOC}
     if not clau: return None
     millor = None
     for p in carrega():
         n = _arrels(p['nom']); ns = set(n)
-        if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x)): continue
+        if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x) and not (x in nums_mm and 'mm' not in p['nom'].lower()) and not (x in nums_kw and 'kw' not in p['nom'].lower())): continue   # «16 mm» de cable no ha de sortir al nom de la derivació
         if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
         if re.search(r'(?i)fals sostre', p['nom']) and not re.search(r'(?i)sostre|techo|tech', (ordre or '') + ' ' + (text or '')): continue   # «fer-ne un de pladur» d'un envà no és un fals sostre
         hc = clau & ns

@@ -475,6 +475,12 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\bfanals?\b|\bfarolas?\b', q) and not re.search(r'(?i)hidrant|columna seca', q): q = 'farola jardin'   # «fanal» no és la protecció d'un hidrant
+    if re.search(r'(?i)rellotge astron|reloj astron|astron[oò]mic', q): q = 'interruptor horario astronomico'
+    if re.search(r'(?i)\bicp\b', q) and not re.search(r'(?i)piscin|intercamb', q):   # ICP: el general de la potència contractada, no un intercanviador de piscina
+        mk = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*kw', q + ' ' + (ctx or ''))
+        amp = next((a_ for a_ in (25, 32, 40, 50, 63) if a_ * 230 >= float(mk.group(1).replace(',', '.')) * 1000 * 0.98), 63) if mk else 40
+        q = f'magnetotermico 2P {amp}A'
     if re.search(r'(?i)\baplics?\b|\bapliques?\b', q) and not re.search(r'(?i)pistola|silicon', q):
         q = 'aplique exterior pared' if re.search(r'(?i)estanc|exterior|terrass|terraza|jard|fa[çc]ana|fachada|ip\s?\d', q + ' ' + (ctx or '')) else 'aplique pared'   # «aplic» no és «aplicadora»
     if re.search(r'(?i)\b(aixet\w*|grifo\w*|monocomand\w*)\b.*\btermost[aàá]ti[cq]', q):
@@ -683,7 +689,7 @@ def cerca(entrada, ex: Execucio):
     except Exception as e_: ex.log('cercador', f'Feina de lampista: error {e_}')
     # el model no ha sabut quin material posar i les regles han partit la frase («desembussar la pica», «cal obrir», «reparar»):
     # cada tros que és clarament una feina de la biblioteca hi va com a partida; els trossos sense sentit, fora
-    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar|treure|retirar|quitar|desmuntar|desmontar|purgar)\b"
+    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar|treure|retirar|quitar|desmuntar|desmontar|purgar|augmentar|aumentar|ampliar|connectar|conectar|enderrocar|alicatar|enrajolar)\b"
     her = [a for a in accions if a.get('op') == 'afegir' and a.get('hereta_q')]
     if not her:   # el model ha fet el canvi pel seu compte: es queda el primer aparell que digui el mateix
         for r_ in regles(entrada.get('ordre', '')):
@@ -694,7 +700,10 @@ def cerca(entrada, ex: Execucio):
         arr = (normalitza(h.get('cerca', '')).split() or [''])[0]
         if arr: accions = [a for a in accions if a is h or not (a.get('op') == 'afegir' and not a.get('hereta_q') and arr in normalitza(str(a.get('cerca', ''))).split()[:3])]
     curta = len(entrada.get('ordre', '').split()) <= 14   # el recurs és per a les frases curtes («revisar la caldera»); les llargues ja diuen les peces
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))))]
+    if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
+        for a in accions:
+            if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0

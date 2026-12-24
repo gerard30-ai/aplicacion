@@ -414,6 +414,9 @@ Extractor de cuina de bar o restaurant (helicoidal de paret)|ud|4|2|extractor he
 Porter electrònic de comunitat (placa + 10 habitatges)|ud|14|6|placa calle portero 10 pulsadores@1@350; telefono portero universal@10@35; fuente alimentacion portero@1@60; abrepuertas electrico@1@40; cable manguera telefonica@120@0.55
 Abreportes elèctric (canvi)|ud|1|0|abrepuertas electrico@1@40
 Motor de porta de garatge (connexió elèctrica)|ud|2|0|magnetotermico 1P+N 10A@1@40; cable RV-K 3G1,5@10@2.7
+Connexió de motor trifàsic (guardamotor, contactor i línia fins a 10 m)|ud|3|0|guardamotor 3P regulacion@1@120; contactor 4P 25A@1@60; cable RV-K 4G2,5@10@4|Regular el guardamotor a la intensitat de placa del motor
+Fanal de jardí (punt de llum exterior amb línia enterrada fins a 10 m)|ud|2|1|farola jardin@1@250; cable RV-K 3G2,5@10@2.2; tubo corrugado doble pared 63@10@2.5|
+Rellotge astronòmic per a l'enllumenat exterior|ud|1|0|interruptor horario astronomico@1@150; contactor 2P 25A@1@40|
 
 ## Gas|Calderes i aparells de gas|3
 Canvi d'escalfador atmosfèric per estanc|ud|5|1|calentador gas estanco 11@1@450; kit salida humos calentador@1@60; prolongacion humos 60/100@1@35; llave gas@1@12
