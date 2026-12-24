@@ -326,7 +326,8 @@ def combina(model, regl, demana_partida=False, ordre=''):
                 k = 'ajudant' if re.search(r'(?i)ajudant|ayudante', str(a.get('quin', ''))) else 'oficial'
                 if a.get('op') == 'quantitat' and a.get('quantitat') is not None: out.append({'op': 'ma_obra', k: a['quantitat']})
     # si el model ha barrejat material i hores en una sola cerca (i l'hem descartada), fem servir el material que troben les regles
-    if not any(a.get('op') == 'afegir' for a in out):
+    if not any(a.get('op') == 'afegir' for a in out) and not (any(a.get('op') in ('quantitat', 'preu') for a in out)
+            and not re.search(r"(?i)\b(afeg\w*|a[ñn]ad\w*|posa\w*|pon\b|ponle|tamb[eé]|a m[eé]s|adem[aá]s|i un|i una|y un|y una|m[eé]s de)\b", ordre or '')):   # «millor 6», «que siguin 5»: és un canvi de quantitat, no una peça nova
         out += [{**a, 'de_regles': True} for a in regl if a['op'] == 'afegir' and not MO_PARAULES.search(a.get('cerca', ''))]
     if any(a.get('op') == 'afegir' and re.search(r'(?i)tira\s*leds?', a.get('cerca', '')) for a in out):   # la tira LED porta el seu perfil si s'ha demanat
         out += [a for a in regl if a.get('op') == 'afegir' and a.get('cerca', '').startswith('perfil aluminio led') and not any('perfil' in (x.get('cerca') or '') for x in out if x.get('op') == 'afegir')]
@@ -1060,6 +1061,24 @@ def ma_obra_auto(entrada, ex):
     if any(a['op'] == 'ma_obra' for a in acc) or (mo_ja and not suma) or any(a['op'] in ('quadre', 'installacio') for a in acc): return acc
     ordre = entrada.get('ordre', '')
     if MO_PARAULES.search(ordre): return acc
+    if suma and not any(a['op'] == 'afegir' for a in acc) and any(a['op'] == 'quantitat' for a in acc):   # «no, que siguin 5 endolls»: les hores que vaig posar jo segueixen la quantitat
+        est_ = entrada.get('estat') or {}; dpts = 0.0
+        for a in acc:
+            if a['op'] != 'quantitat' or not est_.get('capitols'): continue
+            pos_ = M.troba_linia(est_, a.get('quin'))
+            if not pos_: continue
+            l_ = est_['capitols'][pos_[0]]['linies'][pos_[1]]
+            if l_.get('hores_ofi_u'): continue
+            t_ = normalitza(str(l_.get('art', '')))
+            if re.search(r'enchufe|endoll|interruptor|conmutador|commutador|base |punto|punt de|foco|focus|downlight|plafon|luminaria|llum |aplic', t_) and not re.search(r'diferencial|magnet|automat', t_):
+                try: dpts += float(a.get('quantitat') or 0) - float(l_.get('q') or 0)
+                except (TypeError, ValueError): pass
+        if dpts and mo_ja.get('oficial'):
+            nou = max(1.0, round((float(mo_ja['oficial']) + 0.5 * dpts) * 2) / 2)
+            if nou != float(mo_ja['oficial']):
+                return acc + [{'op': 'ma_obra', **{k: v for k, v in mo_ja.items() if k in ('ajudant', 'parella')}, 'oficial': nou, 'auto': True},
+                              {'op': 'nota', 'text': f"He ajustat la mà d'obra a {nou:g} h d'oficial per la quantitat nova. Digue'm si ho vols diferent."}]
+        return acc
     # receptes senceres (reforma, clima): les hores ja van dins de cada partida
     if any(a.get('recepta') in ('reforma', 'clima', 'feina') for a in acc) and not any(a['op'] == 'afegir' and not a.get('recepta') for a in acc): return acc
     if suma:
