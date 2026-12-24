@@ -242,7 +242,7 @@ def combina(model, regl, demana_partida=False, ordre=''):
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
         QUADRE_RX = r'(?i)circuit|diferencial|magnet|autom[aà]tic|qu?adre|cuadro|\biga\b|\bicp\b|sobretens|caixa de distrib|caja de distrib|pinta|peine|instal.laci[oó] el[eè]ctrica|cablej|\bcable\b|\btub\b|tubo|regleta'
-        regl_af = [a for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]
+        regl_af = [{**a, 'de_regles': True} for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]
         # el que l'ordre demana a més del quadre (endolls, llums, un termo...) es manté, del model o de les regles; el del quadre surt de la recepta
         on_ = normalitza(ordre)
         def _dit(c): return any(len(w) >= 4 and w[:5] in on_ for w in normalitza(c).split()[:2])   # només el que surt a l'ordre, res inventat
@@ -343,8 +343,11 @@ def regles(ordre):
         for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b', o):
             t = tros.strip(' .!?¡¿')
             if re.search(r'(?i)\b(quadre|cuadro|electrificaci)', t): continue
-            mm = re.match(r"(?:afegeix|afegir|posa|pon|añade)?\s*" + NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
-            if mm and mm.group(3): extra.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1))})
+            t = re.sub(r"(?i)^(?:per al? \w+(?: de \w+)?:\s*)?(?:afegeix|afegir|posar|posa|poner|pon|añade|añadir|instal.lar|instalar|muntar|montar|col.locar|colocar|canviar|cambiar)\s+", '', t)
+            mm = re.match(NUM + r"\s*(m|metres?|metros?|ml|ud|unitats?|unidades?)?\s+(?:de\s+|d')?(.*)", t, re.I)
+            if mm and mm.group(3): extra.append({'op': 'afegir', 'cerca': mm.group(3), 'quantitat': _n(mm.group(1)), **({'clausula': True} if re.match(r'(?i)punts? de llum|puntos? de luz', mm.group(3)) else {})})
+            elif re.match(r"(?i)(un|una|el|la)\s+(termo|escalfador|calentador|aire|split|extractor|timbre|videoporter|portero|antena|carregador|cargador|punt de rec)", t):
+                extra.append({'op': 'afegir', 'cerca': re.sub(r'(?i)^(un|una|el|la)\s+', '', t), 'quantitat': 1})
         return acc + [qd] + extra
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
@@ -620,6 +623,17 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca', cfg=None):
         ex.log('cercador', f"Recepta REBT: {a.get('tipus')} {a.get('extres')} -> {len(r['linies'])} línies")
     return out
 
+_TRIA_CAU = {}   # (petició, llista de candidats) -> índex triat pel model (temperatura 0: sempre el mateix)
+
+
+def _clar(q, cands):
+    """El primer candidat conté totes les paraules i números de la petició i el segon no: la tria és evident."""
+    ws = [w for w in normalitza(q).split() if len(w) >= 3 or w.isdigit()]
+    if len(ws) < 2: return False
+    def n(c): d = normalitza(c.get('descripcio', '')); return sum(1 for w in ws if w in d)
+    return n(cands[0]) == len(ws) and all(n(c) < len(ws) for c in cands[1:4])
+
+
 def cerca(entrada, ex: Execucio):
     lang_p = (entrada.get('estat') or {}).get('idioma', 'ca'); lang_ui = entrada.get('idioma_ui', 'ca')
     accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui, entrada.get('config') or {})
@@ -659,7 +673,7 @@ def cerca(entrada, ex: Execucio):
         arr = (normalitza(h.get('cerca', '')).split() or [''])[0]
         if arr: accions = [a for a in accions if a is h or not (a.get('op') == 'afegir' and not a.get('hereta_q') and arr in normalitza(str(a.get('cerca', ''))).split()[:3])]
     curta = len(entrada.get('ordre', '').split()) <= 14   # el recurs és per a les frases curtes («revisar la caldera»); les llargues ja diuen les peces
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and curta) or re.search(VERB_FEINA, str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -778,12 +792,19 @@ def cerca(entrada, ex: Execucio):
         elif len(cands) > 1 and re.search(r'(?i)\bsplit\b', a.get('cerca', '')) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS):
             tria = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)   # sense marca: la gamma econòmica
             notes_var.append(f"No has dit marca: he posat el més econòmic, {cands[tria]['descripcio']} ({cands[tria].get('pvp') or 0:.2f} €). Digue'm una marca si en vols una altra.")
+        elif len(cands) > 1 and entrada.get('via') == 'model' and _clar(a['cerca'], cands):
+            tria = 0   # el primer ja ho diu tot i cap altre s'hi acosta: no cal preguntar al model (més ràpid)
         elif len(cands) > 1 and entrada.get('via') == 'model':
             try:
                 llista = '\n'.join(f"{i + 1}. {c['descripcio']} ({c['pvp']} €)" for i, c in enumerate(cands))
-                r = json.loads(re.search(r'\{.*\}', llm.xat([{'role': 'user', 'content': f"Petició: {a['cerca']}\n{llista}"}],
-                                                           sistema=SIST_TRIA, json_mode=True, temperatura=0), re.S).group(0))
-                if 1 <= int(r.get('index', 0)) <= len(cands): tria = int(r['index']) - 1
+                clau_t = (a['cerca'], llista)
+                if clau_t in _TRIA_CAU: tria = _TRIA_CAU[clau_t]
+                else:
+                    r = json.loads(re.search(r'\{.*\}', llm.xat([{'role': 'user', 'content': f"Petició: {a['cerca']}\n{llista}"}],
+                                                               sistema=SIST_TRIA, json_mode=True, temperatura=0), re.S).group(0))
+                    if 1 <= int(r.get('index', 0)) <= len(cands): tria = int(r['index']) - 1
+                    if len(_TRIA_CAU) > 2000: _TRIA_CAU.clear()
+                    _TRIA_CAU[clau_t] = tria
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
         if cands and tria is not None and re.search(r'(?i)^\s*v[aà]lvula de seguretat|^\s*valvula seguridad', a.get('cerca', '')):

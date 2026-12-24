@@ -37,3 +37,14 @@ def test_quadre_amb_altres_coses_del_model():
     o = 'per al Joan: canviar el quadre, posar 6 endolls al menjador, 3 punts de llum al passadís i un termo de 80 litres'
     comb = flux.combina([{'op': 'afegir', 'cerca': 'termo 80 litres', 'quantitat': 1}, {'op': 'afegir', 'cerca': 'quadre piscina', 'quantitat': 1}], flux.regles(o), False, o)
     assert any(a.get('cerca') == 'termo 80 litres' for a in comb) and not any(a.get('cerca') == 'quadre piscina' for a in comb) and any(a['op'] == 'quadre' for a in comb)
+
+
+def test_quadre_amb_endolls_i_termo_de_regles():
+    o = 'per al Joan de Vilassar: canviar el quadre, posar 6 endolls al menjador, 3 punts de llum al passadís i un termo de 80 litres'
+    r = [(a['op'], a.get('cerca'), a.get('quantitat')) for a in flux.regles(o)]
+    assert ('afegir', 'endolls al menjador', 6.0) in r and ('afegir', 'termo de 80 litres', 1) in r and any(x[0] == 'quadre' for x in r)
+
+
+def test_tria_clara():
+    assert flux._clar('termo 80 litros', [{'descripcio': 'TERMO ELECTRICO 80 LITROS'}, {'descripcio': 'TERMO 100 LITROS'}])
+    assert not flux._clar('termo 80 litros', [{'descripcio': 'TERMO ELECTRICO 80 LITROS'}, {'descripcio': 'TERMO 80 LITROS VERTICAL'}])
