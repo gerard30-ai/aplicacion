@@ -643,6 +643,7 @@ def _encaixa(q, c, ctx=''):
     Així «quadre elèctric bàsic» no acaba afegint una canal o un IGA qualsevol."""
     if c.get('tipus') == 'partida' and len(normalitza(q).split()) <= 1:   # «interruptor» sol és un material, no una partida
         return False
+    if re.search(r'(?i)aplique|aplic\b|llum|luz|l[aá]mpara', q) and re.search(r'(?i)\bn[uú]mero\b', c.get('descripcio', '')) and not re.search(r'(?i)n[uú]mero', q + ' ' + (ctx or '')): return False   # l'aplic amb el número de la casa
     qp, cp = _pols(q), _pols(c.get('descripcio', ''))
     if qp and cp and qp != cp: return False
     qc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', q); cc = re.search(r'(?i)clas{1,2}e\s+(ac|a|b)\b', c.get('descripcio', ''))
@@ -1006,6 +1007,7 @@ def _absorbeix(accions, ordre, estat=None):
     regles = []
     if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)\bplat de dutxa|plato de?\s*ducha|\bmampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
     if any(re.match(r'(?i)termo el[eè]ctric \d+', n) for n in noms) and not re.search(r'(?i)v[aà]lvula|latiguill|flexo', ordre or ''): regles.append((r'(?i)^termo el[eè]ctric', r'(?i)valvula seguridad.*termo|v[aà]lvula de seguretat.*termo|latiguillo'))
+    if any(re.match(r'(?i)ampliaci[oó] de pot[eè]ncia', n) for n in noms) and not re.search(r'(?i)comptador|contador|\bcpm\b|centralitz', ordre or ''): regles.append((r'(?i)ampliaci[oó] de pot[eè]ncia', r'(?i)\bicp\b|\biga\b|comptador individual|contador individual'))   # «canviar l'ICP» en una ampliació: ja hi ha el canvi d'IGA
     if not regles: return accions
     out = []
     for x in accions:

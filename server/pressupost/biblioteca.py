@@ -281,11 +281,13 @@ def _per_feina(text, ordre=''):
     text = re.sub(r"(?i)\b\d+(?:[.,]\d+)?\s*(?:m2|m²|ml|m\b|metres?(?: quadrats| lineals)?|metros?(?: cuadrados| lineales)?)", ' ', text or '')   # les mides són quantitat, no part del nom
     if re.search(r'(?i)alicat|enrajol', ordre or '') and not re.search(r'(?i)alicat|enrajol|enderr|derrib|treure|retirar|picar', text or ''): text = (text or '') + ' enrajolar'   # «azulejo» dins d'«alicatar el bany»
     text = re.sub(r"(?i)\b(tirar|tumbar)\s+(?:un |una |el |la )?(tabique|pared|muro|env[aà]|paret)", r'derribar \2', text)   # «tirar un tabique» és enderrocar (no «tirar cable»)
-    nums_kw = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s*kw', text or '')}
+    text = re.sub(r"(?i)\b(augmentar|pujar|apujar|subir|aumentar)\s+(?:la\s+)?(pot[eè]ncia)", r'ampliació de \2', text or '')   # «pujar la potència» és una ampliació
+    nums_kw = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)(?=\s*kw|\s+a\s+\d+(?:[.,]\d+)?\s*kw)', text or '')}
     nums_mm = {m.replace(',', 'p').replace('.', 'p') for m in re.findall(r'(?i)(\d+(?:[.,]\d+)?)\s*mm', text or '')}
     q = _arrels(text)
     mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos)[a-zà-ú]", text or '')
-    if mq: q = [w for w in q if w != mq.group(1)]   # «3 endolls»: el 3 és la quantitat, no una mida
+    if mq: q = [w for w in q if w != mq.group(1)]
+    if re.search(r'(?i)pot[eè]ncia', text or ''): q = [w for w in q if not (re.fullmatch(r'\d+(p\d+)?', w) and w in nums_kw)] or q   # «de 3,45 a 5,75 kW»: és la potència contractada, no part del nom   # «3 endolls»: el 3 és la quantitat, no una mida
     if not q: return None
     qs = set(q); lloc = {w for w in qs if w in _LLOC}; clau = {w for w in qs if w not in _GENERIC and not re.fullmatch(r'\d+(p\d+)?', w) and w not in _LLOC}
     if not clau or clau <= {'retira'}: return None   # «desmuntar el quadre»: només el verb no diu quina partida
