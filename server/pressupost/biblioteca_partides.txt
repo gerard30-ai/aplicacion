@@ -524,7 +524,7 @@ Accessoris de bany (penjador, portarotllos, tovalloler)|ud|1|0|accesorios bano@1
 Neteja final d'obra (cuina o bany)|ud|0|4|bolsa basura@10@0.3|
 
 ## Paleta|Cobertes i impermeabilització|0
-Impermeabilització de terrat amb làmina asfàltica (doble capa)|m²|0.25|0.35|!làmina asfàltica@2.2@6; !imprimació asfàltica@0.3@8|Sense el paviment de damunt
+Impermeabilització de terrat amb làmina asfàltica (doble capa)|m²|0.25|0.35|!làmina asfàltica@2.2@6; !imprimació asfàltica@0.3@8|Preu orientatiu (mercat: 30-45 €/m² col·locada). Sense el paviment de damunt
 Impermeabilització de terrat amb cautxú líquid de poliuretà|m²|0.15|0.1|!impermeabilitzant de poliuretà@1.5@9; !malla de fibra de vidre@1.1@1.5|Per a terrats sense trànsit o de poc trànsit
 Retirada de paviment de terrat|m²|0.1|0.45||Inclou carregar la runa
 Rajola catalana de terrat (paviment de damunt)|m²|0.5|0.3|!rajola catalana@1.05@12; mortero@20@0.25|

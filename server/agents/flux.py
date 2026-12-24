@@ -1390,6 +1390,13 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
                 if k == 'titol' else {'ca': 'Fet: el client és {}.', 'es': 'Hecho: el cliente es {}.', 'en': 'Done: the client is {}.'}.get(idioma, 'Fet: el client és {}.').format(nom[0][k])
         else:
             r2 = conversa.respon(ordre, d, fets, no_trobats, notes, x['avisos'], t, idioma, pressupost_id, resposta, _clau(d) != _clau(estat0), context_empresa(config))
+        mo_n, mo_v = d.get('ma_obra') or {}, estat0.get('ma_obra') or {}
+        if r2 and not nom and mo_n != mo_v and json.dumps([d.get('client'), d.get('titol'), d.get('capitols')], sort_keys=True, default=str) == json.dumps([estat0.get('client'), estat0.get('titol'), estat0.get('capitols')], sort_keys=True, default=str) \
+                and not mo_n.get('preu_tancat') and (mo_n.get('oficial') or mo_n.get('ajudant')):   # només han canviat les hores: la xifra la diu el codi (el model les tornava a sumar)
+            fh = lambda v: f"{float(v):g}".replace('.', ',')
+            parts = [f"{fh(mo_n['oficial'])} h d'oficial" if idioma != 'es' else f"{fh(mo_n['oficial'])} h de oficial"] if mo_n.get('oficial') else []
+            if mo_n.get('ajudant'): parts.append(f"{fh(mo_n['ajudant'])} h d'ajudant" if idioma != 'es' else f"{fh(mo_n['ajudant'])} h de ayudante")
+            r2 = ('Hecho: ahora hay ' if idioma == 'es' else 'Fet: ara hi ha ') + (' y ' if idioma == 'es' else ' i ').join(parts) + '.'
         if x.get('resposta_fixa'): r2 = x['resposta_fixa']   # resposta calculada pel codi (equivalents reals): el model no la pot contradir
         elif _clau(d) == _clau(estat0) and not nom and not PREGUNTA.search(ordre) and not ordre.strip().endswith('?') and not notes:
             r2 = None   # l'ordre no ha canviat res: mai deixem que el model digui que ha afegit alguna cosa
