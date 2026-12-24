@@ -229,9 +229,9 @@ _LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje m
 _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
           'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
-          'purgar': 'purga', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
+          'purgar': 'purga', 'pintar': 'pintur', 'pintat': 'pintur', 'pintado': 'pintur', 'pintada': 'pintur', 'alicatar': 'enrajo', 'alicatat': 'enrajo', 'alicatado': 'enrajo', 'enderrocar': 'enderr', 'enderrocament': 'enderr', 'derribar': 'enderr', 'derribo': 'enderr', 'tabique': 'enva', 'envans': 'enva', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
           'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
-_BUIT = set('mes més potent bo bona millor gran petit petita altre altra el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
+_BUIT = set('son són hi ha mes més potent bo bona millor gran petit petita altre altra el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
             'aqui alla mes molt tot tota obrir abrir mirar veure '
             'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos '
             'vol vull volen quiere quieren necessita necesita perque porque te tenen tiene ja ya'.split())
@@ -250,7 +250,7 @@ def _arrels(text):
 
 
 _GENERIC = {'canvi', 'repara', 'punt', 'instal', 'revisi', 'muntat', 'nou', 'nova', 'aparel', 'linia', 'circui'}
-_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|obra\b|provisional|terrassa|suspès|suspes|encastad")
+_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|(?<!['’])obra\b|provisional|terrassa|suspès|suspes|encastad")
 
 
 def per_feina(text, ordre=''):
@@ -278,6 +278,7 @@ def _idf(w):
 def _per_feina(text, ordre=''):
     """La partida de la biblioteca que és clarament la feina d'una frase curta, o None.
     Cal que hi siguin totes les paraules importants (o 2 de cada 3), els números de la frase, i no només paraules genèriques («canviar», «reparar»)."""
+    text = re.sub(r"(?i)\b\d+(?:[.,]\d+)?\s*(?:m2|m²|ml|m\b|metres?(?: quadrats| lineals)?|metros?(?: cuadrados| lineales)?)", ' ', text or '')   # les mides són quantitat, no part del nom
     q = _arrels(text)
     mq = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|l\b|kw|w\b|mm|a\b|amp|cm|hores|horas|h\b|mòduls|modulos|circuits|circuitos)[a-zà-ú]", text or '')
     if mq: q = [w for w in q if w != mq.group(1)]   # «3 endolls»: el 3 és la quantitat, no una mida
@@ -289,6 +290,7 @@ def _per_feina(text, ordre=''):
         n = _arrels(p['nom']); ns = set(n)
         if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x)): continue
         if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
+        if re.search(r'(?i)fals sostre', p['nom']) and not re.search(r'(?i)sostre|techo|tech', (ordre or '') + ' ' + (text or '')): continue   # «fer-ne un de pladur» d'un envà no és un fals sostre
         hc = clau & ns
         if not hc: continue
         pes = sum(_idf(w) for w in hc) / sum(_idf(w) for w in clau)   # les paraules rares (descalcificador) pesen més que les comunes (aigua, entrada)
@@ -300,6 +302,17 @@ def _per_feina(text, ordre=''):
 
 
 NUMS = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cinc': 5, 'sis': 6, 'set': 7, 'vuit': 8, 'cuatro': 4, 'seis': 6}
+
+
+def quantitat_mida(text, unitat):
+    """«18 m2 de rajola» amb una partida per m² -> 18; «un envà de 3 metres» amb una partida per ml -> 3."""
+    u = (unitat or '').lower()
+    if u in ('m²', 'm2'):
+        m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", text or '')
+    elif u in ('ml', 'm'):
+        m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:ml|m\b|metres?|metros?)(?! quadr| cuadr)", text or '')
+    else: return None
+    return float(m.group(1).replace(',', '.')) if m else None
 
 
 def quantitat_frase(text):

@@ -698,12 +698,21 @@ def cerca(entrada, ex: Execucio):
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
+        ant = ''
         for a in fr:
-            p_ = BIB_.per_feina(a.get('cerca', ''), entrada.get('ordre', ''))
+            txt_ = str(a.get('cerca', ''))
+            if re.search(r"(?i)\b\w+-ne\s+(un|una|dos|dues)\b", txt_) and ant:   # «enderrocar un envà … i fer-ne un de pladur»: el «-ne» és l'envà
+                txt_ = txt_ + ' ' + ant.split(' ', 1)[-1]
+            ant = str(a.get('cerca', ''))
+            p_ = BIB_.per_feina(txt_, entrada.get('ordre', ''))
             if p_:
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
-                qf = BIB_.quantitat_frase(a.get('cerca', ''))
-                if qf and (a.get('quantitat') or 1) == 1 and qf <= 20: a['quantitat'] = qf
+                o_ = entrada.get('ordre', '')
+                mides_o = re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", o_)
+                mides_l = re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:ml\b|m\b|metres?\b|metros?\b)(?! quadr| cuadr)", o_)
+                qf = BIB_.quantitat_mida(txt_, p_.get('unitat')) or (BIB_.quantitat_mida(o_, p_.get('unitat')) if (p_.get('unitat') in ('m²', 'm2') and len(mides_o) == 1) or (p_.get('unitat') in ('ml', 'm') and len(mides_l) == 1) else None) \
+                    or BIB_.quantitat_frase(a.get('cerca', ''))   # «alicatar la cuina, són 18 m2»: els m² de l'ordre
+                if qf and (a.get('quantitat') or 1) == 1 and (qf <= 20 or p_.get('unitat') in ('m²', 'm2', 'ml', 'm')) and qf <= 500: a['quantitat'] = qf
                 if any(x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio'] for x in fr if x is not a):
                     a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1

@@ -75,3 +75,12 @@ def test_radiadors_per_elements():
     assert F.partides(F.detecta(o), o) == [("Radiador d'alumini de 6 elements (instal·lat)", 3), ("Element de radiador d'alumini", 6)]
     o = 'posar 4 radiadors'
     assert F.partides(F.detecta(o), o) == [("Radiador d'alumini de 10 elements (instal·lat)", 4)]
+
+
+def test_paleta_biblioteca():
+    from server.pressupost import biblioteca as B
+    assert B.per_feina('enderrocar un envà de 3 metres')['nom'].startswith("Enderroc d'envà")
+    assert B.per_feina('pladur', 'enderrocar un envà de 3 metres i fer-ne un de pladur')['nom'].startswith('Envà de pladur')
+    p = B.per_feina('alicatar la cuina, són 18 m2 de rajola'); assert p['nom'].startswith('Enrajolat') and B.quantitat_mida('18 m2', p['unitat']) == 18
+    assert B.per_feina('pintar el menjador')['nom'].startswith('Pintura')
+    assert B.per_feina('fer un fals sostre de pladur al passadís de 6 m2')['nom'] == 'Fals sostre de pladur'

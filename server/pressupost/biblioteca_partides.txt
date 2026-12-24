@@ -441,6 +441,8 @@ Aerotèrmia per substituir una caldera de gas (pis amb radiadors)|ud|30|20|bomba
 ## Paleta|Enderrocs i runa|0
 Enderroc de rajola de paret (fins al suport)|m²|0.1|0.35||Inclou carregar la runa
 Enderroc de paviment ceràmic|m²|0.1|0.4||Inclou carregar la runa
+Enderroc d'envà de maó (fins a 2,7 m d'alçada)|ml|0.3|1.2||Inclou carregar la runa
+Retirada de runa amb sac de runa o contenidor petit|ud|0.5|1|contenedor escombros@1@150|
 Desmuntatge de mobles de cuina vells (per metre)|m|0.2|0.4||
 Contenidor de runa de 3 m³ (lloguer i abocador autoritzat)|ud|0|0.5|!contenidor de runa 3 m3@1@190|Preu orientatiu: depèn del municipi
 Retirada de runa amb sacs a l'abocador (feina petita)|ud|0.5|1.5|saco runa@6@4|
@@ -449,11 +451,19 @@ Retirada de runa amb sacs a l'abocador (feina petita)|ud|0.5|1.5|saco runa@6@4|
 Arrebossat i preparació de parets per enrajolar|m²|0.3|0.2|mortero@20@0.25|
 Enrajolat de parets amb ciment cola flexible (mà d'obra)|m²|0.7|0.3|cemento cola flexible@5@0.7; junta ceramica@0.5@2|
 Rajola de paret (material, gamma estàndard)|m²|0|0|!rajola de paret@1.08@20|Canvia el preu segons la rajola que triï el client
+Enrajolat de parets amb rajola estàndard (material i col·locació)|m²|0.7|0.3|!rajola de paret@1.08@20; cemento cola flexible@5@0.7; junta ceramica@0.5@2|Canvia el preu de la rajola segons la que triï el client
 Paviment ceràmic amb ciment cola (mà d'obra)|m²|0.6|0.3|cemento cola flexible@5@0.7; junta ceramica@0.5@2|
 Paviment ceràmic antilliscant (material, gamma estàndard)|m²|0|0|!paviment porcellànic antilliscant@1.08@22|Canvia el preu segons el paviment que triï el client
 Plat de dutxa d'obra integrat al terra (amb impermeabilització)|ud|6|4|lamina impermeabilizante@4@12; sumidero lineal ducha@1@90; mortero@60@0.25|
 Calaix d'obra o pladur per a WC suspès|ud|3|2|placa yeso laminado hidrofuga@2@9; perfil montante@4@3|
 Fals sostre de pladur hidròfug|m²|0.5|0.3|placa yeso laminado hidrofuga@1.05@9; perfil techo@3@1.5; tornillo placa@15@0.02|
+Fals sostre de pladur|m²|0.5|0.3|placa yeso laminado@1.05@6; perfil techo@3@1.5; tornillo placa@15@0.02|
+Envà de pladur amb aïllament (fins a 2,7 m d'alçada)|ml|1.5|1|placa yeso laminado@5.6@6; perfil montante@6@3; lana mineral@2.8@4; tornillo placa@60@0.02|Doble estructura de 70 mm, una placa per cara
+Lliscat de guix de parets|m²|0.35|0.15|yeso@4@0.4|
+Parquet flotant laminat (material estàndard i col·locació)|m²|0.35|0.1|parquet flotante laminado@1.08@14; aislamiento acustico parquet@1.05@1.7|Sòcol a part
+Sòcol de DM lacat|ml|0.1|0|rodapie dm lacado@1@4|
+Porta corredissa encastada (armadura + porta)|ud|6|4|armazon puerta corredera@1@180; puerta interior@1@180|Inclou obrir l'envà i tapar amb pladur
+Porta interior (porta + bastiment, canvi)|ud|3|1|puerta interior@1@180|
 Enguixat i lliscat de parets o sostre|m²|0.3|0.1|yeso@8@0.3|
 Beurada, rejuntat i neteja d'obra|m²|0.05|0.1|junta ceramica@0.3@2|
 
