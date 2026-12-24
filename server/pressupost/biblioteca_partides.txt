@@ -100,6 +100,10 @@ Canvi del telèfon del porter|ud|0.75|0|telefono portero universal@1@35
 Canvi de monitor de videoporter|ud|1|0|monitor videoportero@1@150
 Rack de comunicacions de paret 6U|ud|2|0|armario rack 6U@1@90; regleta rack enchufes@1@25; panel parcheo cat6@1@45
 Càmera de vigilància IP|ud|1.2|0|camara ip exterior@1@70; cable utp categoria 6@20@1.3
+Gravador de vídeo NVR de 4 canals (amb disc)|ud|1.5|0|grabador nvr 4 canales@1@200; disco duro videovigilancia 1TB@1@60|
+Alarma sense fils (central, 3 detectors de moviment, sirena i comandament)|ud|4|0|kit alarma inalambrica@1@390; detector movimiento inalambrico alarma@2@45|Connexió a central receptora a part
+Detector de moviment d'alarma (sense fils)|ud|0.4|0|detector movimiento inalambrico alarma@1@45|
+Cable de fibra òptica (per metre, en tub existent)|ml|0.05|0|cable fibra optica monomodo@1@1.1|
 Detector de fum autònom|ud|0.25|0|detector humo autonomo@1@18
 Punt d'accés wifi de sostre|ud|1|0|punto acceso wifi techo@1@90; cable utp categoria 6@20@1.3
 

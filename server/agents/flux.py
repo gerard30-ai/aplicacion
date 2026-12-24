@@ -475,6 +475,9 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\bfibra\b', q) and re.search(r'(?i)\d+\s*(m\b|metres|metros|ml)', q + ' ' + (ctx or '')) and not re.search(r'(?i)toma|presa|roseta|base|caja|caixa', q): q = 'cable fibra optica monomodo'   # «passar la fibra 15 metres»: el cable, no la presa
+    if re.search(r'(?i)gravador|grabador', q) and re.search(r'(?i)c[aà]mer|v[ií]deo|nvr|dvr|vigil', q + ' ' + (ctx or '')): q = 'grabador nvr 4 canales'
+    if re.search(r'(?i)\bdetectors?\b|\bdetectores?\b', q) and re.search(r'(?i)alarma', q + ' ' + (ctx or '')) and not re.search(r'(?i)fum|humo|vidre|cristal|inund|gas', q): q = 'detector movimiento inalambrico alarma'
     if re.search(r'(?i)\bfanals?\b|\bfarolas?\b', q) and not re.search(r'(?i)hidrant|columna seca', q): q = 'farola jardin'   # «fanal» no és la protecció d'un hidrant
     if re.search(r'(?i)rellotge astron|reloj astron|astron[oò]mic', q): q = 'interruptor horario astronomico'
     if re.search(r'(?i)\bicp\b', q) and not re.search(r'(?i)piscin|intercamb', q):   # ICP: el general de la potència contractada, no un intercanviador de piscina
@@ -703,11 +706,11 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet', str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador', str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
-        ant = ''
+        ant = ''; extres_bib = []
         for a in fr:
             txt_ = str(a.get('cerca', ''))
             if re.search(r"(?i)\b\w+-ne\s+(un|una|dos|dues)\b", txt_) and ant:   # «enderrocar un envà … i fer-ne un de pladur»: el «-ne» és l'envà
@@ -725,7 +728,17 @@ def cerca(entrada, ex: Execucio):
                 if any(x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio'] for x in fr if x is not a):
                     a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1
-        accions = [a for a in accions if not a.get('_dup')]
+                cua = re.split(r'(?i)\s+(?:amb|con)\s+(?:un |una |el |la )?', txt_, maxsplit=1)
+                if len(cua) == 2 and not re.search(r'(?i)^\d|metres|metros|m2|m²', cua[1]):   # «4 càmeres amb gravador»: el gravador també és una feina
+                    p2 = BIB_.per_feina(cua[1], entrada.get('ordre', ''))
+                    if p2 and p2['nom'] != p_['nom'] and not any(x.get('cerca') == p2['nom'].upper() for x in accions):
+                        c2 = BIB_.candidat(p2, cercador(ex.usuari_id), entrada.get('config') or {})
+                        extres_bib.append({'op': 'afegir', 'cerca': c2['descripcio'], 'quantitat': 1, 'candidats': [c2], 'triat': 0, 'fix': True, 'recepta': 'feina'})
+        accions = [a for a in accions if not a.get('_dup')] + extres_bib
+        kit = next((x for x in accions if x.get('recepta') == 'feina' and re.search(r'(?i)(\d+) detectors', str(x.get('cerca', '')))), None)
+        if kit:   # el kit d'alarma ja porta N detectors: fora la línia de detectors si no en demana més
+            n_k = int(re.search(r'(?i)(\d+) detectors', kit['cerca']).group(1))
+            accions = [x for x in accions if not (x is not kit and re.search(r'(?i)^detector de moviment', str(x.get('cerca', ''))) and (x.get('quantitat') or 1) <= n_k)]
         if trobats:
             accions = [a for a in accions if not (a in fr and a.get('de_regles') and not a.get('candidats') and len(str(a.get('cerca', '')).split()) <= 4 and not re.search(r'\d', str(a.get('cerca', ''))))]
             ex.log('cercador', f'Feines de la biblioteca per a la frase: {trobats}')
