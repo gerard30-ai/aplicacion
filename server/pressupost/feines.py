@@ -65,7 +65,7 @@ FEINES = [
      'no_si': r"reforma (de|del) (bany|ba[ñn]o)|bany complet|ba[ñn]o completo",
      'partides': [("Canvi de banyera per plat de dutxa (instal·lacions)", 1), ("Plat de dutxa de resina (fins a 120x80)", 1)],
      'treu': r"(plat|plato|dutxa|ducha|banyera|ba[ñn]era)(?!.*mampara)"},
-    {'nom': 'aigua_pis', 'activa': r"(tota|toda|nova|nueva|renovar|canviar|cambiar)\b.{0,15}\b(la )?(instal.laci[oó]|instalaci[oó]n|fontaneria|fontaner[ií]a) (d.aigua|de agua|del pis|del piso|de tot el pis)|(instal.laci[oó]|instalaci[oó]n) d.aigua (de tot el|del) (pis|piso)",
+    {'nom': 'aigua_pis', 'activa': r"(tota|toda|nova|nueva|renovar|canviar|cambiar)\b.{0,15}\b(la )?(instal.laci[oó]|instalaci[oó]n|fontaneria|fontaner[ií]a) (d.aigua|de agua|del pis|del piso|de tot el pis)|(instal.laci[oó]|instalaci[oó]n) d.aigua (de tot el|del) (pis|piso)|canonad\w* de plom|tuber[ií]as? de plomo|(canviar|treure|cambiar|quitar|substituir|sustituir)\b.{0,25}\bplom(o)?\b",
      'partides': [], 'receptes': ('bany', 'cuina', 'fuita'), 'treu': r"punt d.aigua|punto de agua|presa|multicapa|tub|tubo"},
 ]
 

@@ -128,6 +128,8 @@ Legalització d'autoconsum (memòria, CIE i tràmits)|ud|8|0|
 Instal·lació aïllada 12/24 V (caseta: 2 plaques + bateria)|ud|10|4|panel solar 500W@2@150; regulador carga mppt@1@150; bateria litio 2,4kWh@1@900; inversor aislada 1500W@1@350; cable solar H1Z2Z2-K 1X6@20@3
 
 ## Fontaneria|Distribució d'aigua|5
+Instal·lació d'aigua i desguassos de bany (sense aparells)|ud|9|3|tubo multicapa 16@20@2.2; tubo multicapa 20@6@3; codo multicapa 16@10@5; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@4@4.3; tubo evacuacion PVC 110@2@11; bote sifonico@1@15|
+Instal·lació d'aigua i desguassos de cuina (sense pica)|ud|5|1.5|tubo multicapa 16@12@2.2; codo multicapa 16@6@5; llave escuadra 1/2 3/8@3@6; tubo evacuacion PVC 40@4@4.3; grifo lavadora@1@9|
 Punt d'aigua freda (presa nova multicapa)|ud|1|0|tubo multicapa 16@6@2.2; codo multicapa 16@2@5; te multicapa 16@1@6; aislamiento tubo 16@6@0.8; llave de paso@1@9
 Punt d'aigua freda i calenta (presa nova multicapa)|ud|1.6|0|tubo multicapa 16@12@2.2; codo multicapa 16@4@5; te multicapa 16@2@6; aislamiento tubo 16@12@0.8; llave de paso@2@9
 Canonada multicapa 16 mm (per metre)|m|0.2|0|tubo multicapa 16@1@2.2; aislamiento tubo 16@1@0.8; abrazadera@1@0.4
@@ -510,8 +512,6 @@ Nevera combi No Frost, gamma millor|ud|0.5|0|frigorifico combi no frost@1@950|
 Aigüera d'inox d'una cubeta amb aixeta monocomandament|ud|1.5|0|fregadero inox 1 seno@1@110; grifo cocina monomando@1@90; valvula fregadero@1@15|
 
 ## Sanitaris|Bany|0
-Instal·lació d'aigua i desguassos de bany (sense aparells)|ud|9|3|tubo multicapa 16@20@2.2; tubo multicapa 20@6@3; codo multicapa 16@10@5; llave paso empotrar 1/2@2@20; tubo evacuacion PVC 40@4@4.3; tubo evacuacion PVC 110@2@11; bote sifonico@1@15|
-Instal·lació d'aigua i desguassos de cuina (sense pica)|ud|5|1.5|tubo multicapa 16@12@2.2; codo multicapa 16@6@5; llave escuadra 1/2 3/8@3@6; tubo evacuacion PVC 40@4@4.3; grifo lavadora@1@9|
 Inodor suspès amb bastidor i seient (subministrament i muntatge)|ud|2.5|0.5|bastidor inodoro suspendido@1@260; inodoro suspendido rimless@1@240; asiento inodoro amortiguado@1@90; placa accionamiento@1@60|
 Inodor de terra complet (subministrament i muntatge)|ud|1.5|0|inodoro completo tanque bajo@1@280|
 Moble de lavabo de 80 cm amb lavabo (subministrament i muntatge)|ud|1.5|0|!moble de lavabo de 80 cm amb lavabo@1@400; valvula clic clac lavabo@1@20; sifon botella lavabo@1@15|

@@ -796,7 +796,7 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (a.get('hereta_q') and re.search(r'(?i)escalfador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (a.get('hereta_q') and re.search(r'(?i)escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r'(?i)azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp', str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -1017,6 +1017,7 @@ def _absorbeix(accions, ordre, estat=None):
     regles = []
     if any(re.match(r'(?i)canvi de banyera per plat', n) for n in noms): regles.append((r'(?i)canvi de banyera', r'(?i)\bplat de dutxa|plato de?\s*ducha|\bmampara|aixeta termost|grifo termost|v[aà]lvula plat|valvula plato'))
     if any(re.match(r'(?i)termo el[eè]ctric \d+', n) for n in noms) and not re.search(r'(?i)v[aà]lvula|latiguill|flexo', ordre or ''): regles.append((r'(?i)^termo el[eè]ctric', r'(?i)valvula seguridad.*termo|v[aà]lvula de seguretat.*termo|latiguillo'))
+    if any(re.match(r"(?i)connexi[oó] de rentadora|instal.laci[oó] de rentadora", n) for n in noms): regles.append((r"(?i)connexi[oó] de rentadora|instal.laci[oó] de rentadora", r"(?i)^desgu[aà]s d|sif[oó]n? (de )?lavadora|grifo lavadora|aixeta de rentadora"))   # la connexió ja porta l'aigua i el desguàs
     if any(re.match(r'(?i)grup de pressi[oó]', n) for n in noms) and not re.search(r'(?i)latiguill|v[aà]lvul|clau de pas|llave', ordre or ''): regles.append((r'(?i)grup de pressi[oó]', r'(?i)latiguill|valvula esfera|llave esfera|v[aà]lvula d.esfera'))   # el grup ja porta les claus
     if any(re.match(r'(?i)ampliaci[oó] de pot[eè]ncia', n) for n in noms) and not re.search(r'(?i)comptador|contador|\bcpm\b|centralitz', ordre or ''): regles.append((r'(?i)ampliaci[oó] de pot[eè]ncia', r'(?i)\bicp\b|\biga\b|comptador individual|contador individual'))   # «canviar l'ICP» en una ampliació: ja hi ha el canvi d'IGA
     if not regles: return accions

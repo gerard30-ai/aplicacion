@@ -225,7 +225,7 @@ def instala(app, cal_oficial, cal_propietari, config_usuari, cercador):
 
 
 # ---- feina dita en una frase («desembussar la pica», «fuita sota la banyera», «punt de recàrrega per al cotxe») -> partida
-_LLOC = {w[:6] for w in 'cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori planta plantes bar restaurant oficina botiga tienda local nau nave magatzem almacen'.split()}
+_LLOC = {w[:6] for w in 'galeria safareig lavadero cuina cocina bany bano lavabo passadis garatge garaje menjador habitacio terrassa terraza escala exterior interior facana fachada jardi jardin pati patio teulada tejado sala saló salon dormitori planta plantes bar restaurant oficina botiga tienda local nau nave magatzem almacen'.split()}
 _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'limpiar': 'neteja', 'netejar': 'neteja', 'desembussar': 'desembus', 'desembossar': 'desembus', 'desatascar': 'desembus', 'desembus': 'desembus', 'canviar': 'canvi', 'cambiar': 'canvi', 'canvi': 'canvi',
           'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
@@ -298,6 +298,7 @@ def _per_feina(text, ordre=''):
         if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
         if re.search(r'(?i)^canvi de (resist|v[aà]lvula|junta|purgador)|^[aà]node', p['nom']) and not re.search(r'(?i)resist|v[aà]lvul|junta|purgad|[aà]node|no escalfa|no calienta|no fa aigua calenta|no sale caliente', (ordre or '') + ' ' + (text or '')): continue   # «canviar el termo» és el termo sencer, no una peça
         if re.search(r'(?i)\busb\b', p['nom']) and not re.search(r'(?i)\busb\b', (ordre or '') + ' ' + (text or '')): continue   # un endoll és un endoll normal, no un amb USB
+        if p.get('ofici') == 'Reformes' and not re.search(r'(?i)reform|complet|sencer|tot el|toda|todo el|integral|\bnou\b|nova\b|nuevo|nueva|de zero|de cero', (ordre or '') + ' ' + (text or '')): continue   # un paquet de reforma només si es parla de reforma
         if re.search(r'(?i)cautx', p['nom']) and not re.search(r'(?i)cautx|caucho|l[ií]quid|pintura|poliuret', (ordre or '') + ' ' + (text or '')): continue   # un terrat s'impermeabilitza amb làmina si no es diu el contrari
         if re.search(r'(?i)solars? t[eè]rmiques', p['nom']) and not re.search(r'(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b', (ordre or '') + ' ' + (text or '')): continue   # «plaques solars» sense més és fotovoltaica
         if re.match(r'(?i)radiador el[eè]ctric', p['nom']) and not re.search(r'(?i)el[eè]ctric|oli\b|aceite|emis|endoll', (ordre or '') + ' ' + (text or '')): continue
