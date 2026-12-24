@@ -166,6 +166,7 @@ def expandeix(accions, ordre, cercador, cfg):
     if not llista: return accions, None
     treu = re.compile('(?i)' + f['treu'])
     rec = f.get('receptes') or ()
+    if f['nom'] == 'linia_placa': accions = [a for a in accions if not (a.get('op') == 'afegir' and a.get('recepta') == 'plaques')]   # la partida ja porta el magnetotèrmic, el cable i la base
     out = [a for a in accions if not (a.get('op') == 'afegir' and ((not a.get('fix') and not a.get('recepta') and treu.search(str(a.get('cerca', '')).strip()) and not (f.get('mante') and re.search('(?i)' + f['mante'], str(a.get('cerca', ''))))) or a.get('recepta') in rec))]
     llista += [(noms[n], q) for rx, n, q in f.get('extres', ()) if n in noms and re.search('(?i)' + rx, ordre)]   # el que l'ordre diu a més de la visita («i carregar gas»)
     for p, q in llista:
