@@ -84,3 +84,11 @@ def test_paleta_biblioteca():
     p = B.per_feina('alicatar la cuina, són 18 m2 de rajola'); assert p['nom'].startswith('Enrajolat') and B.quantitat_mida('18 m2', p['unitat']) == 18
     assert B.per_feina('pintar el menjador')['nom'].startswith('Pintura')
     assert B.per_feina('fer un fals sostre de pladur al passadís de 6 m2')['nom'] == 'Fals sostre de pladur'
+
+
+def test_castella_paleta():
+    from server.pressupost import biblioteca as B
+    assert B.per_feina('tirar un tabique de 4 metros')['nom'].startswith("Enderroc d'envà")
+    assert B.per_feina('tirar cable de 2,5') is None
+    assert B.per_feina('azulejo 15 m2', 'alicatar el baño, 15 m2 de azulejo')['nom'].startswith('Enrajolat de parets amb rajola')
+    assert B.per_feina('revisar la presión de la caldera')['nom'].startswith('Purga de radiadors')
