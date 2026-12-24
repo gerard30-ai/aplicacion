@@ -390,6 +390,8 @@ Canvi de placa electrònica de caldera|ud|1.5|0|
 Omplir i purgar la calefacció|ud|1|0|
 Canvi de purgadors (per radiador)|ud|0.2|0|purgador radiador@1@3
 Revisió de radiadors que no escalfen|ud|1.5|0|
+Purga de radiadors i revisió de la pressió de la caldera|ud|1|0||Omplir fins a 1-1,5 bar i purgar tots els radiadors
+Retirada de xemeneia o conducte de fums vell (i tapat del forat)|ud|2|1|
 
 ## Electricitat|Manteniment i inspecció|0
 Revisió de la instal·lació elèctrica d'un habitatge|ud|2|0|

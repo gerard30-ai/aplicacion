@@ -212,6 +212,13 @@ def interpret(entrada, ex: Execucio):
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
         acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)), ordre)
         arts_ = [normalitza(str(l.get('art', ''))) for c in (estat.get('capitols') or []) for l in c.get('linies', [])]
+        # «treure la xemeneia vella» quan no és al pressupost: no és esborrar una línia, és una feina (retirada) que surt de les regles
+        regl_ = regles(ordre)
+        for t_ in [a for a in acc if a.get('op') == 'treure' and a.get('quin')]:
+            q_ = normalitza(str(t_['quin']))[:5]
+            if q_ and not any(q_ in x for x in arts_):
+                rr = [r for r in regl_ if r.get('op') == 'afegir' and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(r.get('cerca', ''))) and q_ in normalitza(str(r.get('cerca', '')))]
+                if rr: acc = [a for a in acc if a is not t_] + [{**r, 'de_regles': True} for r in rr if r not in acc]
         acc2 = []
         for a in acc:
             mx = re.match(r'^\s*(\d+(?:[.,]\d+)?)\s*[x×]\s+(.*)', str(a.get('cerca', ''))) if a.get('op') == 'afegir' else None
@@ -285,6 +292,9 @@ def combina(model, regl, demana_partida=False, ordre=''):
         out = [a for a in out if a.get('op') not in ops and not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + rt
         hq = [a for a in regl if a.get('hereta_q')]   # «canvia X per Y»: la Y nova sí que s'afegeix (i no la versió del model)
         if hq: out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('hereta_q') and toca(a.get('cerca')))] + [a for a in hq if a not in out]
+        # «... i treure la xemeneia vella»: una altra feina de la mateixa frase (no és el que es canvia) també hi va
+        out += [{**a, 'de_regles': True} for a in regl if a.get('op') == 'afegir' and not a.get('hereta_q') and a not in out and not toca(a.get('cerca'))
+                and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(a.get('cerca', '')))]
     for a in out:
         if a.get('op') == 'afegir':
             if not a.get('quantitat'): a['quantitat'] = 1
@@ -673,7 +683,7 @@ def cerca(entrada, ex: Execucio):
     except Exception as e_: ex.log('cercador', f'Feina de lampista: error {e_}')
     # el model no ha sabut quin material posar i les regles han partit la frase («desembussar la pica», «cal obrir», «reparar»):
     # cada tros que és clarament una feina de la biblioteca hi va com a partida; els trossos sense sentit, fora
-    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar)\b"
+    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar|treure|retirar|quitar|desmuntar|desmontar|purgar)\b"
     her = [a for a in accions if a.get('op') == 'afegir' and a.get('hereta_q')]
     if not her:   # el model ha fet el canvi pel seu compte: es queda el primer aparell que digui el mateix
         for r_ in regles(entrada.get('ordre', '')):
@@ -694,7 +704,10 @@ def cerca(entrada, ex: Execucio):
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
                 qf = BIB_.quantitat_frase(a.get('cerca', ''))
                 if qf and (a.get('quantitat') or 1) == 1 and qf <= 20: a['quantitat'] = qf
+                if any(x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio'] for x in fr if x is not a):
+                    a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1
+        accions = [a for a in accions if not a.get('_dup')]
         if trobats:
             accions = [a for a in accions if not (a in fr and a.get('de_regles') and not a.get('candidats') and len(str(a.get('cerca', '')).split()) <= 4 and not re.search(r'\d', str(a.get('cerca', ''))))]
             ex.log('cercador', f'Feines de la biblioteca per a la frase: {trobats}')

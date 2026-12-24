@@ -82,7 +82,11 @@ def partides(f, ordre):
     if f['nom'] == 'calefaccio':
         m = re.search(r"(?i)(\d+|dos|tres|quatre|cinc|sis|set|vuit|cuatro|cinco|seis|siete|ocho)\s+radiador", ordre)
         n = (int(m.group(1)) if m.group(1).isdigit() else {'dos': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6, 'set': 7, 'siete': 7, 'vuit': 8, 'ocho': 8}[m.group(1).lower()]) if m else 6
-        out = [("Radiador d'alumini de 10 elements (instal·lat)", n)]
+        me = re.search(r'(?i)(\d+)\s*elements?', ordre); el = int(me.group(1)) if me else 10
+        base = 6 if el < 10 else 10   # 8 elements = el de 6 + 2 elements
+        out = [(f"Radiador d'alumini de {base} elements (instal·lat)", n)]
+        if me:
+            if el > base: out.append(("Element de radiador d'alumini", n * (el - base)))
         if re.search(r'(?i)caldera', ordre): out.insert(0, ("Caldera de condensació nova (amb sortida de fums nova)", 1))
         return out
     if f['nom'] == 'split_nou':

@@ -62,3 +62,15 @@ def test_model_n_x_material_nou(monkeypatch):
     out = flux.interpret({'ordre': 'i 50 metres de cable de 2,5', 'estat': estat}, Ex())
     c = [a for a in out['accions'] if a['op'] == 'afegir']
     assert len(c) == 1 and c[0]['cerca'] == 'cable de 2,5' and c[0]['quantitat'] == 50
+
+
+def test_treure_que_no_hi_es_es_feina(monkeypatch):
+    class Ex:
+        usuari_id = 1
+        def log(self, *a, **k): pass
+    monkeypatch.setattr(flux, 'ultima_resposta', lambda *a: '')
+    monkeypatch.setattr(flux, 'context_empresa', lambda *a: '')
+    resp = '{"accions": [{"op": "afegir", "cerca": "caldera condensacio"}, {"op": "treure", "quin": "xemeneia"}]}'
+    monkeypatch.setattr(flux.llm, 'xat', lambda *a, **k: resp)
+    out = flux.interpret({'ordre': 'canviar la caldera per una de condensació i treure la xemeneia vella', 'estat': {'capitols': [], 'client': [''], 'titol': ''}}, Ex())
+    assert any(a['op'] == 'afegir' and 'xemeneia' in a['cerca'] for a in out['accions']) and not any(a['op'] == 'treure' and a.get('quin') == 'xemeneia' for a in out['accions'])

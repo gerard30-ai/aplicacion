@@ -68,3 +68,10 @@ def test_porter_i_descalcificador():
     assert F.detecta('canviar el telèfon del porter') is None or F.detecta('canviar el telèfon del porter')['nom'] != 'avaria_porter'
     assert B.per_feina("instal·lar un descalcificador a l'entrada d'aigua")['nom'] == 'Descalcificador domèstic'
     assert B.per_feina("posar un filtre a l'entrada d'aigua")['nom'].startswith("Filtre d'aigua")
+
+
+def test_radiadors_per_elements():
+    o = "canviar 3 radiadors d'alumini de 8 elements"
+    assert F.partides(F.detecta(o), o) == [("Radiador d'alumini de 6 elements (instal·lat)", 3), ("Element de radiador d'alumini", 6)]
+    o = 'posar 4 radiadors'
+    assert F.partides(F.detecta(o), o) == [("Radiador d'alumini de 10 elements (instal·lat)", 4)]
