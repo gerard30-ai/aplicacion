@@ -53,3 +53,10 @@ def test_castella_i_split_per_kw():
     assert F.detecta('el diferencial salta cuando llueve')['nom'] == 'avaria_elec'
     out, _ = F.expandeix([{'op': 'afegir', 'cerca': 'enchufe', 'quantitat': 3}, {'op': 'afegir', 'cerca': 'toma 25A horno'}], 'poner 3 enchufes en la cocina y una toma de 25 para el horno', cerc, {})
     assert out[0]['cerca'] == 'enchufe' and len(out) == 2
+
+
+def test_quadre_local_i_pis():
+    from server.normativa import rebt as R
+    assert R.detecta('per al Joan: canviar el quadre, posar 6 endolls al menjador')['tipus'] == 'basica'
+    assert R.detecta('quadre de la piscina amb programador') is None
+    assert F.detecta('local de 60 m2: 8 panells LED, 10 endolls, 2 emergències i quadre nou')['nom'] == 'quadre_local'

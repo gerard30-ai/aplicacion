@@ -60,7 +60,8 @@ def detecta(ordre):
     o = ordre.lower()
     if not PATRO.search(o): return None
     if re.search(r'fotovolt|panell|panel(?:es)? solar|plaques? solars|inversor|string|\bmc4\b', o): return None   # una instal·lació FV no és el quadre d\'habitatge
-    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci|sencer|entero|complet|\d+ circuit", o): return None
+    if re.search(r"\b(local|botiga|tienda|oficina|bar|nau|nave|piscina|garatge comunitari|comunitat|comunidad)\b", o) and not re.search(r"\b(pis|vivenda|habitatge|casa|piso|vivienda)\b", o): return None
+    if not re.search(r"el[eèé]ctric|general|b[aàá]sic|elevad|elevat|electrifica|pis|vivenda|habitatge|casa|piso|vivienda|protecci|sencer|entero|complet|\d+ circuit|(canvi\w*|cambi\w*|renovar|posar|poner) (el |un |tot el |todo el )?(quadre|cuadro)\b|(quadre|cuadro) (nou|nuevo)", o): return None
     extres = [c for p, c in EXTRES if re.search(p, o)]
     nc = re.search(r'(\d+)\s*circuit', o)
     elevada = bool(re.search(r'elevad|elevat|(?:dos|2) diferencial', o)) or (nc and int(nc.group(1)) > 5) or any(c in extres for c in ('C8', 'C9', 'C10', 'C11', 'C6', 'C7'))

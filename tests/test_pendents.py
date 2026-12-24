@@ -31,3 +31,9 @@ def test_quadre_i_endolls_a_la_vegada():
     assert any(a['op'] == 'quadre' for a in acc) and any(a['op'] == 'afegir' and a['quantitat'] == 4 and 'endoll' in a['cerca'] for a in acc)
     comb = flux.combina([{'op': 'afegir', 'cerca': 'invent', 'quantitat': 1}], acc)
     assert any(a['op'] == 'afegir' and 'endoll' in a['cerca'] for a in comb) and not any(a.get('cerca') == 'invent' for a in comb)
+
+
+def test_quadre_amb_altres_coses_del_model():
+    o = 'per al Joan: canviar el quadre, posar 6 endolls al menjador, 3 punts de llum al passadís i un termo de 80 litres'
+    comb = flux.combina([{'op': 'afegir', 'cerca': 'termo 80 litres', 'quantitat': 1}, {'op': 'afegir', 'cerca': 'quadre piscina', 'quantitat': 1}], flux.regles(o), False, o)
+    assert any(a.get('cerca') == 'termo 80 litres' for a in comb) and not any(a.get('cerca') == 'quadre piscina' for a in comb) and any(a['op'] == 'quadre' for a in comb)

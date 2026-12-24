@@ -210,7 +210,7 @@ def interpret(entrada, ex: Execucio):
                         + (f"\nÚLTIMA PREGUNTA DE L'ASSISTENT: {ultima}\n" if ultima else '') + f"\nORDRE: {ordre}"}],
                       sistema=SIST + "\n\nHISTORIAL: els missatges anteriors de la conversa són context. Si l'ordre diu «això», «el mateix», «com t'he dit», «també» o respon a una pregunta teva, resol-ho amb l'historial i l'estat; no ho tractis com un material nou." + ('\n\nEMPRESA:\n' + ctx if ctx else ''), json_mode=ESQUEMA, temperatura=0, desplegament=(_cfg.AZURE_OPENAI_DEPLOYMENT_INTERPRET or None))
         d = json.loads(re.search(r'\{.*\}', txt, re.S).group(0))
-        acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)))
+        acc = combina(d.get('accions', []), regles(ordre), bool(re.search(r'\b(partida|cap[ií]tol|cap[ií]tulo)\b', ordre, re.I)), ordre)
         acc = [a for a in acc if not (a.get('op') == 'afegir' and re.match(r'^\s*\d+(?:[.,]\d+)?\s*[x×]\s', str(a.get('cerca', ''))))]   # el model ha repetit una línia de l'estat: no és material nou
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost
             acc = []
@@ -222,7 +222,7 @@ def interpret(entrada, ex: Execucio):
 
 MO_PARAULES = re.compile(r"\b(oficial|ajudant|ayudante|parella|pareja|hores|horas|m[aà] d'obra|mano de obra)\b", re.I)
 
-def combina(model, regl, demana_partida=False):
+def combina(model, regl, demana_partida=False, ordre=''):
     """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
     per a aquests dos camps manen les regles (deterministes)."""
     out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
@@ -241,7 +241,16 @@ def combina(model, regl, demana_partida=False):
         out = [a for a in out if not (a.get('op') == 'afegir' and re.search(r'(?i)circuit|plaques?|placa|vitro|inducci', a.get('cerca', '')))] + rp
     rq = next((a for a in regl if a['op'] in ('quadre', 'installacio')), None)
     if rq:   # el quadre / la instal·lació surten de la recepta REBT: fora el material que s'hagi inventat el model
-        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + [a for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]   # el que demana l'usuari amb quantitat es manté
+        QUADRE_RX = r'(?i)circuit|diferencial|magnet|autom[aà]tic|qu?adre|cuadro|\biga\b|\bicp\b|sobretens|caixa de distrib|caja de distrib|pinta|peine|instal.laci[oó] el[eè]ctrica|cablej|\bcable\b|\btub\b|tubo|regleta'
+        regl_af = [a for a in regl if a['op'] == 'afegir' and not re.search(r'(?i)circuit|diferencial|magnet|qu?adre|cuadro', a.get('cerca', ''))]
+        # el que l'ordre demana a més del quadre (endolls, llums, un termo...) es manté, del model o de les regles; el del quadre surt de la recepta
+        on_ = normalitza(ordre)
+        def _dit(c): return any(len(w) >= 4 and w[:5] in on_ for w in normalitza(c).split()[:2])   # només el que surt a l'ordre, res inventat
+        mod_af = [a for a in out if a.get('op') == 'afegir' and rq['op'] == 'quadre' and not re.search(QUADRE_RX, str(a.get('cerca', ''))) and _dit(str(a.get('cerca', '')))
+]
+        def _a4(c): return (normalitza(str(c)).split() or [''])[0][:4]
+        regl_af = [r_ for r_ in regl_af if not any(_a4(r_.get('cerca')) == _a4(m_.get('cerca')) for m_ in mod_af)]   # el mateix dit pel model i per les regles: el del model (ja porta el que és)
+        out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quadre', 'installacio')] + [rq] + regl_af + mod_af
     rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
     if rd: return [rd]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
     for a in out:   # «el client vol...»: «client» no és el nom del client
@@ -444,6 +453,8 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\b(aixet\w*|grifo\w*|monocomand\w*)\b.*\btermost[aàá]ti[cq]', q):
+        q = 'termostatica ducha' if not re.search(r'(?i)banyera|ba[ñn]era', q) else 'termostatica bañera'   # «aixetes termostàtiques» = termostàtica de dutxa
     fvc = re.search(r'(?i)\b(plaques?|placas?|panells?|panel(?:es)?|m[oò]duls?)\b(?: solars?| fotovolt\w*)?\s*(?:de\s+)?(\d{3})\s*wp?\b', q)
     if fvc and not re.search(r'(?i)t[eè]rmic|termic|acs|aigua calenta|agua caliente|termosif', q + ' ' + ctx):
         q = f'panel solar fotovoltaico {fvc.group(2)} w'   # «plaques solars de 450 W» = mòdul fotovoltaic, no un kit solar tèrmic
