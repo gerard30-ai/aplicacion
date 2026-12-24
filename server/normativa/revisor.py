@@ -37,7 +37,8 @@ def revisa(d, lang='ca'):
                 av.append("El circuit de cuina i forn (C3) ha de ser de 6 mm² a 25 A (REBT ITC-BT-25, taula 1).")
     # calefacció (RITE): només quan hi ha l'aparell al pressupost
     tot = ' | '.join(a for a, q, l in L)
-    if re.search(r'\bcaldera\b', tot) and not re.search(r'electrica|pellet|biomasa|gasoil|gasoleo', tot):
+    nova_ = ' | '.join(a for a, q, l in L if not re.search(r'diagnosi|visita|revisi|desmunt|reparaci|purga|manteniment|neteja|anul|retirad|placa de control|recanvi', a))
+    if re.search(r'\bcaldera\b', nova_) and not re.search(r'electrica|pellet|biomasa|gasoil|gasoleo', tot):
         if not re.search(r'termostat|cronotermostat|sonda exterior|sonda ext|modulant|modulante', tot):
             av.append("Hi ha caldera però cap termòstat: el control ha de ser amb sonda exterior o termòstat modulant (RITE, IT 1.2.4.1.2.1, punt 4).")
         if not re.search(r'salida|sortida|evacuac|fums|humos|coaxial|60/100|80/125|chimenea|xemeneia|kit (de )?(salida|evacuac)', tot):

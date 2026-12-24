@@ -232,6 +232,9 @@ def interpret(entrada, ex: Execucio):
         acc = _treu_unitats(acc, ordre, estat)
         acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.fullmatch(r"(?i)\s*(pon|ponle|ponme|ponlo|posa|posa-li|posa'm|posa-hi|afegeix|afegeix-hi|añade|añadele|fes|haz|hazme|mete|metele)\s*", str(a.get('cerca', ''))))]   # «ponle 3 horas»: el verb sol no és material
         acc = _ordena_indexos(acc)
+        acc = [({'op': 'afegir', 'cerca': a['text'], 'quantitat': 1, 'de_regles': True, 'clausula': True}
+                if a.get('op') == 'subcontracta' and not a.get('cost') and not re.search(r'(?i)subcontract|empresa|industrial|€|euros', ordre)
+                and re.match(r"(?i)\s*(treure|retirar|desmuntar|desmontar|quitar|enderrocar|derribar)\b", str(a.get('text', ''))) else a) for a in acc]   # «treure el vàter vell» és feina nostra, no una subcontracta de 0 €
         if any(a.get('op') in ('quantitat', 'preu') for a in acc):   # «els endolls que siguin 5»: és un canvi, no material nou de les regles
             acc = [a for a in acc if not (a.get('op') == 'afegir' and a.get('de_regles') and re.search(r"(?i)\bque (sigui|siguin|sea|sean)\b|\bposa'?n\b|\bposa-n'hi\b", str(a.get('cerca', ''))))]
         if PREGUNTA.search(ordre) and not ORDRE_VERB.search(ordre):   # una pregunta no ha de tocar el pressupost

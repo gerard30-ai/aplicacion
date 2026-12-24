@@ -9,7 +9,8 @@ NUM = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro':
 FEINES = [
     {'nom': 'avaria', 'activa': r"(caldera|termo|escalfador|calentador|aire|split|bomba de calor|aerot\w*)\b.{0,40}\b(no (enc[eé]n|va|funciona|arrenca|escalfa|calienta|fa aigua calenta|refreda|enfr[ií]a)|s.ha espatllat|avaria|aver[ií]a|fa soroll|hace ruido|gotej\w*|salta|fa aigua|perd aigua|pierde agua|tira aigua|no tira|s.atura)|(avaria|aver[ií]a|mirar|revisar)\b.{0,25}\b(caldera|termo|escalfador|calentador)\b.{0,30}\b(no |espatll)",
      'no_si': r"\b(canvi\w*|cambi\w*|nova|nou|nueva|nuevo|substitu\w*|posar|instal\w*)\b.{0,30}\b(caldera|termo|escalfador|calentador|aire|split)",
-     'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador')},
+     'partides': [("Visita de diagnosi d'avaria (caldera, termo, escalfador o aire)", 1)], 'treu': r'.', 'receptes': ('termo', 'escalfador'),
+     'extres': [(r"c[aà]rreg\w* (de )?gas|carregar gas|recarg\w* (de )?gas|cargar gas", "Càrrega de gas refrigerant R32 (per kg)", 1)]},
     {'nom': 'cisterna_perd', 'activa': r"(v[aà]ter|inodor\w*|cisterna|\bwc\b|tanc).{0,30}(perd|no para|gote\w*|fuit|pierde|no deja de)|(perd|pierde).{0,20}(v[aà]ter|inodor\w*|cisterna)", 'no_si': r"nou|nova|nuevo|nueva|susp[eè]s|suspendid|canviar el v[aà]ter|cambiar el inodoro",
      'partides': [("Mecanisme de cisterna (canvi)", 1)], 'treu': r"cisterna|tanque|tank|tanc|mecanism|inodor|v[aà]ter|flotador|descarga"},
     {'nom': 'amiant', 'activa': r"fibrocim\w*|uralita|amiant|asbest", 'no_si': r"^$a",
@@ -135,6 +136,7 @@ def expandeix(accions, ordre, cercador, cfg):
     treu = re.compile('(?i)' + f['treu'])
     rec = f.get('receptes') or ()
     out = [a for a in accions if not (a.get('op') == 'afegir' and ((not a.get('fix') and not a.get('recepta') and treu.search(str(a.get('cerca', '')).strip()) and not (f.get('mante') and re.search('(?i)' + f['mante'], str(a.get('cerca', ''))))) or a.get('recepta') in rec))]
+    llista += [(noms[n], q) for rx, n, q in f.get('extres', ()) if n in noms and re.search('(?i)' + rx, ordre)]   # el que l'ordre diu a més de la visita («i carregar gas»)
     for p, q in llista:
         c = BIB.candidat(p, cercador, cfg)
         out.append({'op': 'afegir', 'cerca': c['descripcio'], 'quantitat': q, 'candidats': [c], 'triat': 0, 'fix': True, 'recepta': 'feina'})
