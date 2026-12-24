@@ -122,7 +122,7 @@ def _generic(V, versio, sortida, emp):
     # --- client i obra
     cli = [x for x in (V.get('client') or []) if x]
     et = lambda txt: f"<font size=7.5 color='#6b7078'><b>{txt}</b></font><br/>"
-    cc = Paragraph(et('CLIENT') + (f"<font size=11><b>{X(cli[0])}</b></font><br/>" + '<br/>'.join(X(x) for x in cli[1:]) if cli else '') + (f"<br/>{X(V.get('telefons', ''))}" if V.get('telefons') else '') + (f"<br/>NIF {X(V.get('nif', ''))}" if V.get('nif') else ''), s(leading=14))
+    cc = Paragraph(et('CLIENT') + (f"<font size=11><b>{X(cli[0])}</b></font><br/>" + '<br/>'.join(X(x) for x in cli[1:]) if cli else '') + (f"<br/>{X(V.get('telefons', ''))}" if V.get('telefons') else '') + (f"<br/>NIF {X(V.get('nif', ''))}" if V.get('nif') else '') + (f"<br/>{X(V.get('email', ''))}" if V.get('email') else ''), s(leading=14))
     co = Paragraph(et('OBRA' if ca else 'OBRA') + f"<font size=11><b>{X(V.get('titol') or '')}</b></font>", s(leading=14)) if V.get('titol') else ''
     tc = Table([[cc, co]], colWidths=[W * .5, W * .5])
     tc.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), suau), ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 10),

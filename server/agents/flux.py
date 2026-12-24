@@ -362,9 +362,9 @@ def combina(model, regl, demana_partida=False, ordre=''):
                     if len(c) > 3 and not re.search(r'(?i)instal.laci|electric|el[eè]ctric|aigua|agua|desgu|desag|fontaner|lampister', c) and normalitza(c).split()[-1][:5] not in ja_]
     rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
     if rd: return [rd]
-    ri = next((a for a in regl if a['op'] == 'iva'), None)
+    ri = next((a for a in regl if a['op'] in ('iva', 'validesa', 'pagament')), None)
     if ri: return [ri]   # «posa l'IVA al 10 %»: és una dada del pressupost, no material
-    if regl and all(a['op'] == 'client' for a in regl) and any(a.get('telefon') or a.get('nif') for a in regl):   # «el telèfon del client és…»: res de material
+    if regl and all(a['op'] == 'client' for a in regl) and any(a.get('telefon') or a.get('nif') or a.get('email') or a.get('cp') for a in regl):   # «el telèfon del client és…»: res de material
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quantitat', 'preu', 'treure')]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
     for a in out:   # «el client vol...»: «client» no és el nom del client
         if a.get('op') == 'client' and re.fullmatch(r"(?i)\s*(el |la |al |del )?(client[ea]?|senyor[a]?|se[ñn]or[a]?|propietari[a]?|propietari[oa]|ve[iï]n[a]?|veí|vecin[oa])\s*", str(a.get('nom') or '')): a.pop('nom', None)
@@ -417,11 +417,20 @@ def regles(ordre):
     miva = re.search(r"(?i)\b(?:l'|el\s+)?i\.?v\.?a\.?\s*(?:al|del|a|de|en|=)?\s*(\d{1,2})\s*%?|(\d{1,2})\s*%\s*(?:d'|de\s+)i\.?v\.?a", o)
     if miva and int(miva.group(1) or miva.group(2)) in (0, 4, 10, 21): return [{'op': 'iva', 'iva': int(miva.group(1) or miva.group(2))}]   # «posa l'IVA al 10 %» (reforma d'habitatge)
     if re.search(r"(?i)\biva\s+(?:reduït|reduit|reducido|del deu|del diez)\b", o): return [{'op': 'iva', 'iva': 10}]
+    mval = re.search(r"(?i)\b(?:v[aà]lid|validesa|validez|caduca\w*)\b\D{0,25}(\d{1,3})\s*(dies|días|dias|mesos|meses|mes)\b", o)
+    if mval: return [{'op': 'validesa', 'dies': int(mval.group(1)) * (30 if mval.group(2).lower().startswith('mes') else 1)}]
+    if re.search(r"(?i)\b(pagament|pago|forma de pag\w*|es paga|se paga|cobr\w*)\b", o) and re.search(r"\d{1,3}\s*%", o) and not re.search(r'(?i)descompte|descuento|comissi|iva|financ', o):
+        trossos = [t.strip(' .,:;') for t in re.split(r"(?i),|;|\s+i\s+(?=\d)|\s+y\s+(?=\d)|\s+i\s+(?=el\s+\d)", re.sub(r"(?i)^.*?(?:pagament|pago|forma de pag\w*|es paga|se paga|cobr\w*)\s*:?\s*", '', o)) if re.search(r'\d{1,3}\s*%', t)]
+        if trossos: return [{'op': 'pagament', 'linies': [t[:1].upper() + t[1:] for t in trossos]}]   # «pagament: 50 % a l'inici i 50 % en acabar»
+    mmail = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", o)
+    if mmail and re.search(r"(?i)correu|e-?mail|mail|correo", o): acc.append({'op': 'client', 'email': mmail.group(0).lower()}); o = o.replace(mmail.group(0), ' ')
+    mcp = re.search(r"(?i)\b(?:codi postal|c[oó]digo postal|c\.?p\.?)\s*(?:és|es|:|=|del client\w*|de la client\w*)?\s*(?:és|es)?\s*(\d{5})\b", o)
+    if mcp: acc.append({'op': 'client', 'cp': mcp.group(1)}); o = o.replace(mcp.group(0), ' ')
     mtel = re.search(r"(?i)\b(?:tel[eèé]fon\w*|m[oòó]bil|m[oó]vil|tlf\.?|tel\.)\s*(?:del client\w*|de la client\w*|del cliente|de la cliente)?\s*(?:és|es|:|=)?\s*((?:\+?\d[\d\s.]{7,14}\d))", o)
     if mtel: acc.append({'op': 'client', 'telefon': re.sub(r'[\s.]', '', mtel.group(1))}); o = o.replace(mtel.group(0), ' ')
     mnif = re.search(r"(?i)\b(?:nif|dni|nie|cif)\s*(?:del client\w*|de la client\w*|del cliente)?\s*(?:és|es|:|=)?\s*([0-9XYZ]\d{7}[A-Z]|[A-HJNP-SUVW]\d{7}[0-9A-J])\b", o)
     if mnif: acc.append({'op': 'client', 'nif': mnif.group(1).upper()}); o = o.replace(mnif.group(0), ' ')
-    if (mtel or mnif) and not re.search(r'[A-Za-zÀ-ú]{4,}', re.sub(r"(?i)\b(el|la|del|de|client\w*|cliente|és|es|i|y|seu|su)\b", '', o)): return acc
+    if (mtel or mnif or mmail or mcp) and not re.search(r'[A-Za-zÀ-ú]{4,}', re.sub(r"(?i)\b(el|la|del|de|client\w*|cliente|és|es|i|y|seu|su|correu|correo|e-?mail|mail|electr\w*|codi|c[oó]digo|postal|tel[eèé]fon\w*|m[oòó]bil|nif|dni)\b", '', o)): return acc
     mdte = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)\s*(?:de\s+)?(?:descompte|descuento|dte|rebaixa|rebaja|menys|menos)|(?:descompte|descuento|rebaixa|rebaja|dte\.?)\s*(?:d'un |de un |del |de l'|de |d')?\s*(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|por ?ciento)", o)
     if mdte and not re.search(r'(?i)comissi', o):   # «un 10 % de descompte»: sobre tot el pressupost, sense el model (que l'aplica línia a línia i s'equivoca)
         return [{'op': 'descompte_global', 'percentatge': float((mdte.group(1) or mdte.group(2)).replace(',', '.'))}]
@@ -1281,7 +1290,7 @@ def redacta(entrada, ex: Execucio):
                 l['q'] = a['quantitat']; fets.append(f"{l['art']}: quantitat {a['quantitat']:g}")
             elif op == 'preu' and a.get('preu') is not None:
                 l['p'] = a['preu']; l.pop('sub', None); fets.append(f"{l['art']}: preu {a['preu']:.2f} €")
-        elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon') and not a.get('nif'):
+        elif op == 'client' and not _valid(a.get('nom')) and not _valid(a.get('adreca')) and not a.get('telefon') and not a.get('nif') and not a.get('email') and not a.get('cp'):
             continue
         elif op == 'client':
             cl = d['client']; abans = list(cl)
@@ -1295,7 +1304,25 @@ def redacta(entrada, ex: Execucio):
             if cp and GEO.linia_cp(cp): cl[3] = GEO.linia_cp(cp)
             if a.get('telefon'): d['telefons'] = a['telefon']; fets.append(f"telèfon {a['telefon']}")
             if a.get('nif'): d['nif'] = a['nif'].upper(); fets.append(f"NIF {d['nif']}")
+            if a.get('email'): d['email'] = a['email']; fets.append(f"correu {a['email']}")
+            if cp and GEO.linia_cp(cp) and not any(_valid(a.get(k)) for k in ('nom', 'adreca', 'poblacio')): fets.append(f"codi postal {cp}")
             if cl[0] and cl != abans: fets.append(f"client {cl[0]}")
+        elif op in ('validesa', 'pagament'):
+            cond = list(d.get('condicions') or M.COND.get(d.get('idioma') or 'ca', M.COND['ca']))
+            if isinstance(cond, str): cond = cond.split('\n')
+            ca_ = (d.get('idioma') or 'ca') != 'es'
+            if op == 'validesa' and a.get('dies'):
+                nova = (f"VALIDESA DE L'OFERTA {int(a['dies'])} DIES" if ca_ else f"VALIDEZ DE LA OFERTA {int(a['dies'])} DÍAS")
+                i_ = next((i for i, x in enumerate(cond) if re.search(r'(?i)validesa|validez', str(x))), None)
+                if i_ is None: cond.insert(0, nova)
+                else: cond[i_] = nova
+                fets.append(f"validesa {int(a['dies'])} dies")
+            elif op == 'pagament' and a.get('linies'):
+                resta = [x for x in cond if not re.search(r'\d{1,3}\s*%', str(x))]
+                while resta and not str(resta[-1]).strip(): resta.pop()
+                cond = resta + [''] + [str(x).upper().rstrip('.') + '.' for x in a['linies']]
+                fets.append('forma de pagament: ' + '; '.join(a['linies']))
+            d['condicions'] = cond
         elif op == 'iva' and a.get('iva') is not None and 0 <= float(a['iva']) <= 21:
             d.setdefault('tarifes', {})['iva'] = float(a['iva']) / 100; fets.append(f"IVA al {float(a['iva']):g} %")
         elif op == 'financiacio':

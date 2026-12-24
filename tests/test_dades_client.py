@@ -15,3 +15,10 @@ def test_veu_i_quantitats():
     o = 'no, que siguin 5 endolls'
     r = flux.combina([{'op': 'quantitat', 'quin': '2.1', 'quantitat': 5}, {'op': 'quantitat', 'quin': 'ma_obra.oficial', 'quantitat': 3.33}], flux.regles(o), ordre=o)
     assert not any(str(a.get('quin', '')).startswith('ma_obra') for a in r)
+
+
+def test_condicions_i_contacte():
+    assert flux.regles('el pressupost és vàlid 15 dies') == [{'op': 'validesa', 'dies': 15}]
+    assert flux.regles("pagament: 50% a l'inici i 50% en acabar") == [{'op': 'pagament', 'linies': ["50% a l'inici", '50% en acabar']}]
+    assert flux.regles('el correu de la clienta és laia@example.com') == [{'op': 'client', 'email': 'laia@example.com'}]
+    assert flux.regles('el codi postal és 08201') == [{'op': 'client', 'cp': '08201'}]
