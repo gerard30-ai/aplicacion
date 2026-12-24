@@ -23,6 +23,10 @@ app.mount('/static', StaticFiles(directory=WEB), name='static')
 
 @app.middleware('http')
 async def sense_memoria_cau(request, call_next):
+    try: mida = int(request.headers.get('content-length') or 0)
+    except ValueError: mida = 0
+    if mida > 220 * 1024 * 1024:   # cap enviament legítim passa d'aquí (10 fitxers de 20 MB): no s'arriba a llegir a memòria
+        return seg.capcaleres(JSONResponse({'detail': 'Enviament massa gran'}, status_code=413))
     r = await call_next(request)
     if request.url.path.startswith('/static/') or not request.url.path.startswith('/api/'):
         r.headers['Cache-Control'] = 'no-cache'   # el navegador revalida: mai s'executa un app.js vell després d'una actualització

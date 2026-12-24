@@ -456,6 +456,8 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     m = re.search(r'(?i)\bcable\b(?:\s+de)?\s+(\d+(?:[.,]\d+)?)\s*(?:mm2?|mm²|quadrats|cuadrados)?\b', q)
     if m and not re.search(r'\d\s*[xXgG]\s*\d|desnud|\bnu\b|terra|tierra|armad|solar|rv-?k|manguera', q, re.I):
         q = q[:m.start()] + f"cable LHA H07Z1-K {m.group(1)}mm" + q[m.end():]
+    if re.search(r'(?i)\baplics?\b|\bapliques?\b', q) and not re.search(r'(?i)pistola|silicon', q):
+        q = 'aplique exterior pared' if re.search(r'(?i)estanc|exterior|terrass|terraza|jard|fa[çc]ana|fachada|ip\s?\d', q + ' ' + (ctx or '')) else 'aplique pared'   # «aplic» no és «aplicadora»
     if re.search(r'(?i)\b(aixet\w*|grifo\w*|monocomand\w*)\b.*\btermost[aàá]ti[cq]', q):
         q = 'termostatica ducha' if not re.search(r'(?i)banyera|ba[ñn]era', q) else 'termostatica bañera'   # «aixetes termostàtiques» = termostàtica de dutxa
     fvc = re.search(r'(?i)\b(plaques?|placas?|panells?|panel(?:es)?|m[oò]duls?)\b(?: solars?| fotovolt\w*)?\s*(?:de\s+)?(\d{3})\s*wp?\b', q)
@@ -678,7 +680,7 @@ def cerca(entrada, ex: Execucio):
         from ..pressupost import biblioteca as BIB_
         trobats = 0
         for a in fr:
-            p_ = BIB_.per_feina(a.get('cerca', ''))
+            p_ = BIB_.per_feina(a.get('cerca', ''), entrada.get('ordre', ''))
             if p_:
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
                 qf = BIB_.quantitat_frase(a.get('cerca', ''))

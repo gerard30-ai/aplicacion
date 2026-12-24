@@ -250,10 +250,22 @@ def _arrels(text):
 
 
 _GENERIC = {'canvi', 'repara', 'punt', 'instal', 'revisi', 'muntat', 'nou', 'nova', 'aparel', 'linia', 'circui'}
-_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|obra\b|provisional|terrassa")
+_EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|estanc|piscina|local|obra\b|provisional|terrassa|suspès|suspes|encastad")
 
 
-def per_feina(text):
+def per_feina(text, ordre=''):
+    """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
+    p = _per_feina(text, ordre)
+    if p: return p
+    for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+'):
+        t2 = re.split(tall, text or '', maxsplit=1, flags=re.I)[0]
+        if t2 != text and len(t2.split()) >= 2:
+            p = _per_feina(t2, ordre)
+            if p: return p
+    return None
+
+
+def _per_feina(text, ordre=''):
     """La partida de la biblioteca que és clarament la feina d'una frase curta, o None.
     Cal que hi siguin totes les paraules importants (o 2 de cada 3), els números de la frase, i no només paraules genèriques («canviar», «reparar»)."""
     q = _arrels(text)
@@ -266,6 +278,7 @@ def per_feina(text):
     for p in carrega():
         n = _arrels(p['nom']); ns = set(n)
         if any(x not in ns for x in qs if re.fullmatch(r'\d+(p\d+)?', x)): continue
+        if re.search(r'(?i)regat|encast|empotr', (ordre or '') + ' ' + (text or '')) and re.search(r'(?i)superf[ií]cie', p['nom']): continue   # amb regata és encastat
         hc = clau & ns
         if not hc or len(hc) / len(clau) < (1 if len(clau) <= 2 else 0.66): continue
         sc = (len(hc) / len(clau), 0 if _EXTRA.search(p['nom']) and not _EXTRA.search(text) else 1, len(qs & _GENERIC & ns), len(lloc & ns), len(qs & ns) / len(qs),

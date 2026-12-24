@@ -226,3 +226,10 @@ def test_descompte_global():
     assert regles('fes-ho una mica més barat, un 10 per cent de descompte') == [{'op': 'descompte_global', 'percentatge': 10.0}]
     assert regles('aplica un descompte del 5%') == [{'op': 'descompte_global', 'percentatge': 5.0}]
     assert regles('posa 3 hores més') != [{'op': 'descompte_global', 'percentatge': 3.0}]
+
+
+def test_aplic_i_feina_amb_cua():
+    from server.pressupost import biblioteca as B
+    from server.agents import flux
+    assert flux.tradueix_cerca('aplic estanc') == 'aplique exterior pared'
+    assert B.per_feina('posar un extractor al bany que no té finestra')['nom'].startswith('Extractor de bany')
