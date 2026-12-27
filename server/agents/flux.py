@@ -317,6 +317,8 @@ def combina(model, regl, demana_partida=False, ordre=''):
     """El model entén ordres lliures, però un model petit s'equivoca amb el client i la mà d'obra:
     per a aquests dos camps manen les regles (deterministes)."""
     out = [a for a in model if not (a.get('op') == 'afegir' and MO_PARAULES.search(a.get('cerca', '')))]
+    if not re.search(r"(?i)subcontract|subcontrat|altra empresa|otra empresa|un industrial|que ho fa|que lo hace|em cobra|me cobra|externa", ordre or ''):   # «tirar un tabique»: el model a vegades en fa una subcontracta sense preu
+        out = [{'op': 'afegir', 'cerca': a.get('text') or a.get('nom') or '', 'quantitat': 1, 'de_regles': True, 'clausula': True} if a.get('op') == 'subcontracta' and not float(a.get('cost') or a.get('preu') or 0) and (a.get('text') or a.get('nom')) else a for a in out]
     # «no, que siguin 5 endolls»: el model a vegades retoca les hores amb un «quantitat» a «ma_obra.oficial», que acabava canviant una línia
     mo_q = [a for a in out if a.get('op') in ('quantitat', 'preu') and re.match(r'(?i)\s*(ma_obra|m[aà] d.obra|mano de obra|oficial|ajudant|ayudante)', str(a.get('quin', '')))]
     if mo_q:
@@ -592,6 +594,10 @@ def _vol_linia(a, entrada):
 def tradueix_cerca(q, ctx='', cfg_=None):
     cfg_ = cfg_ or {}
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
+    mmod = re.search(r'(?i)(\d{1,2})\s*(?:m[oò]duls|m[oó]dulos|mod\b|m\b)', q)
+    if mmod and re.search(r'(?i)quadre|cuadro|caixa|caja|porta|puerta|superf[ií]ci|encastar|empotrar', q) and not re.search(r'(?i)diferencial|magnet|autom', q):
+        q = f"caja distribucion {'empotrar' if re.search(r'(?i)encast|empotr', q) else 'superficie'} {mmod.group(1)} modulos"   # «quadre de 18 mòduls amb porta» / «porta per quadre 18 mòduls»
+    if re.search(r'(?i)^regletes? de connexi|^regletas? de conexi', q.strip()): q = 'regleta conexion 12 polos'
     if re.search(r'\b(manguera|m[aà]nega)\b', q, re.I) and re.search(r'\d\s*[xXgG]\s*\d', q):
         q = re.sub(r'(?i)\b(manguera|m[aà]nega)\b', 'cable RV-K', q)
         q = re.sub(r'(\d)\s*[xX]\s*(\d)', r'\1G\2', q)   # 3x2,5 -> 3G2,5 (com surt al catàleg)
@@ -837,7 +843,11 @@ def cerca(entrada, ex: Execucio):
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
             if a.get('op') == 'afegir' and not a.get('candidats') and re.match(r'(?i)\s*(la |de )?pot[eè]ncia\b', str(a.get('cerca', ''))): a['cerca'] = 'ampliació de ' + str(a['cerca']).strip()
-    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and not a.get('recepta') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)\btermo|escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r"(?i)\bantena|repetidor|\bwifi\b|\bmesh\b|presa de tel|toma de tel|cable de xarxa|cable de red|\brj11\b|\bs[oò]col|\brodapi|\bz[oó]calo|\bpunts? de llum\b|\bpuntos? de luz\b|\bport(a|es) (interior|de pas|blindad|d'entrada)|\bpuertas? (interior|de paso|blindad|de entrada)|azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp", str(a.get('cerca', ''))))]
+    if re.search(r'(?i)\bcanvi|\bcambi|substitu|sustitu', entrada.get('ordre', '')) and not re.search(r'(?i)\bnou\b|nous\b|nuevos?\b|posar|poner|afegir|a[ñn]adir', entrada.get('ordre', '')):
+        for a in accions:   # «cambiar 6 enchufes»: el model ha escrit només «enchufe»; és la partida de canvi, no un mecanisme solt
+            if a.get('op') == 'afegir' and not a.get('candidats') and not a.get('de_regles') and re.fullmatch(r'(?i)\s*(enchufes?|endolls?|interruptor(es|s)?|conmutador(es)?|commutador(s)?)\s*', str(a.get('cerca', ''))):
+                a['de_regles'] = True
+    fr = [a for a in accions if a.get('op') == 'afegir' and not a.get('candidats') and not a.get('recepta') and ((a.get('de_regles') and (curta or a.get('clausula'))) or (re.search(r'(?i)\bsplits?\b', str(a.get('cerca', ''))) and re.search(r'(?i)frigor', str(a.get('cerca', ''))) and not (set(normalitza(entrada.get('ordre', '')).split()) & MARQUES_NOMS)) or (a.get('hereta_q') and re.search(r'(?i)\btermo|escalfador|calentador|finestr|ventan|balconer|persian|porta|puerta', str(a.get('cerca', '')))) or re.search(VERB_FEINA, str(a.get('cerca', ''))) or re.match(r'(?i)ampliació de pot', str(a.get('cerca', ''))) or re.search(r"(?i)\bjard[ií]|piscin|depurador|fa[çc]ana|fachada|enterrad|\bantena|repetidor|\bwifi\b|\bmesh\b|presa de tel|toma de tel|cable de xarxa|cable de red|\brj11\b|\bs[oò]col|\brodapi|\bz[oó]calo|\bpunts? de llum\b|\bpuntos? de luz\b|\bport(a|es) (interior|de pas|blindad|d'entrada)|\bpuertas? (interior|de paso|blindad|de entrada)|azulej|rajol|baldos|tabique|\benv[aà]\b|pladur|fals sostre|falso techo|parquet|\balarma\b|gravador|grabador|(inodor|inodoro|v[aà]ter|wc).{0,12}susp", str(a.get('cerca', ''))))]
     if fr:
         from ..pressupost import biblioteca as BIB_
         trobats = 0
@@ -868,6 +878,7 @@ def cerca(entrada, ex: Execucio):
                 cua = re.split(r'(?i)\s+(?:amb|con)\s+(?:un |una |el |la )?', txt_, maxsplit=1)
                 if len(cua) == 2 and not re.search(r'(?i)^\d|metres|metros|m2|m²', cua[1]):   # «4 càmeres amb gravador»: el gravador també és una feina
                     p2 = BIB_.per_feina(cua[1], entrada.get('ordre', ''))
+                    if p2 and (set(BIB_._arrels(cua[1])) & set(BIB_._arrels(p_['nom']))): p2 = None   # «projector amb sensor»: el sensor ja va dins la partida
                     if p2 and p2['nom'] != p_['nom'] and not any(x.get('cerca') == p2['nom'].upper() for x in accions):
                         c2 = BIB_.candidat(p2, cercador(ex.usuari_id), entrada.get('config') or {})
                         extres_bib.append({'op': 'afegir', 'cerca': c2['descripcio'], 'quantitat': 1, 'candidats': [c2], 'triat': 0, 'fix': True, 'recepta': 'feina'})
@@ -1046,7 +1057,7 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
+    (r'caja (de )?distribucion|cuadro (electrico|de distribucion)', 4, 0), (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
 def _absorbeix(accions, ordre, estat=None):
     """Partides de la biblioteca que ja porten unes peces: fora les mateixes peces soltes (no dites a part)."""
     def nom(x):

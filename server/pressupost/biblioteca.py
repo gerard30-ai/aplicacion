@@ -256,6 +256,8 @@ _EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|
 
 def per_feina(text, ordre=''):
     """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
+    if re.search(r"(?i)fa[çc]ana|fachada|\bpati\b|patio|exterior|jard[ií]", text or '') and re.search(r"(?i)sensor|detector", text or '') and re.search(r"(?i)\bfocs?\b|focus|foco|llum|luz|projector|proyector|aplic", text or ''):
+        text = 'projector exterior amb sensor de moviment'   # «un focus a la façana amb sensor»
     p = _per_feina(text, ordre)
     if p: return _mida_gran(p, text)
     for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?"):
@@ -312,6 +314,8 @@ def _per_feina(text, ordre=''):
         if p.get('ofici') == 'Reformes' and not re.search(r'(?i)reform|complet|sencer|tot el|toda|todo el|integral|\bnou\b|nova\b|nuevo|nueva|de zero|de cero', (ordre or '') + ' ' + (text or '')): continue   # un paquet de reforma només si es parla de reforma
         if re.search(r'(?i)cautx', p['nom']) and not re.search(r'(?i)cautx|caucho|l[ií]quid|pintura|poliuret', (ordre or '') + ' ' + (text or '')): continue   # un terrat s'impermeabilitza amb làmina si no es diu el contrari
         if re.search(r'(?i)solars? t[eè]rmiques', p['nom']) and not re.search(r'(?i)t[eè]rmi|termosif|aigua calenta|agua caliente|\bacs\b', (ordre or '') + ' ' + (text or '')): continue   # «plaques solars» sense més és fotovoltaica
+        if re.search(r'(?i)sanejament', p['nom']) and not re.search(r'(?i)sanej|saneam|desgu|desag|clavegu|alcantar|pvc|residual|pluvial|baixant|bajante', (ordre or '') + ' ' + (text or '')): continue
+        if re.search(r'(?i)\bde reg\b', p['nom']) and not re.search(r'(?i)\breg\b|\brec\b|riego|regar|gote', (ordre or '') + ' ' + (text or '')): continue   # «una línia enterrada» per a un endoll és elèctrica
         if re.match(r'(?i)radiador el[eè]ctric', p['nom']) and not re.search(r'(?i)el[eè]ctric|oli\b|aceite|emis|endoll', (ordre or '') + ' ' + (text or '')): continue
         if re.match(r'(?i)aerot[eè]rm|calefacci[oó] completa', p['nom']) and not re.search(r'(?i)aerot|bomba de cal|calefacci|pis sencer|tot el pis|todo el piso', (ordre or '') + ' ' + (text or '')): continue   # «canviar els radiadors» no és una aerotèrmia
         if p['nom'].startswith('Rajola de paret (material') and re.search(r'(?i)alicat|enrajol', ordre or ''): continue   # «alicatar … azulejo»: material i col·locació

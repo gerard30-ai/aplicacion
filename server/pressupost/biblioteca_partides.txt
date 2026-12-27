@@ -84,6 +84,7 @@ Tira LED amb perfil d'alumini (per metre)|m|0.4|0|tira led@1@9; perfil aluminio 
 Font d'alimentació per tira LED|ud|0.3|0|fuente alimentacion led 24V@1@30
 Aplic de paret exterior|ud|0.6|0|aplique exterior led@1@35
 Projector LED exterior 50 W|ud|0.75|0|proyector led 50W@1@32
+Projector LED exterior amb sensor de moviment (façana, pati o entrada)|ud|1|0|proyector led sensor movimiento@1@45; caja estanca@1@3.5; cable RV-K 3G1,5@5@1.2|
 Lluminària d'emergència 100 lm|ud|0.5|0|emergencia led 100 lumenes@1@38
 Lluminària d'emergència 300 lm|ud|0.5|0|emergencia led 300 lumenes@1@55
 Canvi de fluorescent per pantalla LED|ud|0.5|0|pantalla estanca led 120@1@35
@@ -379,6 +380,7 @@ Línia de reg enterrada en PE 25 (per metre)|m|0.1|0.15|tubo polietileno 25@1@1.
 Aspersor o difusor de reg|ud|0.3|0|difusor riego@1@8
 Bomba de pou submergible|ud|4|2|bomba sumergible pozo@1@400; cable RV-K 3G2,5@20@2; tubo polietileno 32@20@2
 Depuradora de piscina (bomba + filtre)|ud|6|2|bomba piscina@1@300; filtro arena piscina@1@250; llave esfera 1 1/2@4@20
+Canvi de bomba de depuradora de piscina (fins a 1 CV)|ud|2.5|0|bomba piscina 1cv@1@450; racor bomba piscina@2@12|
 Canvi de bomba de piscina|ud|2|0|bomba piscina@1@300
 Quadre elèctric de piscina amb programador|ud|3|0|cuadro piscina@1@120
 Focus LED de piscina|ud|1.5|0|foco led piscina@1@120
@@ -439,6 +441,7 @@ Motorització de porta de garatge (kit motor + 2 comandaments, muntatge i connex
 Comandament a distància de porta de garatge (còpia i programació)|ud|0.3|0|!comandament porta garatge@1@35|Preu orientatiu
 Connexió de motor trifàsic (guardamotor, contactor i línia fins a 10 m)|ud|3|0|guardamotor 3P regulacion@1@120; contactor 4P 25A@1@60; cable RV-K 4G2,5@10@4|Regular el guardamotor a la intensitat de placa del motor
 Fanal de jardí (punt de llum exterior amb línia enterrada fins a 10 m)|ud|2|1|farola jardin@1@250; cable RV-K 3G2,5@10@2.2; tubo corrugado doble pared 63@10@2.5|
+Línia elèctrica enterrada (rasa feta, tub de doble paret + cable 3x2,5, per metre)|m|0.12|0.1|tubo corrugado doble pared 63@1@2.5; cable RV-K 3G2,5@1@2.2|La rasa i el tapat, a part si no la fa el client
 Rellotge astronòmic per a l'enllumenat exterior|ud|1|0|interruptor horario astronomico@1@150; contactor 2P 25A@1@40|
 
 ## Gas|Calderes i aparells de gas|3
