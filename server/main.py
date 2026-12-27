@@ -216,7 +216,16 @@ async def api_veu(audio: UploadFile = File(...), u=Depends(cal_usuari)):
         raise HTTPException(501, "La veu encara no està instal·lada al servidor (pip install faster-whisper). Mentrestant, escriu l'ordre.")
     dades = await audio.read()
     if len(dades) > 25 * 1024 * 1024: raise HTTPException(413, 'Àudio massa llarg')
-    return {'text': await asyncio.to_thread(veu.transcriu, dades)}
+    text = await asyncio.to_thread(veu.transcriu, dades)
+    print(f"Veu: {len(dades)} bytes ({audio.content_type}) -> {len(text or '')} lletres", flush=True)   # per saber què ha passat si «el micro no va»
+    return {'text': text}
+
+@app.post('/api/veu/diag')
+async def api_veu_diag(req: Request, u=Depends(cal_usuari)):
+    try: d = json.loads((await req.body())[:2000] or b'{}')
+    except Exception: d = {}
+    print('Veu (navegador):', {k: str(d.get(k))[:80] for k in ('motiu', 'mic', 'nivell', 'ms', 'error', 'mime')}, flush=True)
+    return {'ok': True}
 
 # ---------- API: configuració de l'empresa (la fase 3 hi posarà l'assistent inicial) ----------
 def config_usuari(uid):

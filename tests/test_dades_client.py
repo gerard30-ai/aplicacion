@@ -22,3 +22,12 @@ def test_condicions_i_contacte():
     assert flux.regles("pagament: 50% a l'inici i 50% en acabar") == [{'op': 'pagament', 'linies': ["50% a l'inici", '50% en acabar']}]
     assert flux.regles('el correu de la clienta és laia@example.com') == [{'op': 'client', 'email': 'laia@example.com'}]
     assert flux.regles('el codi postal és 08201') == [{'op': 'client', 'cp': '08201'}]
+
+
+def test_data_i_observacio():
+    from server.agents import flux
+    r = flux.regles('la data del pressupost que sigui el 15 de gener')
+    assert r and r[0]['op'] == 'data' and r[0]['data'].startswith('15/01/')
+    assert flux.regles('posa la fecha 3/2/2027') == [{'op': 'data', 'data': '03/02/2027'}]
+    assert flux.regles('afegeix una observació: el client deixa la clau a la veïna') == [{'op': 'observacio', 'text': 'el client deixa la clau a la veïna'}]
+    assert flux.regles('posa 3 endolls')[0]['op'] == 'afegir'

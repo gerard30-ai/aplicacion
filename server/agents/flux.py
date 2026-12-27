@@ -1,7 +1,7 @@
 """Flux d'agents que construeix i modifica un pressupost a partir d'una ordre (veu o text).
 Intèrpret -> Cercador -> Calculista -> Redactor -> Revisor -> Maquetador.
 El model d'IA (local o API) només s'usa per entendre l'ordre i triar entre candidats; preus, càlculs i regles són codi fix."""
-import json, math, os, re, copy
+import datetime, json, math, os, re, copy
 from .runner import Execucio
 from . import llm
 from .. import config as _cfg
@@ -364,7 +364,7 @@ def combina(model, regl, demana_partida=False, ordre=''):
                     if len(c) > 3 and not re.search(r'(?i)instal.laci|electric|el[eè]ctric|aigua|agua|desgu|desag|fontaner|lampister', c) and normalitza(c).split()[-1][:5] not in ja_]
     rd = next((a for a in regl if a['op'] == 'descompte_global'), None)
     if rd: return [rd]
-    ri = next((a for a in regl if a['op'] in ('iva', 'validesa', 'pagament')), None)
+    ri = next((a for a in regl if a['op'] in ('iva', 'validesa', 'pagament', 'data', 'observacio')), None)
     if ri: return [ri]   # «posa l'IVA al 10 %»: és una dada del pressupost, no material
     if regl and all(a['op'] == 'client' for a in regl) and any(a.get('telefon') or a.get('nif') or a.get('email') or a.get('cp') for a in regl):   # «el telèfon del client és…»: res de material
         out = [a for a in out if a.get('op') not in ('afegir', 'partida', 'subcontracta', 'quantitat', 'preu', 'treure')]   # el descompte el fan les regles; el model l'aplicava línia a línia (i a vegades afegia material)
@@ -419,6 +419,20 @@ def regles(ordre):
     miva = re.search(r"(?i)\b(?:l'|el\s+)?i\.?v\.?a\.?\s*(?:al|del|a|de|en|=)?\s*(\d{1,2})\s*%?|(\d{1,2})\s*%\s*(?:d'|de\s+)i\.?v\.?a", o)
     if miva and int(miva.group(1) or miva.group(2)) in (0, 4, 10, 21): return [{'op': 'iva', 'iva': int(miva.group(1) or miva.group(2))}]   # «posa l'IVA al 10 %» (reforma d'habitatge)
     if re.search(r"(?i)\biva\s+(?:reduït|reduit|reducido|del deu|del diez)\b", o): return [{'op': 'iva', 'iva': 10}]
+    mobs = re.match(r"(?i)^\s*(?:afegeix|afegir|posa|fica|apunta|añade|pon|escriu|escribe)?\s*(?:una |la )?(?:observaci(?:ones|ons|ón|on|ó|o)|nota per al client|nota al client|nota para el cliente|aclariment)\s*(?:que diu|que diga|:|-)?\s*(.{3,240})$", o)
+    if mobs: return [{'op': 'observacio', 'text': re.sub(r'(?i)^(que|de que)\s+', '', mobs.group(1).strip(' .:'))}]   # «afegeix una observació: el client posa la rajola»
+    mdat = re.search(r"(?i)\b(?:data|fecha)\b(?:\s+del\s+pressupost|\s+del\s+presupuesto)?\D{0,25}?(\d{1,2})(?:\s+de\s+|\s+d'|\s*[/-]\s*)([a-zà-ú]+|\d{1,2})(?:(?:\s+de\s+|\s+del\s+|\s*[/-]\s*)(\d{2,4}))?", o)
+    if mdat:
+        mes_ = {'gener': 1, 'enero': 1, 'febrer': 2, 'febrero': 2, 'març': 3, 'marzo': 3, 'abril': 4, 'maig': 5, 'mayo': 5, 'juny': 6, 'junio': 6, 'juliol': 7, 'julio': 7, 'agost': 8, 'agosto': 8, 'setembre': 9, 'septiembre': 9, 'octubre': 10, 'novembre': 11, 'noviembre': 11, 'desembre': 12, 'diciembre': 12}
+        mm_ = int(mdat.group(2)) if mdat.group(2).isdigit() else mes_.get(mdat.group(2).lower())
+        try:
+            hoy_ = datetime.date.today(); dd_ = int(mdat.group(1))
+            yy_ = int(mdat.group(3)) if mdat.group(3) else hoy_.year
+            if yy_ < 100: yy_ += 2000
+            f_ = datetime.date(yy_, mm_, dd_)
+            if not mdat.group(3) and (hoy_ - f_).days > 60: f_ = datetime.date(yy_ + 1, mm_, dd_)   # «el 15 de gener» dit al desembre és el gener que ve
+            return [{'op': 'data', 'data': f_.strftime('%d/%m/%Y')}]
+        except (TypeError, ValueError): pass
     mval = re.search(r"(?i)\b(?:v[aà]lid|validesa|validez|caduca\w*)\b\D{0,25}(\d{1,3})\s*(dies|días|dias|mesos|meses|mes)\b", o)
     if mval: return [{'op': 'validesa', 'dies': int(mval.group(1)) * (30 if mval.group(2).lower().startswith('mes') else 1)}]
     if re.search(r"(?i)\b(pagament|pago|forma de pag\w*|es paga|se paga|cobr\w*)\b", o) and re.search(r"\d{1,3}\s*%", o) and not re.search(r'(?i)descompte|descuento|comissi|iva|financ', o):
@@ -438,7 +452,7 @@ def regles(ordre):
         return [{'op': 'descompte_global', 'percentatge': float((mdte.group(1) or mdte.group(2)).replace(',', '.'))}]
     mcc = re.match(r"(?i)\s*(?:canvia|cambia|posa|pon|fica)\s+(?:el\s+)?client(?:a)?\s+(?:a|per|en|es|és|com|de)?\s*(.+)$", o)
     if mcc and not re.search(r'\d', mcc.group(1)): return [{'op': 'client', 'nom': mcc.group(1).strip().rstrip('.').title() if mcc.group(1).islower() else mcc.group(1).strip().rstrip('.')}]
-    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)(?:\s+(?:de|d')\s*([A-ZÀ-Ú][\wÀ-ú'·]+(?: (?:de |del |d')?[A-ZÀ-Ú][\wÀ-ú'·]+)*))?\s*:?", o)
+    m = re.search(r"(?i:\b(?:client|clienta|per a|per al|per|para|a nom de|a casa(?: de| d'| del)?|a ca(?: la| l'| la senyora| en| na)?|a cal|en casa de|a la casa de)\s+(?:la |el |en |na |l')?)([A-ZÀ-Ú][\wÀ-ú'·]+(?: [A-ZÀ-Ú][\wÀ-ú'·]+)*)(?:\s+(?:de|d')\s*([A-ZÀ-Ú][\wÀ-ú'·]+(?: (?:de |del |d')?[A-ZÀ-Ú][\wÀ-ú'·]+)*))?\s*:?", o)
     if m and re.match(r"(?i)\s*(?:canvia|cambia|substitueix|sustituye)\b", o) and re.match(r"(?i)per\b", m.group(0)): m = None   # «canvia els endolls per Simon»: és una marca
     if m: acc.append({'op': 'client', 'nom': m.group(1), **({'poblacio': m.group(2)} if m.group(2) else {})}); o = o.replace(m.group(0), ' ')   # «per a en Joan Serra de Premià»
     o = re.sub(r'(?i)^\s*(?:fes\s+(?:un\s+|el\s+)?)?(?:pressupost|presupuesto|ppto)\s+(?=\d)', '', o)
@@ -1334,6 +1348,13 @@ def redacta(entrada, ex: Execucio):
                 cond = resta + [''] + [str(x).upper().rstrip('.') + '.' for x in a['linies']]
                 fets.append('forma de pagament: ' + '; '.join(a['linies']))
             d['condicions'] = cond
+        elif op == 'data' and re.fullmatch(r'\d{2}/\d{2}/\d{4}', str(a.get('data') or '')):
+            d['data'] = a['data']; fets.append(f"data {a['data']}")
+        elif op == 'observacio' and _valid(a.get('text')):
+            cond = list(d.get('condicions') or M.COND.get(d.get('idioma') or 'ca', M.COND['ca']))
+            if isinstance(cond, str): cond = cond.split('\n')
+            cond = cond + [('OBSERVACIÓ: ' if (d.get('idioma') or 'ca') != 'es' else 'OBSERVACIÓN: ') + str(a['text']).strip().upper().rstrip('.') + '.']
+            d['condicions'] = cond; fets.append('observació afegida')
         elif op == 'iva' and a.get('iva') is not None and 0 <= float(a['iva']) <= 21:
             d.setdefault('tarifes', {})['iva'] = float(a['iva']) / 100; fets.append(f"IVA al {float(a['iva']):g} %")
         elif op == 'financiacio':

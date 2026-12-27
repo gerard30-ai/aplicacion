@@ -355,25 +355,26 @@ async function llistaMics() {
 micSel.onchange = () => localStorage.setItem('mic', micSel.value);
 llistaMics(); navigator.mediaDevices?.addEventListener?.('devicechange', llistaMics);
 const barres = [...nivell.querySelectorAll('i')];
+const diagVeu = o => { try { fetch('/api/veu/diag', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mic: micSel.selectedOptions[0]?.text || '', ...o})}); } catch (e) {} };
 mic.onclick = async () => {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) { msg(t('mic_bloquejat'), 'ia', 'error'); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { diagVeu({motiu: 'sense MediaRecorder'}); msg(t('mic_bloquejat'), 'ia', 'error'); return; }
   let s;
   try { s = await navigator.mediaDevices.getUserMedia({audio: micSel.value ? {deviceId: {exact: micSel.value}} : true}); llistaMics(); }
-  catch (x) { msg(x.name === 'NotAllowedError' ? t('sense_permis') : x.name === 'NotFoundError' ? t('sense_mic') : t('veu_error', {e: x.message}), 'ia', 'error'); return; }
+  catch (x) { diagVeu({motiu: 'getUserMedia', error: x.name + ' ' + x.message}); msg(x.name === 'NotAllowedError' ? t('sense_permis') : x.name === 'NotFoundError' ? t('sense_mic') : t('veu_error', {e: x.message}), 'ia', 'error'); return; }
   const ctx = new AudioContext(), an = ctx.createAnalyser(); ctx.createMediaStreamSource(s).connect(an); const buf = new Uint8Array(an.fftSize);
   rec = new MediaRecorder(s); trossos = []; const t0 = Date.now(); let maxNivell = 0;
   rec.ondataavailable = e => { if (e.data.size) trossos.push(e.data); };
   rec.onstop = async () => {
     s.getTracks().forEach(x => x.stop()); ctx.close(); mic.classList.remove('on'); mic.innerHTML = ic('mic'); f.classList.remove('escolta'); mic.title = t('parlar');
     if (Date.now() - t0 < 700) { estatBolaSet('', t('massa_curt')); return; }
-    if (maxNivell < 4) { msg(t('no_sentit', {m: micSel.selectedOptions[0]?.text || t('mic_defecte')}), 'ia', 'error'); estatBolaSet('', t('llest')); return; }
+    if (maxNivell < 4) { diagVeu({motiu: 'silenci', nivell: maxNivell, ms: Date.now() - t0}); msg(t('no_sentit', {m: micSel.selectedOptions[0]?.text || t('mic_defecte')}), 'ia', 'error'); estatBolaSet('', t('llest')); return; }
     estatBolaSet('pensa', t('transcrivint'));
     const fd = new FormData(); fd.append('audio', new Blob(trossos, {type: rec.mimeType || 'audio/webm'}), 'veu.webm');
     try { const r = await fetch('/api/veu', {method: 'POST', body: fd}); const d = await r.json().catch(() => ({detail: 'Error ' + r.status}));
       if (!r.ok) throw new Error(d.detail || 'Error ' + r.status);
       if (d.text && d.text.trim()) { txt.value = (txt.value.trim() ? txt.value.trim() + ' ' : '') + d.text.trim(); ajusta(); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length); estatBolaSet('', t('revisa_envia')); } else { msg(t('no_entes_veu'), 'ia', 'error'); estatBolaSet('', t('llest')); } }
-    catch (x) { msg(t('veu_error', {e: x.message}), 'ia', 'error'); estatBolaSet('', 'Error'); }
+    catch (x) { diagVeu({motiu: 'error servidor', error: x.message}); msg(t('veu_error', {e: x.message}), 'ia', 'error'); estatBolaSet('', 'Error'); }
   };
   rec.start(250); mic.classList.add('on'); mic.innerHTML = ic('stop'); mic.title = t('aturar'); f.classList.add('escolta'); estatBolaSet('escolta', t('escoltant'));
   (function niv() { if (rec.state !== 'recording') { bola.style.setProperty('--nivell', 1); return; }
