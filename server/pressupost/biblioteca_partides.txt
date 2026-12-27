@@ -500,6 +500,7 @@ Beurada, rejuntat i neteja d'obra|m²|0.05|0.1|junta ceramica@0.3@2|
 ## Pintor|Pintura|0
 Pintura plàstica de parets i sostres (2 mans)|m²|0.12|0|pintura plastica blanca@0.3@5|
 Pintura antifongs per a cuina o bany (2 mans)|m²|0.15|0|pintura antimoho@0.3@9|
+Pintura de façana (neteja, fons i 2 mans de pintura acrílica o pliolite)|m²|0.22|0.1|!pintura de facana exterior@0.35@12; !fixador o fons@0.15@6|Sense bastida; si cal bastida o plataforma, a part
 Protecció i tapat de mobles i terres|ud|0|1.5|plastico proteccion@1@15; cinta carrocero@2@3|
 
 ## Fusteria|Mobles de cuina|0

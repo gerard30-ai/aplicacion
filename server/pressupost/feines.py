@@ -149,7 +149,10 @@ def partides(f, ordre):
     if f['nom'] == 'persiana_motor':
         m = re.search(r"(?i)(\d+|dues|dos|tres|quatre|cuatro|cinc|cinco|sis|seis)\s+persian", ordre)
         n = (int(m.group(1)) if m.group(1).isdigit() else {**NUM, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6}.get(m.group(1).lower(), 1)) if m else 1
-        return [(f['partides'][0][0], n), (f['partides'][1][0], n)]
+        out = [(f['partides'][0][0], n), (f['partides'][1][0], n)]
+        if re.search(r"(?i)\b(canvi\w*|cambi\w*|substitu\w*|sustitu\w*|nova|nueva|lames|lamas)\b.{0,30}\bpersian|\bpersian\w*\s+(nova|nueva|noves|nuevas)", ordre):
+            out.insert(0, ("Persiana d'alumini amb caixa (canvi de lames)", n))   # «canviar la persiana i motoritzar-la»: la persiana també
+        return out
     if f['nom'] == 'banyera_plat':
         m = re.search(r'(\d{2,3})\s*(?:x|per|por)\s*(\d{2,3})', ordre)
         m1 = re.search(r"(?i)\b(plat|plato)\b.{0,25}?\b(\d{3})\b", ordre)

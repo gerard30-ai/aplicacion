@@ -342,6 +342,8 @@ def combina(model, regl, demana_partida=False, ordre=''):
         ja_ret = any(re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar|retirada|desmuntatge|desmontaje)\b', str(a.get('cerca', ''))) for a in out if a.get('op') == 'afegir')
         if not ja_ret:
             out += [{**a, 'de_regles': True, 'clausula': True} for a in regl if a.get('op') == 'afegir' and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(a.get('cerca', ''))) and re.search(r'(?i)\b(vell|vella|vells|velles|antic|antiga|viejo|vieja|viejos|antiguo)\b', str(a.get('cerca', '')))]
+        if not any(re.search(r'(?i)enderroc|derrib|tirar|demoli', str(a.get('cerca', '')) + ' ' + str(a.get('text', ''))) for a in out if a.get('op') in ('afegir', 'subcontracta')):   # «enderrocar un envà i fer-ne un de pladur»: el model de vegades només posa el nou
+            out += [{**a, 'de_regles': True, 'clausula': True} for a in regl if a.get('op') == 'afegir' and re.match(r'(?i)\s*(enderroc\w*|derrib\w*|tirar|demoli\w*)\b', str(a.get('cerca', ''))) and re.search(r'(?i)env[aà]|tabique|paret|pared|muret|barana', str(a.get('cerca', '')))]
     rp = [a for a in regl if a.get('recepta')]
     if rp:   # recepta curta (circuit de plaques): mana sobre el que hagi inventat el model per a la mateixa frase
         out = [a for a in out if not (a.get('op') == 'afegir' and (a.get('recepta') or re.search(r'(?i)circuit|plaques?|placa|vitro|inducci', a.get('cerca', ''))))] + rp   # (sense duplicar la recepta)
@@ -609,6 +611,10 @@ def tradueix_cerca(q, ctx='', cfg_=None):
     cfg_ = cfg_ or {}
     """Com parla un instal·lador -> com surt al catàleg: «manguera 3x2,5» és cable multipolar, no una mànega de reg."""
     mmod = re.search(r'(?i)(\d{1,2})\s*(?:m[oò]duls|m[oó]dulos|mod\b|m\b)', q)
+    if not mmod and re.search(r'(?i)^\s*(caixa|caja|quadre|cuadro|porta|puerta)\b', q) and not re.search(r'(?i)estanc|portaesquem|registre|registro|mecanisme|universal|empalme|derivaci', q):
+        mmod = re.search(r'(?i)(\d{1,2})\s*(?:m[oò]duls|m[oó]dulos)', ctx or '')
+    elif not mmod and re.search(r'(?i)portaesquem', q) and not re.search(r'(?i)portaesquem|porta.?planos', ctx or '') and re.search(r'(?i)\b(amb|con) porta|con puerta', ctx or ''):
+        mmod = re.search(r'(?i)(\d{1,2})\s*(?:m[oò]duls|m[oó]dulos)', ctx or '')   # «Quadre de 18 mòduls amb porta…»: el model ha escrit només «porta del quadre»
     if mmod and re.search(r'(?i)quadre|cuadro|caixa|caja|porta|puerta|superf[ií]ci|encastar|empotrar', q) and not re.search(r'(?i)diferencial|magnet|autom', q):
         q = f"caja distribucion {'empotrar' if re.search(r'(?i)encast|empotr', q) else 'superficie'} {mmod.group(1)} modulos"   # «quadre de 18 mòduls amb porta» / «porta per quadre 18 mòduls»
     if re.search(r'(?i)^regletes? de connexi|^regletas? de conexi', q.strip()): q = 'regleta conexion 12 polos'
@@ -875,6 +881,10 @@ def cerca(entrada, ex: Execucio):
                 vb_ = re.search(VERB_FEINA, re.sub(r'(?i)^[^:]{0,60}:\s*', '', entrada.get('ordre', '')))
                 if vb_: txt_ = vb_.group(0).strip() + ' ' + txt_
             p_ = BIB_.per_feina(txt_, entrada.get('ordre', ''))
+            cap_ = re.split(r'(?i)\s+(?:amb|con)\s+', txt_, maxsplit=1)
+            if p_ and len(cap_) == 2 and len(cap_[0].split()) >= 2:   # «4 fanals amb rellotge astronòmic»: la feina és el fanal, el rellotge va a part
+                pc_ = BIB_.per_feina(cap_[1], entrada.get('ordre', '')); ph_ = BIB_.per_feina(cap_[0], entrada.get('ordre', ''))
+                if pc_ and pc_['nom'] == p_['nom'] and ph_ and ph_['nom'] != p_['nom']: p_ = ph_
             if p_:
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
                 o_ = entrada.get('ordre', '')
