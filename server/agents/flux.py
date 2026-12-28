@@ -399,6 +399,12 @@ def combina(model, regl, demana_partida=False, ordre=''):
         # «... i treure la xemeneia vella»: una altra feina de la mateixa frase (no és el que es canvia) també hi va
         out += [{**a, 'de_regles': True} for a in regl if a.get('op') == 'afegir' and not a.get('hereta_q') and a not in out and not toca(a.get('cerca'))
                 and re.match(r'(?i)\s*(treure|retirar|desmuntar|desmontar|quitar)\b', str(a.get('cerca', '')))]
+    if not MO_PARAULES.search(ordre or '') and not re.search(r'(?i)\bh\b|preu tancat|precio cerrado|\d+\s*€', ordre or ''):
+        out = [a for a in out if not (a.get('op') == 'ma_obra' and a not in regl)]   # «…de 30 m2»: el model de vegades posa 30 h d'oficial
+    if re.match(r'(?i)\s*(pintar|envernissar|barnissar|lacar|esmaltar)\b', ordre or '') and any(re.match(r'(?i)\s*(bote|pot|pintura|esmalt|vern[ií]s|barniz|laca)\b', str(a.get('cerca', ''))) for a in out if a.get('op') == 'afegir' and not a.get('de_regles')):
+        rp_ = [{**a, 'de_regles': True} for a in regl if a.get('op') == 'afegir' and re.match(r'(?i)\s*(pintar|envernissar|barnissar|lacar|esmaltar)\b', str(a.get('cerca', '')))]
+        if rp_:   # «pintar 5 portes de color blanc»: és la feina de pintar portes, no 5 pots de pintura
+            out = [a for a in out if not (a.get('op') == 'afegir' and not a.get('de_regles') and re.match(r'(?i)\s*(bote|pot|pintura|esmalt|vern[ií]s|barniz|laca)\b', str(a.get('cerca', ''))))] + [a for a in rp_ if a not in out]
     for a in out:
         if a.get('op') == 'afegir':
             if not a.get('quantitat'): a['quantitat'] = 1
@@ -849,7 +855,7 @@ def cerca(entrada, ex: Execucio):
     except Exception as e_: ex.log('cercador', f'Feina de lampista: error {e_}')
     # el model no ha sabut quin material posar i les regles han partit la frase («desembussar la pica», «cal obrir», «reparar»):
     # cada tros que és clarament una feina de la biblioteca hi va com a partida; els trossos sense sentit, fora
-    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar|treure|retirar|quitar|desmuntar|desmontar|purgar|augmentar|aumentar|ampliar|connectar|conectar|enderrocar|alicatar|enrajolar|derribar)\b"
+    VERB_FEINA = r"(?i)^\s*(?:(?:a l[a']?|al|a la|en el|en la)\s*\w+\s+)?(?:cal\s+|hay que\s+|s'ha de\s+|vull\s+|quiero\s+|volen\s+)?(canviar|cambiar|revisar|reparar|arreglar|desembussar|desatascar|netejar|limpiar|instal.lar|instalar|muntar|montar|posar|poner|localitzar|buscar|treure|retirar|quitar|desmuntar|desmontar|purgar|augmentar|aumentar|ampliar|connectar|conectar|enderrocar|alicatar|enrajolar|derribar|pintar|envernissar|barnissar|lacar|esmaltar|arrebossar|lliscar|fer|hacer|reformar|impermeabilitzar|impermeabilizar|tapar|obrir|abrir)\b"
     her = [a for a in accions if a.get('op') == 'afegir' and a.get('hereta_q')]
     if not her:   # el model ha fet el canvi pel seu compte: es queda el primer aparell que digui el mateix
         for r_ in regles(entrada.get('ordre', '')):
@@ -876,6 +882,9 @@ def cerca(entrada, ex: Execucio):
             txt_ = str(a.get('cerca', ''))
             if re.search(r"(?i)\b\w+-ne\s+(un|una|dos|dues)\b", txt_) and ant:   # «enderrocar un envà … i fer-ne un de pladur»: el «-ne» és l'envà
                 txt_ = txt_ + ' ' + ant.split(' ', 1)[-1]
+            if len(txt_.split()) == 1 and ant:   # «treure el gotelé del menjador i pintar-lo»: «pintar» és el menjador
+                llocs_ = [w for w in ant.split() if normalitza(w)[:6] in BIB_._LLOC]
+                if llocs_: txt_ = txt_ + ' ' + ' '.join(llocs_)
             ant = str(a.get('cerca', ''))
             if a.get('de_regles') and not re.search(VERB_FEINA, txt_) and not re.match(r"(?i)\s*(\w+-(ne|hi|lo|la|los|les|li)\b|fer|fes|hacer|haz)\b", txt_):   # «cambiar 6 enchufes y 2 interruptores»: les regles han deixat «interruptores» sense el verb
                 vb_ = re.search(VERB_FEINA, re.sub(r'(?i)^[^:]{0,60}:\s*', '', entrada.get('ordre', '')))

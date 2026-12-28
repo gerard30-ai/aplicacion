@@ -496,11 +496,31 @@ Porta corredissa encastada (armadura + porta)|ud|6|4|armazon puerta corredera@1@
 Porta interior o de pas (porta + bastiment, canvi)|ud|3|1|puerta interior@1@180|
 Enguixat i lliscat de parets o sostre|m²|0.3|0.1|yeso@8@0.3|
 Beurada, rejuntat i neteja d'obra|m²|0.05|0.1|junta ceramica@0.3@2|
+Envà de maó de 7 cm (obra nova, arrebossat a part)|m²|0.6|0.4|!maó foradat de 7 cm@33@0.35; !morter de ciment@0.03@90|
+Paret de bloc de formigó de 20 cm|m²|0.7|0.5|!bloc de formigó de 20 cm@12.5@1.2; !morter de ciment@0.03@90|
+Arrebossat de morter de ciment (parets)|m²|0.35|0.25|!morter de ciment@0.02@90|
+Recrescut o solera de morter (fins a 5 cm)|m²|0.25|0.3|!morter de ciment@0.05@90|
+Autonivellant per a terres (fins a 5 mm)|m²|0.15|0.1|!morter autonivellant@6@0.8|
+Paviment porcellànic gran format (material estàndard i col·locació)|m²|0.8|0.3|!porcellànic gran format@1.05@25; !ciment cola flexible@6@0.6|
+Canvi de rajoles trencades (fins a 5 peces, rajola del client)|ud|2|0|!ciment cola flexible@5@0.6; !beurada@1@6|
+Reparació d'esquerda en paret (obrir, malla i tapar)|ml|0.3|0.1|!malla de fibra de vidre@1.2@1.5; !massilla o morter de reparació@0.5@4|
+Obrir forat en paret de maó per a porta o pas (amb llinda)|ud|4|4|!llinda prefabricada@1@25|
+Tapar forat de porta o finestra amb maó|m²|0.8|0.5|!maó foradat de 7 cm@33@0.35; !morter de ciment@0.04@90|
+Enderroc de banyera d'obra o de planxa|ud|1|2|
+Aïllament de paret amb llana mineral i pladur (trasdossat)|m²|0.5|0.3|!placa de pladur 13 mm@1.05@5; !llana mineral 50 mm@1.05@4; !perfil de pladur@2.5@1.5|
 
 ## Pintor|Pintura|0
 Pintura plàstica de parets i sostres (2 mans)|m²|0.12|0|pintura plastica blanca@0.3@5|
 Pintura antifongs per a cuina o bany (2 mans)|m²|0.15|0|pintura antimoho@0.3@9|
 Pintura de façana (neteja, fons i 2 mans de pintura acrílica o pliolite)|m²|0.22|0.1|!pintura de facana exterior@0.35@12; !fixador o fons@0.15@6|Sense bastida; si cal bastida o plataforma, a part
+Pintura plàstica només de sostres (2 mans)|m²|0.15|0|pintura plastica blanca@0.3@5|
+Treure gotelé i lliscar les parets|m²|0.4|0.1|!pasta d'allisar@1@1.5|
+Pintura d'esmalt de portes (2 cares, fulla i bastiment)|ud|1.5|0|!esmalt sintètic@0.4@18|
+Pintura d'esmalt de reixes, baranes o ferro (amb antiòxid)|m²|0.4|0|!esmalt antiòxid@0.25@20|
+Envernissat o lasur de fusta (portes, finestres o porxo)|m²|0.3|0|!lasur o vernís@0.2@22|
+Pintura epoxi per a terra de garatge (2 mans)|m²|0.2|0.05|!pintura epoxi de terra@0.35@20|
+Retirar paper pintat i preparar paret|m²|0.25|0.1|
+Pintura d'escala de veïns (parets i sostre, per planta)|ud|6|2|pintura plastica blanca@12@5|
 Protecció i tapat de mobles i terres|ud|0|1.5|plastico proteccion@1@15; cinta carrocero@2@3|
 
 ## Fusteria|Mobles de cuina|0

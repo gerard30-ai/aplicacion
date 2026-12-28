@@ -64,7 +64,7 @@ function pintaEnvia() {
       <label style="margin-top:12px">${esc(t('env_msg'))}</label><textarea id="envTxt" rows="3">${esc(ENV.text)}</textarea></div>
     <div class="sec env-ops">${opc('envWa', 'wa', 'env_wa', 'env_wa_d')}${opc('envMl', 'mail', 'env_mail_b', 'env_mail_d')}${opc('envPdf', 'download', 'env_pdf', 'env_pdf_d')}
       ${!ENV.correu.configurat && !mobil() ? `<p class="desc" style="margin:4px 2px 0">${esc(t('env_connecta'))}</p>` : ''}</div>`;
-  envWa.onclick = () => envia('wa'); envMl.onclick = () => envia('mail'); envPdf.onclick = () => envia('pdf');
+  envWa.onclick = () => enviaVia('wa'); envMl.onclick = () => enviaVia('mail'); envPdf.onclick = () => enviaVia('pdf');
 }
 
 function telWa(s) {
@@ -85,7 +85,7 @@ async function desaContacte() {
 }
 async function marcaEnviat() { if (P.estat === 'esborrany') { estatP.value = 'entregat'; await canviaEstat(); } }
 
-async function envia(via) {
+async function enviaVia(via) {
   const text = envTxt.value.trim();
   try {
     if (via === 'pdf') { baixa(await pdfBlob()); return; }

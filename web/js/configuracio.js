@@ -25,7 +25,7 @@ const TX = {
     enrere: 'Enrere', seguent: 'Següent', ometre: 'Ometre', sortir: 'Ara no', desar_sortir: 'Desar i tornar', pas: 'Pregunta {i} de {n}',
     cond: ['VALIDESA DE L\'OFERTA {d} DIES'], pag: {'35-35-30': ['35% A LA FIRMA DEL PRESSUPOST.', "35% A L'INICI DELS TREBALLS.", '30% AL FINALITZAR ELS TREBALLS.'],
       '50-50': ['50% A LA FIRMA DEL PRESSUPOST.', '50% AL FINALITZAR ELS TREBALLS.'], '30-70': ['30% A LA FIRMA DEL PRESSUPOST.', '70% AL FINALITZAR ELS TREBALLS.'], final: ['PAGAMENT AL FINALITZAR ELS TREBALLS.']},
-    oficis: ['Electricitat', 'Quadres elèctrics', 'Il·luminació', 'Aire condicionat', 'Conductes', 'Calefacció i caldera', 'Aerotèrmia', 'Fontaneria', 'Plaques solars', 'Punt de recàrrega', 'Reformes', 'Manteniment'],
+    oficis: ['Electricitat', 'Quadres elèctrics', 'Il·luminació', 'Aire condicionat', 'Conductes', 'Calefacció i caldera', 'Aerotèrmia', 'Fontaneria', 'Plaques solars', 'Punt de recàrrega', 'Reformes', 'Manteniment'], aviat: ['Paleta', 'Pintor', 'Fuster'], t_aviat: 'aviat',
   },
   es: {
     q_marques: '¿Qué marcas usas?', d_marques: "Si no dices ninguna marca al hablar, usaré estas para cada tipo de material.",
@@ -52,7 +52,7 @@ const TX = {
     enrere: 'Atrás', seguent: 'Siguiente', ometre: 'Omitir', sortir: 'Ahora no', desar_sortir: 'Guardar y volver', pas: 'Pregunta {i} de {n}',
     cond: ['VALIDEZ DE LA OFERTA {d} DÍAS'], pag: {'35-35-30': ['35% A LA FIRMA DEL PRESUPUESTO.', '35% AL INICIO DE LOS TRABAJOS.', '30% AL FINALIZAR LOS TRABAJOS.'],
       '50-50': ['50% A LA FIRMA DEL PRESUPUESTO.', '50% AL FINALIZAR LOS TRABAJOS.'], '30-70': ['30% A LA FIRMA DEL PRESUPUESTO.', '70% AL FINALIZAR LOS TRABAJOS.'], final: ['PAGO AL FINALIZAR LOS TRABAJOS.']},
-    oficis: ['Electricidad', 'Cuadros eléctricos', 'Iluminación', 'Aire acondicionado', 'Conductos', 'Calefacción y caldera', 'Aerotermia', 'Fontanería', 'Placas solares', 'Punto de recarga', 'Reformas', 'Mantenimiento'],
+    oficis: ['Electricidad', 'Cuadros eléctricos', 'Iluminación', 'Aire acondicionado', 'Conductos', 'Calefacción y caldera', 'Aerotermia', 'Fontanería', 'Placas solares', 'Punto de recarga', 'Reformas', 'Mantenimiento'], aviat: ['Albañil', 'Pintor', 'Carpintero'], t_aviat: 'pronto',
   },
   en: {
     q_marques: 'Which brands do you use?', d_marques: "If you don't name a brand when you speak, I'll use these for each type of material.",
@@ -79,7 +79,7 @@ const TX = {
     enrere: 'Back', seguent: 'Next', ometre: 'Skip', sortir: 'Not now', desar_sortir: 'Save and go back', pas: 'Question {i} of {n}',
     cond: ['QUOTE VALID FOR {d} DAYS'], pag: {'35-35-30': ['35% ON SIGNING.', '35% AT THE START OF WORK.', '30% ON COMPLETION.'],
       '50-50': ['50% ON SIGNING.', '50% ON COMPLETION.'], '30-70': ['30% ON SIGNING.', '70% ON COMPLETION.'], final: ['PAYMENT ON COMPLETION.']},
-    oficis: ['Electrical', 'Distribution boards', 'Lighting', 'Air conditioning', 'Ductwork', 'Heating and boilers', 'Heat pumps', 'Plumbing', 'Solar panels', 'EV charging', 'Renovations', 'Maintenance'],
+    oficis: ['Electrical', 'Distribution boards', 'Lighting', 'Air conditioning', 'Ductwork', 'Heating and boilers', 'Heat pumps', 'Plumbing', 'Solar panels', 'EV charging', 'Renovations', 'Maintenance'], aviat: ['Bricklayer', 'Painter', 'Carpenter'], t_aviat: 'soon',
   }};
 const PROV = ['Saltoki', 'Sonepar', 'Rexel', 'Grupo Electro Stocks', 'Salvador Escoda', 'Plana Fàbrega', 'Cofan', 'Dielectro', 'Comercial Pazos', 'Matelec'];
 const MARQ = ['EFAPEL', 'Simon', 'Niessen', 'Schneider', 'Legrand', 'Jung', 'Hager', 'CHINT', 'ABB', 'Unex', 'Daikin', 'Mitsubishi', 'Baxi', 'Junkers', 'Saunier Duval', 'Roca', 'Grohe'];
@@ -110,8 +110,9 @@ $('#addTreb').onclick = () => { filaTreb(); $$('#treballadors .tnom').pop().focu
 const llegeixTreb = () => $$('#treballadors .treb').map(d => ({nom: d.querySelector('.tnom').value.trim(), rol: d.querySelector('.trol').value})).filter(t => t.nom);
 function pintaXips(camp, opc) {
   const x = $(`[data-camp=${camp}]`), extra = triats[camp].filter(v => !opc.includes(v));
-  x.innerHTML = opc.map(o => `<button type="button" class="${triats[camp].includes(o) ? 'on' : ''}">${esc(o)}</button>`).join('');
-  x.onclick = e => { const b = e.target.closest('button'); if (!b) return; b.classList.toggle('on');
+  x.innerHTML = opc.map(o => `<button type="button" class="${triats[camp].includes(o) ? 'on' : ''}">${esc(o)}</button>`).join('')
+    + (camp === 'oficis' ? (tx('aviat') || []).map(o => `<button type="button" class="aviat" disabled title="${esc(tx('t_aviat'))}">${esc(o)} · ${esc(tx('t_aviat'))}</button>`).join('') : '');   // oficis que encara no surten prou bé
+  x.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.classList.toggle('on');
     const v = b.textContent; triats[camp] = b.classList.contains('on') ? [...triats[camp], v] : triats[camp].filter(z => z !== v);
     if (camp === 'proveidors') pintaDescomptes(); };
   const inp = $('#x_' + camp); if (inp && document.activeElement !== inp) inp.value = extra.join(', ');
