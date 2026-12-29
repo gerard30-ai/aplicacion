@@ -178,3 +178,5 @@ body.xn .tg{margin-top:0}
 body.xn .m.ia .txt{background:none!important;border:0!important;box-shadow:none!important;padding:3px 0 0!important;border-radius:0!important}
 body.xn .m.ia .av{background:var(--accent)!important;box-shadow:none!important;border-radius:8px!important;width:30px!important;height:30px!important}
 body.xn .m.ia .accions{opacity:.55}
+body.xn .xn-recorda{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:0 16px;border:1px solid var(--accent);border-radius:12px;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+body.xn .xn-recorda svg{width:20px;height:20px}

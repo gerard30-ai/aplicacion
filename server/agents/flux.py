@@ -876,7 +876,8 @@ def cerca(entrada, ex: Execucio):
         arr = (normalitza(h.get('cerca', '')).split() or [''])[0]
         if arr: accions = [a for a in accions if a is h or not (a.get('op') == 'afegir' and not a.get('hereta_q') and arr in normalitza(str(a.get('cerca', ''))).split()[:3])]
     o_inj = entrada.get('ordre', '')
-    if {a.get('op') for a in accions} <= {'titol', 'nota', 'pregunta', 'resposta', None} and 2 <= len(o_inj.split()) <= 25 and not re.search(r'\?\s*$', o_inj):
+    if {a.get('op') for a in accions} <= {'titol', 'nota', 'pregunta', 'resposta', None} and 2 <= len(o_inj.split()) <= 25 and not re.search(r'\?\s*$', o_inj) \
+            and not re.search(r"(?i)^\s*(?:no\b|millor|mejor|que sigui|que sea|en lloc|en vez|canvia-?l|cámbialo|cambialo|treu|quita|elimina|esborra|borra|puja|baixa|sube|baja|posa-?n|pon(?:le|me)?\s+\d|i\s+(?:ja|que)\b|vale|d'acord|perfecte|ok\b)", o_inj):   # una correcció («millor que sigui de 80») no és una feina nova
         net_ = re.sub(r"(?i)^(?:per a|para|pel|pels|a ca (?:la |l'|en |na )?|a cal |en casa de )[^,:]{1,40}[,:]\s*", '', o_inj)   # «per a la Montse: ...»
         accions.append({'op': 'afegir', 'cerca': net_, 'quantitat': 1, 'de_regles': True, 'clausula': True, '_auto': True})   # el model només ha posat el títol: que ho miri la biblioteca
     curta = len(entrada.get('ordre', '').split()) <= 14   # el recurs és per a les frases curtes («revisar la caldera»); les llargues ja diuen les peces

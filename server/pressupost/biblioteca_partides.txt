@@ -576,3 +576,8 @@ Balconera d'alumini amb trencament de pont tèrmic i doble vidre (fins a 160x220
 Finestra de PVC amb doble vidre (fins a 120x120, canvi)|ud|2.5|2.5|!finestra de PVC 120x120 amb doble vidre@1@360; !escuma de poliuretà@1@8; !silicona@1@6|Preu orientatiu: depèn de les mides i l'obertura. Inclou treure la vella
 Persiana d'alumini amb caixa (canvi de lames)|ud|1.5|0.5|!persiana d'alumini (lames)@1.6@45; !cinta de persiana@1@6|Mida orientativa 120x130
 Porta d'entrada blindada (canvi)|ud|4|3|!porta blindada@1@650|Preu orientatiu
+Canvi d'aixeta de dutxa o banyera (monocomandament, subministrament i col·locació)|ud|1|0|!aixeta monocomandament de dutxa@1@85; latiguillo inox 3/8@2@4|Si és termostàtica, puja el preu de l'aixeta
+Fals sostre de lames d'alumini (cuina o bany, amb perfileria)|m²|0.6|0.3|!lames d'alumini per a fals sostre@1.05@19; !perfileria de fals sostre de lames@1@6|
+Paviment porcellànic (material estàndard i col·locació amb ciment cola)|m²|0.7|0.3|!paviment porcellànic@1.08@18; cemento cola flexible@5@0.7; junta ceramica@0.5@2|Material de gamma estàndard: canvia'l si el client tria una altra rajola
+Canvi d'aixeta de cuina (monocomandament, subministrament i col·locació)|ud|0.75|0|!aixeta monocomandament de cuina@1@70; latiguillo inox 3/8@2@4|
+Antena parabòlica de 60-80 cm (muntatge, orientació i connexió)|ud|2|0|!antena parabòlica 80 cm amb LNB@1@75; !suport mural d'antena@1@25; cable coaxial@15@0.6|

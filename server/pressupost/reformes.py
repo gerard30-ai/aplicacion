@@ -11,7 +11,10 @@ CUINA = re.compile(r"(?i)\b(vull|vols|volem|fer|fes|reforma\w*|renova\w*|nova|nu
                    r"|\b(cuina|cocina)\b.{0,25}\b(sencera|completa|nova|nueva|clau en m[aà]|llave en mano|de \d+(?:[.,]\d+)? ?(?:m|metres|metros)\b)")
 BANY = re.compile(r"(?i)\b(vull|vols|volem|fer|fes|reforma\w*|renova\w*|nou|nuevo|quiero|hacer|haz|reformar)\b.{0,40}\b(bany|banys|ba[ñn]o|lavabo|aseo|cambra de bany)\b"
                   r"|\b(bany|ba[ñn]o|lavabo|aseo)\b.{0,20}\b(complet|completo|sencer|nou|nuevo|petit|peque[ñn]o|integral|clau en m[aà]|llave en mano)\b")
-NOMES_INST = re.compile(r"(?i)\b(fontaneria|lampisteria|electricitat|electricidad|instal.laci\w*|instalaci\w*|aigua|agua|desguass\w*|desag\w*|il.luminaci\w*|iluminaci\w*|llums?|luces)\b.{0,25}\b(cuina|cocina|bany|ba[ñn]o|lavabo|aseo)\b|\b(nom[eé]s|solo|sólo|només)\b.{0,30}\b(electricitat|electricidad|fontaneria|lampisteria|aigua|agua|instal\w*)\b|\b(quadre|cuadro|endoll\w*|enchufe\w*|punts? de llum|puntos? de luz|aixet\w*|grifo\w*|termo|desguas|fuita|fuga|l[ií]nia|l[ií]nea|circuits?|circuitos?|cablej\w*|cablea\w*|pica|fregadero|campana|extractor|downlights?|focos?|focus)\b")
+NOMES_INST = re.compile(r"(?i)\b(fontaneria|lampisteria|electricitat|electricidad|instal.laci\w*|instalaci\w*|aigua|agua|desguass\w*|desag\w*|il.luminaci\w*|iluminaci\w*|llums?|luces)\b.{0,25}\b(cuina|cocina|bany|ba[ñn]o|lavabo|aseo)\b|\b(nom[eé]s|solo|sólo|només)\b.{0,30}\b(electricitat|electricidad|fontaneria|lampisteria|aigua|agua|instal\w*)\b")
+NOMES_SOSTRE = re.compile(r"(?i)\b(sostres?|techos?|lames|lamas|pladur)\b|\b(quadre|cuadro|endoll\w*|enchufe\w*|punts? de llum|puntos? de luz|aixet\w*|grifo\w*|termo|desguas|fuita|fuga|l[ií]nia|l[ií]nea|circuits?|circuitos?|cablej\w*|cablea\w*|pica|fregadero|campana|extractor|downlights?|focos?|focus)\b")   # peces soltes: no és la reforma si no diu «reforma» o «completa»   # «un sostre de lames a la cuina» no és la reforma de la cuina (si no diu «reforma» o «completa»)
+REFORMA_CLARA = re.compile(r"(?i)\b(reforma\w*|integral)\b|\b(?:cuina|cocina|bany|ba[ñn]o|lavabo|aseo)\s+(?:complet\w*|nou|nova|nuevo|nueva|de nou|de nuevo)\b|\b(?:fer|hacer|refer|rehacer)\s+(?:tot\s+)?(?:el|la|un|una)\s+(?:cuina|cocina|bany|ba[ñn]o|lavabo|aseo)\b")
+NOMES_CABLE = re.compile(r"(?i)\b(cablej\w*|cablea\w*|recablej\w*|circuits?|circuitos?|electrifica\w*)\b")
 
 CAP = {'ca': {'enderroc': 'ENDERROCS I RUNA', 'paleta': 'PALETERIA', 'fusteria': 'MOBLES DE CUINA', 'electro': 'ELECTRODOMÈSTICS', 'inst': 'INSTAL·LACIONS (ELECTRICITAT I AIGUA)',
               'sanitaris': 'SANITARIS I AIXETES', 'pintor': 'PINTURA', 'neteja': 'NETEJA FINAL'},
@@ -27,7 +30,7 @@ def _num(pat, t):
 def detecta(ordre):
     """{'tipus': 'cuina'|'bany', 'ml', 'm2', 'enderroc', 'gamma', 'variant'} o None."""
     o = ordre or ''
-    if NOMES_INST.search(o): return None
+    if NOMES_INST.search(o) or NOMES_CABLE.search(o) or (NOMES_SOSTRE.search(o) and not REFORMA_CLARA.search(o)): return None
     cuina, bany = CUINA.search(o), BANY.search(o)
     if not cuina and not bany: return None
     # una llista de peces concretes («reforma de lavabo: inodor, aixeta i multicapa») no és una reforma clau en mà, tret que ho digui
