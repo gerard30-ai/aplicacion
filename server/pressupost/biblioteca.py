@@ -230,7 +230,7 @@ _ACCIO = {'revisar': 'revisio', 'revision': 'revisio', 'revisio': 'revisio', 'li
           'substituir': 'canvi', 'reparar': 'reparacio', 'arreglar': 'reparacio', 'reparacio': 'reparacio', 'fuga': 'fuita', 'fachada': 'facana', 'fatxada': 'facana', 'sostres': 'sostre', 'techos': 'sostre', 'techo': 'sostre', 'motoritzar': 'motoritzacio', 'motorizar': 'motoritzacio', 'automatitzar': 'motoritzacio', 'automatizar': 'motoritzacio', 'garaje': 'garatge', 'puerta': 'porta', 'mando': 'comandament', 'mandos': 'comandament', 'comandaments': 'comandament', 'orientar': 'orientacio', 'tele': 'tv', 'televisio': 'tv', 'television': 'tv', 'telefono': 'telefon', 'red': 'xarxa', 'ethernet': 'xarxa', 'internet': 'xarxa', 'mesh': 'wifi', 'recarregar': 'carrega', 'recargar': 'carrega', 'carregar': 'carrega', 'cargar': 'carrega', 'recarga': 'carrega', 'carga': 'carrega', 'regates': 'regata', 'rozas': 'regata', 'roza': 'regata', 'tapar': 'tapat', 'enguixar': 'enguixat', 'rodapie': 'socol', 'rodapies': 'socol', 'zocalo': 'socol', 'socols': 'socol', 'porcelanico': 'porcellanic', 'fregadero': 'pica', 'aiguera': 'pica', 'debajo': 'sota', 'bajo': 'sota', 'fuites': 'fuita', 'fuita': 'fuita', 'perdua': 'fuita',
           'localitzar': 'localitzacio', 'buscar': 'localitzacio', 'recarga': 'recarrega', 'recarrega': 'recarrega', 'cotxe': 've', 'coche': 've', 'vehicle': 've', 'vehiculo': 've',
           'purgar': 'purga', 'desmuntatge': 'retira', 'desmuntar': 'retira', 'desmontar': 'retira', 'desmontaje': 'retira', 'gravador': 'gravad', 'grabador': 'gravad', 'camares': 'camera', 'càmeres': 'camera', 'camaras': 'camera', 'detectors': 'detect', 'punto': 'punt', 'puntos': 'punt', 'luz': 'llum', 'luces': 'llum', 'finestres': 'finestr', 'ventana': 'finestr', 'ventanas': 'finestr', 'aluminio': 'alumini', 'impermeabilizar': 'impermeabilitz', 'impermeabilitzar': 'impermeabilitz', 'impermeabilitzacio': 'impermeabilitz', 'impermeabilizacion': 'impermeabilitz', 'azotea': 'terrat', 'terraza': 'terrat', 'puerta blindada': 'blindada', 'sensor': 'detect', 'sensors': 'detect', 'sensores': 'detect', 'detector': 'detect', 'detectores': 'detect', 'azulejo': 'rajola', 'azulejos': 'rajola', 'baldosa': 'rajola', 'baldosas': 'rajola', 'rajoles': 'rajola', 'presion': 'pressi', 'presio': 'pressi', 'bajante': 'baixan', 'farola': 'fanal', 'farolas': 'fanal', 'pladur': 'pladur', 'techo': 'sostre', 'falso': 'fals', 'puerta': 'porta', 'corredera': 'corred', 'arqueta': 'perico', 'arquetes': 'perico', 'moure': 'trasll', 'mover': 'trasll', 'traslladar': 'trasll', 'trasladar': 'trasll', 'canviar de lloc': 'trasll', 'connectar': 'connex', 'conectar': 'connex', 'connexio': 'connex', 'conexion': 'connex', 'augmentar': 'ampli', 'augment': 'ampli', 'aumentar': 'ampli', 'aumento': 'ampli', 'ampliar': 'ampli', 'ampliacio': 'ampli', 'pintar': 'pintur', 'pintat': 'pintur', 'pintado': 'pintur', 'pintada': 'pintur', 'alicatar': 'enrajo', 'alicatat': 'enrajo', 'alicatado': 'enrajo', 'enderrocar': 'enderr', 'enderrocament': 'enderr', 'derribar': 'enderr', 'derribo': 'enderr', 'tabique': 'enva', 'suspendido': 'suspes', 'suspendida': 'suspes', 'suspès': 'suspes', 'envans': 'enva', 'treure': 'retira', 'quitar': 'retira', 'retirar': 'retira', 'purgat': 'purga', 'purgado': 'purga', 'antic': 'vell', 'antiga': 'vell', 'vella': 'vell', 'viejo': 'vell', 'vieja': 'vell', 'antiguo': 'vell', 'antigua': 'vell', 'wallbox': 'recarrega', 'carregador': 'recarrega', 'cargador': 'recarrega', 'sifon': 'sifo', 'sifo': 'sifo', 'calentador': 'escalfador', 'cuadro': 'quadre',
-          'enchufe': 'endoll', 'enchufes': 'endoll', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
+          'enchufe': 'endoll', 'enchufes': 'endoll', 'tierra': 'terra', 'toma': 'presa', 'tomas': 'presa', 'conmutado': 'commutat', 'conmutada': 'commutat', 'commutada': 'commutat', 'contador': 'comptador', 'contadores': 'comptador', 'television': 'tv', 'televisión': 'tv', 'tele': 'tv', 'televisio': 'tv', 'televisió': 'tv', 'osmosis': 'osmosi', 'òsmosi': 'osmosi', 'fums': 'fum', 'humo': 'fum', 'humos': 'fum', 'sensor': 'detector', 'sensores': 'detector', 'sensors': 'detector', 'movimiento': 'moviment', 'secamanos': 'assecador', 'secador': 'assecador', 'interfono': 'porter', 'portero': 'porter', 'videoportero': 'videoporter', 'placas': 'plaques', 'paneles': 'plaques', 'panells': 'plaques',  'timbres': 'timbre', 'escalera': 'escala', 'lavavajillas': 'rentaplats', 'lavaplatos': 'rentaplats', 'lavadora': 'rentadora', 'lavadoras': 'rentadora', 'secadora': 'assecadora', 'inalambrico': 'fils', 'inalámbrico': 'fils', 'inalambrica': 'fils', 'inalámbrica': 'fils', 'inalambricos': 'fils', 'sitio': 'lloc', 'lugar': 'lloc', 'escaleras': 'escala', 'fotovoltaica': 'fv', 'fotovoltaiques': 'fv', 'fotovoltaicas': 'fv', 'solares': 'fv', 'solars': 'fv', 'grifo': 'aixeta', 'inodoro': 'inodor', 'vater': 'inodor', 'water': 'inodor', 'encastada': 'encastada', 'empotrada': 'encastada'}
 _BUIT = set('color colors blanc blancs blanca blanques blanco blancas blancos router modem módem rúter acondicionado condicionat condicionado vell vella vells velles antic antiga antics viejo vieja viejos antiguo antigua hacer hacerlo uno unos los las y en con por para del al nuevo nueva viejo son són hi ha mes més potent bo bona millor gran petit petita altre altra el la els les de del dels al als a i o un una uns unes per amb sense sota sobre que cal fer posar poner instal lar instalar nou nova nous noves meu meva casa pis piso '
             'aqui alla mes molt tot tota obrir abrir mirar veure '
             'client senyor senyora metres metros m quadre litres litros dos dues tres quatre cinc sis un una dos '
@@ -258,9 +258,23 @@ def per_feina(text, ordre=''):
     """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
     if re.search(r"(?i)fa[çc]ana|fachada|\bpati\b|patio|exterior|jard[ií]", text or '') and re.search(r"(?i)sensor|detector", text or '') and re.search(r"(?i)\bfocs?\b|focus|foco|llum|luz|projector|proyector|aplic", text or ''):
         text = 'projector exterior amb sensor de moviment'   # «un focus a la façana amb sensor»
+    if re.search(r'(?i)\baire\b|\bsplits?\b', text or '') and not re.search(r'(?i)conduct|estuf|comprim|regulador|reixa|rejilla|lossnay|recuperador|c[àa]rrega|carga|gas\b|netej|limpi|manten|revis|placa|repar|aver', text or ''):
+        fr_ = re.search(r'(?i)(\d[\d.]*)\s*(?:frigor|fg|kw)|\bde\s+(\d[\d.,]*)\b', text or '')
+        v_ = float((fr_.group(1) or fr_.group(2)).replace('.', '').replace(',', '.')) if fr_ else 0
+        if v_ and v_ < 20: v_ *= 860   # kW -> frigories
+        mida = '4.500-5.000' if v_ >= 4000 else '3.000-3.500' if v_ >= 2800 else '2.500'
+        if re.search(r'(?i)menjador|sal[oó]n?|comedor|sala d', text or '') and not v_: mida = '3.000-3.500'
+        text = f'split 1x1 de {mida} frigories'   # «posar un aire a l'habitació» és un split de paret
+    if re.search(r'(?i)osmosi', text or ''): text = "equip d'osmosi inversa sota pica"
+    if re.search(r'(?i)plaques solars|placas solares|panells solars|paneles solares|fotovolt|autoconsum', text or '') and not re.search(r'(?i)t[eè]rmic|aigua calenta|agua caliente|\bacs\b|aillad|aïllad|caseta|bateria sola|legalitz|ampliaci|m[oò]dul', text or ''):
+        kw_ = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:kw|kilovat|quilowat)', text or '')
+        k = float(kw_.group(1).replace(',', '.')) if kw_ else 3
+        pw_ = re.search(r'(?i)(\d+)\s*(?:panells?|plaques|placas|paneles|m[oò]duls?)\s+de\s+(\d{3})\s*w', text or '')
+        if pw_ and not kw_: k = int(pw_.group(1)) * int(pw_.group(2)) / 1000
+        text = "instal·lació fv d'autoconsum " + ('3 kW' if k <= 3.5 else '5 kW' if k <= 6 else '8 kW trifàsica')
     p = _per_feina(text, ordre)
     if p: return _mida_gran(p, text)
-    for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?"):
+    for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?", r"\s+(?:a\s+l'|a la|als?|a les|per a(?:l|ls)?|pels?|en(?: el| la| los| las)?|para(?: el| la)?|dels?|de los|de las|de lloc|de sitio)(?:\s+|$)"):
         t2 = re.split(tall, text or '', maxsplit=1, flags=re.I)[0]
         if t2 != text and len(t2.split()) >= 2:
             p = _per_feina(t2, ordre)
@@ -317,6 +331,13 @@ def _per_feina(text, ordre=''):
         if re.match(r'(?i)pintura pl[aà]stica', p['nom']) and re.search(r'(?i)fa[çc]ana|fachada|exterior', (ordre or '') + ' ' + (text or '')): continue   # la façana porta pintura d'exterior
         ot_ = (ordre or '') + ' ' + (text or '')
         if p['nom'].startswith('Enderroc') and not re.search(r'(?i)enderroc|tirar|derrib|trenca|picar|demol|treure|quitar|retir|eliminar|desfer', ot_): continue   # «fer un envà de maó» no és enderrocar-lo
+        if re.search(r"(?i)d'un pis|pis sencer", p['nom']) and re.search(r'(?i)cuina|cocina|bany|ba[ñn]o|lavabo|aseo|habitaci|dormitori|local|garatge|garaje', ot_) and not re.search(r'(?i)\bpis\b|piso|vivienda|habitatge|casa', ot_): continue
+        if re.match(r'(?i)canvi de lloc del comptador', p['nom']) and not re.search(r'(?i)lloc|sitio|lugar|moure|mover|trasll|trasla|fa[çc]ana|fachada', ot_): continue
+        if re.match(r'(?i)estufa', p['nom']) and not re.search(r'(?i)estuf|p[eè]l[·.l]?let|llenya|le[ñn]a', ot_): continue
+        if re.search(r'(?i)osmosi', ot_) and not re.search(r'(?i)osmosi', p['nom']): continue
+        if re.search(r'(?i)\bplaques solars|placas solares|fotovolt|autoconsum', ot_) and re.search(r'(?i)t[eè]rmiques|termosif', p['nom']) and not re.search(r'(?i)t[eè]rmic|aigua calenta|agua caliente|acs\b', ot_): continue   # «filtre d'osmosi» és l'equip d'osmosi
+        if re.match(r'(?i)aire per conductes', p['nom']) and not re.search(r'(?i)conduct', ot_): continue   # «aire al dormitori» és un split
+        if re.search(r"(?i)^(pintura d'esmalt|envernissat)", p['nom']) and not re.search(r'(?i)pint|esmalt|lac[ao]r|vern|barni|lasur', text or ''): continue   # «canviar 5 portes» no és pintar-les
         if re.search(r"(?i)escala de ve[iï]ns", p['nom']) and not re.search(r'(?i)escal', ot_): continue
         if re.search(r'(?i)nom[eé]s de sostres', p['nom']) and not re.search(r'(?i)sostre|techo|tech', ot_): continue
         if re.search(r'(?i)sanejament', p['nom']) and not re.search(r'(?i)sanej|saneam|desgu|desag|clavegu|alcantar|pvc|residual|pluvial|baixant|bajante', (ordre or '') + ' ' + (text or '')): continue
@@ -344,7 +365,8 @@ def quantitat_mida(text, unitat):
     u = (unitat or '').lower()
     if u in ('m²', 'm2'):
         m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", text or '')
-        k = re.search(r"(?i)\b(\d+|dues|dos|tres|quatre|cuatro)\s+(habitacions|habitaciones|dormitoris|dormitorios|sales|habitacles|estances|estancias|banys|baños|terrats|terrasses)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", text or '')
+        if not m and not re.search(r'(?i)lineal|de llarg|de largo|de cable|de tub|de canal', text or ''): m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:metres?|metros?)\b", text or '')   # «un pis de 80 metres» són m²
+        k = re.search(r"(?i)\b(\d+|dues|dos|tres|quatre|cuatro)\s+(habitacions|habitaciones|dormitoris|dormitorios|sales|habitacles|estances|estancias|banys|baños|terrats|terrasses)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metres? quadrats|metros? cuadrados|metres?\b|metros?\b)", text or '')
         if k: return (int(k.group(1)) if k.group(1).isdigit() else NUMS.get(k.group(1).lower(), 1)) * float(k.group(3).replace(',', '.'))   # «2 habitacions de 12 m2» = 24 m²
     elif u in ('ml', 'm'):
         m = re.search(r"(?i)(\d+(?:[.,]\d+)?)\s*(?:ml|m\b|metres?|metros?)(?! quadr| cuadr)", text or '')
@@ -356,6 +378,8 @@ def quantitat_frase(text):
     """«netejar els dos splits» -> 2 (o None)."""
     md = re.search(r"(?i)\b(\d+)\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|w\b|frigor|btu|kcal|elements|elementos)[a-zà-ú]", text or '')
     if md: return float(md.group(1))   # un número escrit mana sobre «un/una» («un aparador amb 6 focus» -> 6)
+    ms = re.search(r"(?i)\b(?:s[oó]n|hi ha|n'hi ha|n hi ha|hay|en total|total)(?:\s+(?:uns|unes|unos|unas))?\s+(\d+)\b(?!\s*(?:metres|metros|m\b|m2|m²|litres|litros|kw|mm|cm|w\b))", text or '')
+    if ms: return float(ms.group(1))   # «les portes de casa, que en són 6»
     m = re.search(r"(?i)\b(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|sis|seis|set|vuit)\b\s+(?!metres|metros|m\b|litres|litros|kw|mm|a\b|cm|hores|horas|h\b|frigor|btu|kcal|elements|elementos)\w", text or '')
     if not m: return None
     v = m.group(1).lower(); return float(v) if v.isdigit() else float(NUMS.get(v, 1))

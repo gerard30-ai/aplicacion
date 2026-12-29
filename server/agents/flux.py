@@ -827,9 +827,19 @@ def _clar(q, cands):
     return n(cands[0]) == len(ws) and all(n(c) < len(ws) for c in cands[1:4])
 
 
+# preu màxim raonable d'una peça sense marca per família (PVP); per sobre és una peça especial que no s'ha demanat
+PREU_FAMILIA = [(r'\b(mecanism|interruptor|endoll|enchuf|conmutador|commutador|pulsador|polsador|base schuko)', 80), (r'\b(aixeta|grifo|monomando|monocomand)', 300),
+                (r'\btimbre', 90), (r'\b(aplic|aplique|downlight|focus|foco|plafo)', 200), (r'\bantena', 250), (r'\b(detector de fum|detector humo)', 60),
+                (r'\btermostat|\btermostato', 300), (r'\btermo\b', 1200), (r'\b(split|aire acondicionado|aire condicionat)', 3500), (r'\bdiferencial', 400), (r'\bextractor', 300)]
+
+
 def cerca(entrada, ex: Execucio):
     lang_p = (entrada.get('estat') or {}).get('idioma', 'ca'); lang_ui = entrada.get('idioma_ui', 'ca')
     accions = expandeix_installacio(copy.deepcopy(entrada['accions']), lang_p, ex, lang_ui, entrada.get('config') or {})
+    nd_ = re.search(r'(?i)\b(\d)\s+(?:interruptors?\s+)?diferencials?\b', entrada.get('ordre', ''))
+    if nd_:   # «quadre nou amb 2 diferencials»: com a mínim els que diu
+        for a_ in accions:
+            if a_.get('op') == 'quadre': a_['diferencials'] = int(nd_.group(1))
     accions = expandeix_quadre(accions, lang_p, ex, lang_ui, entrada.get('config') or {})
     from ..pressupost import receptes as RC   # petit material que sempre hi va (FV per plaques, accessoris d'inox), ajustable per empresa
     accions, _ = RC.expandeix_fv(accions, entrada.get('ordre', ''), entrada.get('config') or {})
@@ -865,6 +875,10 @@ def cerca(entrada, ex: Execucio):
     for h in her:   # «canvia el termo de 80 per un de 100»: el model i les regles han posat el mateix aparell dues vegades
         arr = (normalitza(h.get('cerca', '')).split() or [''])[0]
         if arr: accions = [a for a in accions if a is h or not (a.get('op') == 'afegir' and not a.get('hereta_q') and arr in normalitza(str(a.get('cerca', ''))).split()[:3])]
+    o_inj = entrada.get('ordre', '')
+    if {a.get('op') for a in accions} <= {'titol', 'nota', 'pregunta', 'resposta', None} and 2 <= len(o_inj.split()) <= 25 and not re.search(r'\?\s*$', o_inj):
+        net_ = re.sub(r"(?i)^(?:per a|para|pel|pels|a ca (?:la |l'|en |na )?|a cal |en casa de )[^,:]{1,40}[,:]\s*", '', o_inj)   # «per a la Montse: ...»
+        accions.append({'op': 'afegir', 'cerca': net_, 'quantitat': 1, 'de_regles': True, 'clausula': True, '_auto': True})   # el model només ha posat el títol: que ho miri la biblioteca
     curta = len(entrada.get('ordre', '').split()) <= 14   # el recurs és per a les frases curtes («revisar la caldera»); les llargues ja diuen les peces
     if re.search(r'(?i)augment|aument|ampli|pujar|subir', entrada.get('ordre', '')):   # «augmentar la potència a 6,9 kW»: el model escriu «potència 6,9 kW», que és la feina, no un aparell
         for a in accions:
@@ -898,10 +912,11 @@ def cerca(entrada, ex: Execucio):
                 c_ = BIB_.candidat(p_, cercador(ex.usuari_id), entrada.get('config') or {})
                 o_ = entrada.get('ordre', '')
                 mides_o = re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:m2|m²|metres? quadrats|metros? cuadrados)", o_)
+                if not mides_o and p_.get('unitat') in ('m²', 'm2') and not re.search(r'(?i)lineal|de llarg|de largo', o_): mides_o = re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:metres?|metros?)\b", o_)   # «una paret de 15 metres» (m²)
                 mides_l = re.findall(r"(?i)\d+(?:[.,]\d+)?\s*(?:ml\b|m\b|metres?\b|metros?\b)(?! quadr| cuadr)", o_)
                 qf = BIB_.quantitat_mida(txt_, p_.get('unitat')) or (BIB_.quantitat_mida(o_, p_.get('unitat')) if (p_.get('unitat') in ('m²', 'm2') and len(mides_o) == 1) or (p_.get('unitat') in ('ml', 'm') and len(mides_l) == 1) else None) \
                     or BIB_.quantitat_frase(a.get('cerca', ''))   # «alicatar la cuina, són 18 m2»: els m² de l'ordre
-                if qf and (a.get('quantitat') or 1) == 1 and (qf <= 20 or p_.get('unitat') in ('m²', 'm2', 'ml', 'm')) and qf <= 500: a['quantitat'] = qf
+                if qf and (a.get('quantitat') or 1) == 1 and (qf <= 60 or p_.get('unitat') in ('m²', 'm2', 'ml', 'm')) and qf <= 500: a['quantitat'] = qf
                 prev_ = next((x for x in fr if x is not a and x.get('recepta') == 'feina' and x.get('cerca') == c_['descripcio']), None)
                 if prev_:
                     if p_.get('unitat') not in ('m', 'ml', 'm²', 'm2') and not re.search(r'(?i)metres?|metros?|\d\s*m\b|m2|m²', txt_) and (a.get('quantitat') or 1) > 1:
@@ -915,7 +930,7 @@ def cerca(entrada, ex: Execucio):
                     if p2 and p2['nom'] != p_['nom'] and not any(x.get('cerca') == p2['nom'].upper() for x in accions):
                         c2 = BIB_.candidat(p2, cercador(ex.usuari_id), entrada.get('config') or {})
                         extres_bib.append({'op': 'afegir', 'cerca': c2['descripcio'], 'quantitat': 1, 'candidats': [c2], 'triat': 0, 'fix': True, 'recepta': 'feina'})
-        accions = [a for a in accions if not a.get('_dup')] + extres_bib
+        accions = [a for a in accions if not a.get('_dup') and not (a.get('_auto') and not a.get('candidats'))] + extres_bib
         kit = next((x for x in accions if x.get('recepta') == 'feina' and re.search(r'(?i)(\d+) detectors', str(x.get('cerca', '')))), None)
         if kit:   # el kit d'alarma ja porta N detectors: fora la línia de detectors si no en demana més
             n_k = int(re.search(r'(?i)(\d+) detectors', kit['cerca']).group(1))
@@ -968,6 +983,8 @@ def cerca(entrada, ex: Execucio):
         treu = [m for m in marques if m and m not in dita]
         if treu:
             a['cerca'] = ' '.join(w for w in a['cerca'].split() if normalitza(w) not in treu) or a['cerca']
+        if a.get('de_regles') and len(a.get('cerca', '').split()) >= 3:   # una frase sencera que no és cap partida: al catàleg només el nom de la peça
+            a['cerca'] = re.sub(r"(?i)^\s*(?:(?:vull|quiero|cal|hay que|s'ha de|has de)\s+)?(?:posar|poner|instal·lar|instal\.lar|instalar|canviar|cambiar|fer|hacer|muntar|montar|col·locar|colocar|afegir|añadir|a[ñn]adir|substituir|sustituir|subministrar|suministrar)(?:-hi|-ne|-me|'m)?\s+(?:(?:un|una|el|la|els|les|los|las|uns|unes|unos|unas|l')\s*)?", '', a['cerca']).strip() or a['cerca']
         _n = normalitza(a.get('cerca', '')).split()
         if _n and any(t.startswith(('endoll', 'enchuf')) for t in _n) and all(t.startswith(('endoll', 'enchuf')) or t in ('cuina', 'cocina', 'schuko', 'efapel', 'de', 'la', 'a', 'per', 'normal', 'normals', 'basic', 'basics') for t in _n):
             a['cerca'] = 'endoll schuko efapel logus'   # «endolls a la cuina» sense 25 A = endolls normals de 16 A (C5), no la base de 25 A del forn
@@ -1043,6 +1060,13 @@ def cerca(entrada, ex: Execucio):
                     _TRIA_CAU[clau_t] = tria
             except Exception as e:
                 ex.log('cercador', f"No he pogut triar amb el model ({str(e)[:80]}); agafo el primer", 'avis')
+        if cands and tria is not None and not a.get('excloure') and not (set(normalitza(entrada.get('ordre', '') + ' ' + a.get('cerca', '')).split()) & MARQUES_NOMS) and not re.search(r'(?i)\b[a-z]{1,5}-?\d{2,}[a-z0-9-]*\b', a.get('cerca', '')):
+            # sense marca ni model: un preu de família absurd («mecanisme» de motor de 2.286 €, aixeta de 587 €) vol dir que s'ha triat una peça especial
+            mx = next((v for pat, v in PREU_FAMILIA if re.search(pat, normalitza(a.get('cerca', '')))), None)
+            if mx and (cands[tria].get('pvp') or 0) > mx:
+                dins_ = [i for i, c in enumerate(cands) if 0 < (c.get('pvp') or 0) <= mx]
+                if dins_: tria = dins_[0]
+                else: a['candidats'] = []; cands = []; tria = None; a['sense_preu'] = True
         if cands and tria is not None and re.search(r'(?i)^\s*v[aà]lvula de seguretat|^\s*valvula seguridad', a.get('cerca', '')):
             tria = min(range(len(cands)), key=lambda i: cands[i].get('pvp') or 1e9)   # peça genèrica: la més econòmica
         a['triat'] = tria
@@ -1074,6 +1098,17 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
+        if tria is None and not a.get('pregunta') and not a.get('recepta') and len(a.get('cerca', '')) > 3:   # no és al catàleg: potser és una feina de la biblioteca («balises», «rellotge horari», «autonivellant»)
+            try:
+                from ..pressupost import biblioteca as BIB3_
+                p3 = BIB3_.per_feina(a.get('cerca', ''), entrada.get('ordre', ''))
+                if p3:
+                    c3 = BIB3_.candidat(p3, cercador(ex.usuari_id), entrada.get('config') or {})
+                    o3 = entrada.get('ordre', '')
+                    q3 = BIB3_.quantitat_mida(a.get('cerca', ''), p3.get('unitat')) or (BIB3_.quantitat_mida(o3, p3.get('unitat')) if p3.get('unitat') in ('m²', 'm2', 'm', 'ml') else None)
+                    if q3 and (a.get('quantitat') or 1) == 1 and q3 <= 500: a['quantitat'] = q3
+                    a.update({'cerca': c3['descripcio'], 'candidats': [c3], 'triat': 0, 'fix': True, 'recepta': 'feina'}); a.pop('sense_preu', None); tria = 0; cands = [c3]
+            except Exception as e3: ex.log('cercador', f'biblioteca: {e3}', 'avis')
         if tria is None and not a.get('pregunta') and re.search(r'(?i)radiador|emisor|split|ventilador|xarxa|rentaplats|lavavajillas|rentadora|lavadora|forn\\b|horno|campana|nevera|frigor[ií]fic|inducci|pladur|fals sostre|m[aà]quina|caldera|termo|aerot[eè]rmia|escalfador|calentador|aire', a.get('cerca', '')) and len(a.get('cerca', '')) > 4:
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None and not a.get('pregunta') and not a.get('sense_preu') and len(a.get('cerca', '')) > 4 and _vol_linia(a, entrada):
@@ -1090,7 +1125,7 @@ def cerca(entrada, ex: Execucio):
 
 # ------------------------------------------------------------------ CALCULISTA
 HORES_FEINA = [   # (patró, h oficial, h ajudant) per unitat: valors per defecte, l'empresa els pot canviar a config.hores_feina
-    (r'caja (de )?distribucion|cuadro (electrico|de distribucion)', 4, 0), (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
+    (r'caja (de )?distribucion|cuadro (electrico|de distribucion)', 4, 0), (r'conducte|cd\b', 10, 10), (r'split|aire|climatitz|ksti', 6, 0), (r'aerot|bomba de calor|aerotermia', 24, 24), (r'radiador|emisor|termico|kappa|mithos', 0.75, 0), (r'deposit|acumulador|interacumulador', 4, 0), (r'panel(?:es)? solar|\bpanel\b(?! led| tactil| control)|fotovolt|inversor|trina|solarspace', 16, 16), (r'xenia|interfon|portero|videoporter|control de acc|teclat|teclado|obreportes|abrepuertas', 2, 2), (r'ventilador', 1.75, 0), (r'caldera', 5, 0), (r'termo|escalfador|calentador', 5, 0)]
 def _absorbeix(accions, ordre, estat=None):
     """Partides de la biblioteca que ja porten unes peces: fora les mateixes peces soltes (no dites a part)."""
     def nom(x):
@@ -1178,7 +1213,7 @@ def ma_obra_auto(entrada, ex):
                 usat.add(pat); q = max(1, min(float(a.get('quantitat') or 1), 12))
                 ho, ha = (cfg.get(pat, {}).get('oficial', ho), cfg.get(pat, {}).get('ajudant', ha)) if isinstance(cfg.get(pat), dict) else (ho, ha)
                 hh = max(3.0, ho * q) if pat.startswith('radiador') else ho * q
-                if pat.startswith('panel'):   # FV: hores de parella per placa (recepta de l'empresa o 2,7 h per defecte)
+                if 'fotovolt' in pat:   # FV: hores de parella per placa (recepta de l'empresa o 2,7 h per defecte)
                     from ..pressupost import receptes as RC
                     npl = RC.plaques(acc, ordre) or 6
                     par += round(RC.conf(entrada.get('config'), 'fv', RC.FV)['hores_parella_per_placa'] * npl * 2) / 2; continue
@@ -1419,8 +1454,10 @@ def revisa(entrada, ex: Execucio):
             if (l.get('q') or 0) <= 0: avisos.append(f"«{l['art']}» té quantitat 0")
             if l.get('sub') is not None and not l.get('_avisat'):
                 avisos.append(f"S'ha afegit un 15 % de comissió a la subcontracta «{l['art']}»"); l['_avisat'] = True
-    if not d['client'][0]: avisos.append('Falta el nom del client')
-    elif d['client'][2] and not d['client'][3]: avisos.append("Falta el codi postal del client (p. ex. 08350): digue'm-lo i hi poso també la província")
+    if not d['client'][0]:
+        if not d.get('_av_cli'): avisos.append('Falta el nom del client'); d['_av_cli'] = 1   # només un cop: no cal repetir-ho a cada canvi
+    elif d['client'][2] and not d['client'][3]:
+        if not d.get('_av_cp'): avisos.append("Falta el codi postal del client (p. ex. 08350): digue'm-lo i hi poso també la província"); d['_av_cp'] = 1
     try:
         from ..normativa import revisor as REV
         avisos += REV.revisa(d)
@@ -1487,20 +1524,35 @@ def _clau(d):
 _NUM_VEU = {'cent': '100', 'cien': '100', 'dos-cents': '200', 'doscientos': '200', 'vint': '20', 'veinte': '20', 'trenta': '30', 'treinta': '30', 'quaranta': '40', 'cuarenta': '40',
             'cinquanta': '50', 'cincuenta': '50', 'seixanta': '60', 'sesenta': '60', 'setanta': '70', 'setenta': '70', 'vuitanta': '80', 'ochenta': '80', 'noranta': '90', 'noventa': '90',
             'deu': '10', 'diez': '10', 'dotze': '12', 'doce': '12', 'quinze': '15', 'quince': '15', 'cent cinquanta': '150', 'ciento cincuenta': '150'}
+# números petits dits en lletra davant d'un nom en plural («sis portes», «cinco enchufes», «tres mil frigories»)
+_NUM_PETIT = {'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6, 'set': 7, 'siete': 7, 'vuit': 8, 'ocho': 8,
+              'nou': 9, 'nueve': 9, 'deu': 10, 'diez': 10, 'onze': 11, 'once': 11, 'dotze': 12, 'doce': 12, 'tretze': 13, 'trece': 13, 'catorze': 14, 'catorce': 14,
+              'quinze': 15, 'quince': 15, 'setze': 16, 'dieciseis': 16, 'dieciséis': 16, 'divuit': 18, 'dieciocho': 18, 'vint': 20, 'veinte': 20, 'vint-i-cinc': 25, 'veinticinco': 25,
+              'trenta': 30, 'treinta': 30, 'quaranta': 40, 'cuarenta': 40, 'cinquanta': 50, 'cincuenta': 50, 'cent': 100, 'cien': 100}
+_RE_PETIT = re.compile(r"(?i)(?<!\bem )(?<!\bet )(?<!\bli )(?<!\bens )(?<!\bme )(?<!\bte )(?<!\ble )\b(" + '|'.join(sorted(map(re.escape, _NUM_PETIT), key=len, reverse=True)) + r")(?:\s+(mil))?\b(?=\s+(?:(?:punts?|metres?|metros?|litres?|litros?)\b|[a-zà-úç·'-]{3,}(?:s|es)\b|m2|m²|kw\b|w\b|frigor))")
+def _num_petit(m):
+    n = _NUM_PETIT[m.group(1).lower()] * (1000 if m.group(2) else 1)
+    return f'{n:,}'.replace(',', '.') if n >= 1000 else str(n)
 
 
 def neteja_veu(ordre):
     """El que diu el micròfon: «vale apunta canviar el termo el termo de cent litres» -> «canviar el termo de 100 litres»."""
     o = (ordre or '').strip()
     for _ in range(3):   # crossitos del principi («eh», «vale», «doncs mira», «apunta»)
-        o2 = re.sub(r"(?i)^(eh+|em+|vale|val|ok|okey|bueno|bé|be|doncs|pues|mira|escolta|oye|a veure|a ver|apunta(?:'m|me)?|anota(?:'m|me)?|apunt[aá]|bé doncs)\b[\s,.:]*", '', o)
+        o2 = re.sub(r"(?i)^(eh+|emm+|ehm+|mm+|vale|val|ok|okey|bueno|bé|be|doncs|pues|mira|escolta|escucha|oye|home|hombre|nada|res|vinga|venga|sisplau|si us plau|por favor|a veure|a ver|apunta(?:'m|me)?|anota(?:'m|me)?|apunt[aá]|bé doncs|i ja està)\b[\s,.:]*", '', o)
         if o2 == o: break
         o = o2
-    o = re.sub(r"(?i)(?<=[\s,])(eh+|em+)\b[\s,]*", ' ', o)   # «i eh dos punts»
+    o = re.sub(r"(?i)(?<=[\s,])(eh+|emm+)\b[\s,]*", ' ', o)   # «i eh dos punts»
     o = re.sub(r"(?i)\b((?:\w+\s+){1,3}?\w+)\s+\1\b", r'\1', o)   # «el termo el termo» -> «el termo»
     o = re.sub(r"(?i)\b(cent cinquanta|ciento cincuenta|dos-cents|doscientos|cent|cien|vint|veinte|trenta|treinta|quaranta|cuarenta|cinquanta|cincuenta|seixanta|sesenta|setanta|setenta|vuitanta|ochenta|noranta|noventa|deu|diez|dotze|doce|quinze|quince)\b(?=\s+(?:litres?|litros?|metres?|metros?|m2|m²|watts?|w\b|kw|frigor|unitats|unidades|euros?|€|mm))",
                lambda m: _NUM_VEU[m.group(1).lower()], o)   # números dits en lletra davant d'una unitat
     o = re.sub(r"(?i)\bdos i mig\b|\bdos y medio\b|\bdos coma cinc\b", '2,5', o)
+    o = _RE_PETIT.sub(_num_petit, o)
+    o = re.sub(r"(?i)\b(s[oó]n|hi ha|n'hi ha|hay|en total|total)(\s+(?:uns|unes|unos|unas))?\s+(" + '|'.join(sorted(map(re.escape, _NUM_PETIT), key=len, reverse=True)) + r")\b", lambda m: m.group(1) + (m.group(2) or '') + ' ' + str(_NUM_PETIT[m.group(3).lower()]), o)   # «que en són sis»
+    o = re.sub(r"(?i)\bmil(?=\s+(?:watts?|w\b|litres?|litros?|frigor|euros?|metres?|metros?))", '1000', o)
+    o = re.sub(r"(?i)(?<=\bde )(cent|cien|cinquanta|cincuenta|vuitanta|ochenta|seixanta|sesenta|setanta|setenta|trenta|treinta|quaranta|cuarenta|vint|veinte)\b(?!\s*(?:i|y)\b)", lambda m: _NUM_VEU[m.group(1).lower()], o)   # «un de vuitanta» (litres)
+    o = re.sub(r"(?i)\b(\d+) (\d+) (?=\w)", lambda m: m.group(1) + ' ' if m.group(1) == m.group(2) else m.group(0), o)   # «tres tres endolls»
+    o = re.sub(r"(?i)[\s,]+(gràcies|gracias|sisplau|si us plau|por favor|vale|eh)[.!]*$", '', o)
     o = re.sub(r'\s{2,}', ' ', o).strip()
     return o[:1].lower() + o[1:] if o and o != (ordre or '').strip() else (o or ordre)
 

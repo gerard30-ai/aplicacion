@@ -43,7 +43,7 @@ FEINES = [
      'no_si': r"conductes|conductos|\d+[.,]?\d*\s*kw|frigor|multisplit|multi split|2x1|3x1|repar|netej|limpi|avaria",
      'partides': [], 'treu': r"aire|split|clima|m[aà]quina|unitat|equip"},
     {'nom': 'pintar', 'activa': r"\b(pintar|pintura|pintat)\b.{0,40}\b(pis|piso|casa|cuina|cocina|bany|ba[ñn]o|lavabo|habitaci\w*|dormitori\w*|menjador|sala|sal[oó]n|comedor|passad[ií]s|pasillo|parets|paredes|sostres?|techos?|\d+\s*(m2|m²|metres|metros))",
-     'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble", 'no_si_clausula': True,
+     'no_si': r"radiador|porta|puerta|reixa|reja|barana|barandilla|fa[cç]ana|fachada|terra\b|suelo|parquet|moble|mueble|epoxi|garatge|garaje|paper pintat|papel pintado|esmalt|vern|barniz|lasur|escala de ve|gotel|antifong|antihumitat|antimoho", 'no_si_clausula': True,
      'partides': [], 'treu': r"pint|pladur|sostre|techo|paret|pared|massill|masill|guix|yeso|enguix|protec|plastic"},
     {'nom': 'butlleti', 'activa': r"\b(butllet[ií]|bolet[ií]n|\bcie\b|certificat d.instal\w*|certificado de instalaci[oó]n)\b",
      'no_si': r"\b(quadre|cuadro|instal.laci[oó] el[eè]ctrica (nova|sencera)|pis sencer|reforma)\b",

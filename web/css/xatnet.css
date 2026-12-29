@@ -160,3 +160,21 @@ body.xn .it .num,html[data-tema=fosc] body.xn .it .num{background:var(--soft)!im
 body.xn .it.act{box-shadow:inset 3px 0 0 var(--accent)!important;background:var(--act)!important}
 body.xn .tg-acc .curt{display:none}
 @media(max-width:860px){body.xn .tg-acc .curt{display:inline}body.xn .tg-acc .llarg{display:none}}
+body.xn.xn-conv #buit{display:none!important}
+body.xn.xn-conv #msgs{display:block!important}
+body.xn .xn-q .xn-q-cos{padding:4px 18px 12px}
+body.xn .xn-q .tg-cap{padding-bottom:10px}
+body.xn .xn-q .buit{color:var(--mut);margin:4px 0 8px}
+@media (prefers-reduced-motion:reduce){body.xn *{animation:none!important;transition:none!important}}
+body.xn .m.jo{background:var(--bub)!important;color:var(--fg)!important;box-shadow:none!important;border:0!important}
+body.xn .m.ia .cos{background:none!important;border:0!important;box-shadow:none!important;padding:2px 0!important}
+body.xn .tg.esquelet{padding:18px 18px 18px 76px;display:grid;gap:12px;box-shadow:none}
+body.xn .tg.esquelet i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--hover),var(--act),var(--hover));background-size:200% 100%;animation:xnSk 1.2s linear infinite}
+body.xn .tg.esquelet i:nth-child(1){width:55%;height:20px}body.xn .tg.esquelet i:nth-child(2){width:30%;height:34px}body.xn .tg.esquelet i:nth-child(3){width:80%}body.xn .tg.esquelet i:nth-child(4){width:70%}
+@keyframes xnSk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(max-width:860px){body.xn .tg.esquelet{padding-left:18px}}
+@media(max-width:860px){body.xn .tg-acc .tg-mes{flex:1 1 100%}body.xn .tg-acc .tg-mes>button{width:100%;justify-content:center}}
+body.xn .tg{margin-top:0}
+body.xn .m.ia .txt{background:none!important;border:0!important;box-shadow:none!important;padding:3px 0 0!important;border-radius:0!important}
+body.xn .m.ia .av{background:var(--accent)!important;box-shadow:none!important;border-radius:8px!important;width:30px!important;height:30px!important}
+body.xn .m.ia .accions{opacity:.55}

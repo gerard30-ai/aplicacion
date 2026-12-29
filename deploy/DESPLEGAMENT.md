@@ -37,3 +37,6 @@ Això ho fa una persona amb accés al compte del proveïdor; el codi ja ho té t
 | Còpies de seguretat diàries fora del servidor | script fet (`backup`) | — |
 | Empresa de demostració sense dades reals: `python -m server.demo` | fet | — |
 | 5 pilots: cada empresa té les seves dades separades (provat a `tests/test_multiempresa.py` i `tests/test_seguiment.py`) | a punt | — |
+| Escombrada de seguretat: cap ruta amb identificador obre dades d'una altra empresa (`tests/test_aillament_rutes.py`) | fet (29/12) | — |
+| Abans d'obrir: `pytest`, `APP_URL=https://…` o `COOKIE_SEGURA=1` (galeta `secure` + HSTS), límit d'intents d'entrada (ja hi és), copiar `.env` a mà | a punt | — |
+| Provar una restauració de còpia en un servidor buit abans del primer client | pendent | Claude + Gerard |

@@ -129,6 +129,7 @@ def munta(q, lang='ca', cercador=None):
     grup_ac = [c for c in circ if c in BASICA]; grup_a = [c for c in circ if c not in BASICA]
     n_ac = math.ceil(len(grup_ac) / 5); n_a = math.ceil(len(grup_a) / 5) if grup_a else 0
     if tipus == 'elevada' and n_ac + n_a < 2: n_a = 1   # l'elevada té sempre més de 5 circuits: 2 diferencials com a mínim (ITC-BT-25 2.3)
+    if (q.get('diferencials') or 0) > n_ac + n_a: n_ac += q['diferencials'] - n_ac - n_a   # l'instal·lador n'ha demanat més
     if n_ac: posa(DIF_AC, n_ac, gen=(['diferencial resi9 2P 40A 30mA AC', 'diferencial 2P 40A 30mA clase AC'], 90, r'clase a\b(?!c)|tipo a\b|reconect|rearm'))
     if n_a: posa(DIF_A, n_a, gen=('diferencial 2P 40A 30mA clase A', 160, r'clase ac|\bac\b|reconect|rearm'))
     mod += 2 * (n_ac + n_a)
@@ -242,7 +243,7 @@ def punts_estanca(tipus, m2=0, llarg=0, aire=False, calefaccio=False):
 NUMS = {'un': 1, 'una': 1, 'dos': 2, 'dues': 2, 'tres': 3, 'quatre': 4, 'cuatro': 4, 'cinc': 5, 'cinco': 5, 'sis': 6, 'seis': 6}
 def _num(x): return NUMS.get(x.lower(), None) if not x.isdigit() else int(x)
 
-PATRO_INST = re.compile(r"(?i)(instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat (?:de|d'un|del|d'una)|electricidad (?:de|del)|(?:pis|piso|casa|habitatge|vivenda|vivienda|apartament|apartamento)\s+(?:de|d')\s*\d+\s*(?:m2|m²|metres|metros))")
+PATRO_INST = re.compile(r"(?i)(instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat (?:de|d'un|del|d'una)|electricidad (?:de|del)|(?:pis|piso|casa|habitatge|vivenda|vivienda|apartament|apartamento)\s+(?:de|d')\s*\d+\s*(?:m2|m²|metres|metros)|(?:re)?cable(?:j|a)\w*\b.{0,25}\b(?:pis|piso|casa|habitatge|vivienda|apartament\w*))")
 
 DIST_PARAULES = [('vestibul', r'entrada|rebedor|vest[ií]bul|recibidor'), ('cuina', r'cuina|cocina'), ('passadis', r'passad[ií]s|pasillo'),
                  ('balco', r'balc[oó]n?'), ('menjador', r'menjador|sala|sal[oó]n|comedor'), ('bany', r'lavabos?|banys?|baños?|wc'),
@@ -263,12 +264,12 @@ def detecta_installacio(ordre):
     if re.search(r"\b(tapa\w*|enguix\w*|engui\w*|rematar?|repassar?|tancar?)\b.{0,20}\b(regat\w*|roza\w*|forats?|agujeros?)\b", o) and not re.search(r"\b(fer|hacer|nova|nueva|completa|refer|rehacer|cablejar)\b.{0,25}instal", o):
         return None   # «tapar les regates després de la instal·lació elèctrica»: és feina de paleta, no una instal·lació
     if re.search(r"\b(revis\w*|inspecci\w*|inspecc\w*|\boca\b|certific\w*|butllet\w*|bolet[ií]n|prova|prueba|mesur\w*|medici\w*|diagnos\w*)", o) and not re.search(r"\b(fer|nova|nueva|completa|refer|rehacer|cablejar|cablear|instal[·.l]*ar)\b", o): return None   # «revisió de la instal·lació elèctrica» és una revisió, no una instal·lació nova
-    if not re.search(r"instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat|electricidad|el[eè]ctric|llums|endolls|enchufes|punts de llum|cablej|recablej|mecanismes", o) \
-            and re.search(r"\b(aire|conductes?|conductos?|split|pint\w*|radiador\w*|calefacci\w*|caldera|terra radiant|suelo radiante|aerot\w*|parquet|rajol\w*|azulej\w*|fontaner\w*|aigua|agua|persian\w*|alarma|placa solar|plaques|fotovolt\w*|ventilaci\w*|desratitz\w*|neteja|limpieza)\b", o):
+    if not re.search(r"instal[·.l]*aci[oó]n? el[eèé]ctrica|electricitat|electricidad|el[eè]ctric|llums|endolls|enchufes|punts de llum|cablej|recablej|cablea|recablea|mecanismes", o) \
+            and re.search(r"\b(aire|conductes?|conductos?|split|pint\w*|radiador\w*|calefacci\w*|caldera|terra radiant|suelo radiante|aerot\w*|parquet|rajol\w*|azulej\w*|fontaner\w*|aigua|agua|persian\w*|alarma|placa solar|plaques|fotovolt\w*|ventilaci\w*|desratitz\w*|neteja|limpieza|terra|suelo|porcel\w*|paviment\w*|baldos\w*|gres|autonivell\w*|sòcol|socol|z[oó]calo|portes|puertas|finestr\w*|ventan\w*|gotel\w*|envà|tabique|pladur|aïlla\w*|aisla\w*|impermeab\w*)\b", o):
         return None   # «aire de conductes a un pis de 90 m», «pintar el pis de 80 m»: els metres no vol dir instal·lació elèctrica
     # si és només un quadre, ho fa la recepta del quadre
     if re.search(r'\b(quadre|cuadro)\b', o) and not re.search(r'instal[·.l]*aci', o): return None
-    m2 = re.search(r'(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o)
+    m2 = re.search(r'(\d+)\s*(?:m2|m²|metres quadrats|metros cuadrados)', o) or re.search(r'\b(?:pis|piso|casa|habitatge|vivienda|apartament\w*|xalet|chalet)\b[^,.;]{0,25}?\bde\s+(\d+)\s*(?:metres|metros)\b', o)
     m2 = int(m2.group(1)) if m2 else None
     def compta(pat, defecte=None):
         m = re.search(r'(\d+|un|una|dos|dues|tres|quatre|cuatro|cinc|cinco|sis|seis)\s+(?:' + pat + ')', o)
