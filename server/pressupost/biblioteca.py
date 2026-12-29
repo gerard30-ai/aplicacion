@@ -271,7 +271,6 @@ def per_feina(text, ordre=''):
     if re.search(r'(?i)\baire\b|split', text or '') and re.search(r'(?i)netej|neteja|limpi|manten', text or '') and not re.search(r'(?i)conduct', text or ''): text = "manteniment i neteja d'split"
     if re.fullmatch(r"(?i)\W*(?:i |y |amb |con )?(?:la seva |su |la |una |nova |nueva |seva )?(?:l[ií]nia|l[ií]nea|circuit|circuito)(?: nova| nueva| pr[oò]pia| propia)?\W*", text or '') and re.search(r'(?i)inducci|vitro|placa|forn\b|horno|cuina|cocina', ordre or ''):
         text = "punt d'endoll de forn placa 25 A circuit C3"   # «instal·lar una placa d'inducció i la seva línia»
-    text = re.sub(r'(?i)\b(?:de\s+)?\d{2,3}\s*(?:x|per|por)\s*\d{2,3}\b(?:\s*cm)?', ' ', text or '')   # «finestra de 120 per 100»: la mida no ha de tapar la feina
     mq_ = re.search(r"(?i)\bque\s+(?:vol|volen|vull|quiere|quieren|necessita|necesita)\s+(.{6,})$", text or '')
     if mq_ and not re.search(r'(?i)\b(?:posar|canviar|instal|fer|cambiar|poner|hacer|arreglar|reparar)\b', text[:mq_.start()]): text = mq_.group(1)   # «la senyora Carme que vol canviar el vàter»
     if re.search(r'(?i)(?:re)?cable(?:j|a)\w*|electricitat|electricidad|instal\S*\s+el[eè]ctrica|circuits', text or '') and re.search(r'(?i)\b(?:cuina|cocina)\b', text or '') and not re.search(r'(?i)\b(?:endoll|enchuf|punt|llum|luz|campana|forn|horno|placa|inducci)', text or ''):
@@ -286,6 +285,10 @@ def per_feina(text, ordre=''):
         text = "instal·lació fv d'autoconsum " + ('3 kW' if k <= 3.5 else '5 kW' if k <= 6 else '8 kW trifàsica')
     p = _per_feina(text, ordre)
     if p: return _mida_gran(p, text)
+    sd_ = re.sub(r'(?i)\b(?:de\s+)?\d{2,3}\s*(?:x|per|por)\s*\d{2,3}\b(?:\s*cm)?', ' ', text or '')   # «finestra de 120 per 100»: la mida no ha de tapar la feina
+    if sd_ != text:
+        p = _per_feina(sd_, ordre)
+        if p: return p
     for tall in (r'\s+que\s+', r'\s+(?:amb|con)\s+', r'\s+(?:perqu[eè]|porque|ja que|ya que)\s+', r"\s+(?:abans|antes|despr[eé]s|despu[eé]s)\s+(?:de\s+|d'|que\s+)?", r"\s+(?:a\s+l'|a la|als?|a les|per a(?:l|ls)?|pels?|en(?: el| la| los| las)?|para(?: el| la)?|dels?|de los|de las|de lloc|de sitio)(?:\s+|$)"):
         t2 = re.split(tall, text or '', maxsplit=1, flags=re.I)[0]
         if t2 != text and len(t2.split()) >= 2:
