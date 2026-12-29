@@ -924,13 +924,15 @@ def cerca(entrada, ex: Execucio):
                         prev_['quantitat'] = (prev_.get('quantitat') or 1) + (a.get('quantitat') or 1)   # «6 enchufes y 2 interruptores»: la mateixa partida, 8 unitats
                     a['_dup'] = True; continue   # «purgar els radiadors i revisar la pressió»: les dues frases són la mateixa partida
                 a.update({'cerca': c_['descripcio'], 'candidats': [c_], 'triat': 0, 'fix': True, 'recepta': 'feina'}); trobats += 1
+                if re.search(r'(?i)\d\s*kw\b|frigories', p_['nom']) and p_.get('unitat') in ('ud', 'u') and re.search(r'(?i)\d\s*(?:kw|kilovat|quilovat|frigor)', txt_): a['quantitat'] = 1   # «placas de 4 kilovatios»: els 4 kW ja són la mida, no 4 instal·lacions
                 cua = re.split(r'(?i)\s+(?:amb|con)\s+(?:un |una |el |la )?', txt_, maxsplit=1)
-                if len(cua) == 2 and not re.search(r'(?i)^\d|metres|metros|m2|m²', cua[1]):   # «4 càmeres amb gravador»: el gravador també és una feina
+                if len(cua) == 2 and not re.search(r'(?i)^\d+(?:[.,]\d+)?\s*(?:m\b|mm|cm|kw|w\b|l\b|litres|litros|a\b|amp)|metres|metros|m2|m²', cua[1]):   # «4 càmeres amb gravador»: el gravador també és una feina
                     p2 = BIB_.per_feina(cua[1], entrada.get('ordre', ''))
                     if p2 and (set(BIB_._arrels(cua[1])) & set(BIB_._arrels(p_['nom']))): p2 = None   # «projector amb sensor»: el sensor ja va dins la partida
                     if p2 and p2['nom'] != p_['nom'] and not any(x.get('cerca') == p2['nom'].upper() for x in accions):
                         c2 = BIB_.candidat(p2, cercador(ex.usuari_id), entrada.get('config') or {})
-                        extres_bib.append({'op': 'afegir', 'cerca': c2['descripcio'], 'quantitat': 1, 'candidats': [c2], 'triat': 0, 'fix': True, 'recepta': 'feina'})
+                        nq2 = re.match(r'\s*(\d+)\b', cua[1]); nq2 = int(nq2.group(1)) if nq2 and 1 <= int(nq2.group(1)) <= 60 else 1   # «amb 2 downlights»
+                        extres_bib.append({'op': 'afegir', 'cerca': c2['descripcio'], 'quantitat': nq2, 'candidats': [c2], 'triat': 0, 'fix': True, 'recepta': 'feina'})
         accions = [a for a in accions if not a.get('_dup') and not (a.get('_auto') and not a.get('candidats'))] + extres_bib
         kit = next((x for x in accions if x.get('recepta') == 'feina' and re.search(r'(?i)(\d+) detectors', str(x.get('cerca', '')))), None)
         if kit:   # el kit d'alarma ja porta N detectors: fora la línia de detectors si no en demana més
@@ -1099,6 +1101,8 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
+        if tria is not None and not a.get('recepta') and not a.get('fix') and (cands[tria].get('pvp') or 0) < 15 and re.search(r'(?i)derivaci|escomesa|acometida|parab[oò]lica', a.get('cerca', '')):
+            tria = None   # «derivació individual de 20 metres»: és una feina (per metre, amb mà d'obra), no una peça de 2 €
         if tria is None and not a.get('pregunta') and not a.get('recepta') and len(a.get('cerca', '')) > 3:   # no és al catàleg: potser és una feina de la biblioteca («balises», «rellotge horari», «autonivellant»)
             try:
                 from ..pressupost import biblioteca as BIB3_

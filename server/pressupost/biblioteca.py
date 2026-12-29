@@ -269,6 +269,8 @@ def per_feina(text, ordre=''):
         text = re.sub(r'(?i)\b(?:el |al |del )?(?:terra|suelo|sòl)\b', ' ', text) + ' paviment'   # «terra porcellànic» = paviment
     text = re.sub(r'(?i)\s+que\s+(?:gote\w*|degota\w*|perd\w*|pierd\w*|no va|no funciona|fa soroll|hace ruido|est[àa] trencad\w*|est[aá] roto)\b.*$', '', text or '')   # «el grifo que gotea»
     if re.search(r'(?i)\baire\b|split', text or '') and re.search(r'(?i)netej|neteja|limpi|manten', text or '') and not re.search(r'(?i)conduct', text or ''): text = "manteniment i neteja d'split"
+    if re.fullmatch(r"(?i)\W*(?:i |y |amb |con )?(?:la seva |su |la |una |nova |nueva |seva )?(?:l[ií]nia|l[ií]nea|circuit|circuito)(?: nova| nueva| pr[oò]pia| propia)?\W*", text or '') and re.search(r'(?i)inducci|vitro|placa|forn\b|horno|cuina|cocina', ordre or ''):
+        text = "punt d'endoll de forn placa 25 A circuit C3"   # «instal·lar una placa d'inducció i la seva línia»
     if re.search(r'(?i)osmosi', text or ''): text = "equip d'osmosi inversa sota pica"
     if re.search(r'(?i)plaques solars|placas solares|panells solars|paneles solares|fotovolt|autoconsum', text or '') and not re.search(r'(?i)t[eè]rmic|aigua calenta|agua caliente|\bacs\b|aillad|aïllad|caseta|bateria sola|legalitz|ampliaci|m[oò]dul', text or ''):
         kw_ = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:kw|kilovat|quilowat)', text or '')
