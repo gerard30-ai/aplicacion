@@ -233,3 +233,18 @@ function afegeixTriaEstil() {
   const cap = md.querySelector('.modal-cap'); (cap ? cap.nextElementSibling : md.firstElementChild).before(s);
   s.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { localStorage.setItem('estil', b.dataset.e); location.reload(); });
 }
+
+// ---------- part signat → esborrany de factura (un toc; no s'envia res) ----------
+if (typeof carregaParts === 'function') {
+  const _carregaParts = carregaParts;
+  carregaParts = async function () {
+    await _carregaParts();
+    if (!esProp2()) return;
+    (PARTS_L || []).filter(p => p.signat_at && p.pressupost_id).forEach(p => {
+      const r = document.querySelector(`#fo${p.id}`)?.parentElement?.querySelector('.signa-r'); if (!r || r.querySelector('.xn-pfac')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'b xn-pfac'; b.innerHTML = `${ic('receipt')}<span>${esc(t('xn_prep_fac'))}</span>`;
+      b.onclick = async () => { pagina('xat'); await obre(p.pressupost_id); obreFactura(); };
+      r.append(b);
+    });
+  };
+}

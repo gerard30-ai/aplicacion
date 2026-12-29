@@ -1110,7 +1110,8 @@ def cerca(entrada, ex: Execucio):
                 from ..pressupost import biblioteca as BIB4_
                 ar_c = {w for w in BIB4_._arrels(a.get('cerca', '')) if not w.isdigit() and len(w) >= 4}
                 ar_d = set(BIB4_._arrels(cands[tria].get('descripcio', '')))
-                if ar_c and not (ar_c & ar_d) and BIB4_.per_feina(a.get('cerca', ''), entrada.get('ordre', '')): tria = None
+                obra_ = re.search(r'(?i)pintura|pintar|parquet|porcel|paviment|envà|tabique|arrebossa|enguix|alicat|impermeab|autonivell|sòcol|socol', a.get('cerca', '')) and not re.search(r'(?i)\b\d+([.,]\d+)?\s*(?:l|litres?|litros?|kg)\b|\bpot\b|bote', a.get('cerca', ''))
+                if (obra_ or (ar_c and not (ar_c & ar_d))) and BIB4_.per_feina(a.get('cerca', ''), entrada.get('ordre', '')): tria = None   # la feina d'obra va per m² amb mà d'obra (biblioteca), no un pot de pintura
             except Exception: pass
         if tria is not None and not a.get('recepta') and not a.get('fix') and (cands[tria].get('pvp') or 0) < 15 and re.search(r'(?i)derivaci|escomesa|acometida|parab[oò]lica', a.get('cerca', '')):
             tria = None   # «derivació individual de 20 metres»: és una feina (per metre, amb mà d'obra), no una peça de 2 €
@@ -1136,7 +1137,7 @@ def cerca(entrada, ex: Execucio):
         if tria is not None and (a.get('quantitat') or 1) > 1 and not a.get('recepta'):   # «un carregador a 30 metres»: els metres no són 30 carregadors
             q_ = a.get('quantitat') or 1; d_ = normalitza(cands[tria].get('descripcio', ''))
             if re.search(rf"(?i)\b{int(q_) if float(q_).is_integer() else q_}\s*(?:m\b|metres?|metros?|ml\b|mts?\b)", entrada.get('ordre', '')) \
-                    and not re.search(r'\bml\b|metro|cable|tubo|tub\b|manguera|canal|rollo|corrugado|bandeja|safata|rodapie|perfil|tira|led strip|regleta', d_) \
+                    and not re.search(r'\bml\b|\bm\b|metr|cable|\btub|canonad|tuber|manguera|mangera|canal|rollo|corrug|bandeja|safata|rodapi|socol|perfil|tira|led strip|regleta|carril|guia|aillant|aislant|coquilla|multicapa|\bpex\b|cobre|inox|acer', d_) \
                     and not re.search(rf"(?i)\b{int(q_) if float(q_).is_integer() else q_}\s+(?!m\b|metres?|metros?)[a-zà-ú]", entrada.get('ordre', '')):
                 a['quantitat'] = 1; ex.log('cercador', f"«{a.get('cerca')}»: els {q_:g} m són la distància, no la quantitat", 'avis')
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
