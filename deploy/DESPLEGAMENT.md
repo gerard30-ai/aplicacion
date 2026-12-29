@@ -39,4 +39,11 @@ Això ho fa una persona amb accés al compte del proveïdor; el codi ja ho té t
 | 5 pilots: cada empresa té les seves dades separades (provat a `tests/test_multiempresa.py` i `tests/test_seguiment.py`) | a punt | — |
 | Escombrada de seguretat: cap ruta amb identificador obre dades d'una altra empresa (`tests/test_aillament_rutes.py`) | fet (29/12) | — |
 | Abans d'obrir: `pytest`, `APP_URL=https://…` o `COOKIE_SEGURA=1` (galeta `secure` + HSTS), límit d'intents d'entrada (ja hi és), copiar `.env` a mà | a punt | — |
-| Provar una restauració de còpia en un servidor buit abans del primer client | pendent | Claude + Gerard |
+| Provar una restauració de còpia en un servidor buit abans del primer client | provat al PC el 29/12 (zip de `backup.py` → carpeta nova: integritat ok, mateixos usuaris i pressupostos); falta repetir-ho al servidor | Claude + Gerard |
+
+## Com es restaura una còpia
+1. Atura l'app (`docker compose stop` o tanca el servei).
+2. Descomprimeix el zip de la còpia dins la carpeta de dades buida (`app.db`, `usuaris/`, `pressupostos/`, `plantilles/`).
+3. Copia-hi `cataleg.db` i `normativa.db` (no van a la còpia: són les tarifes públiques i el BOE, es poden tornar a generar).
+4. Comprova la base: `python -c "import sqlite3;print(sqlite3.connect('app.db').execute('pragma integrity_check').fetchone())"` ha de dir `ok`.
+5. Arrenca l'app i obre `/healthz`; entra i mira que hi hagi els pressupostos.
