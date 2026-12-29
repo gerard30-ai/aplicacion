@@ -276,6 +276,8 @@ def per_feina(text, ordre=''):
     if re.search(r'(?i)(?:re)?cable(?:j|a)\w*|electricitat|electricidad|instal\S*\s+el[eè]ctrica|circuits', text or '') and re.search(r'(?i)\b(?:cuina|cocina)\b', text or '') and not re.search(r'(?i)\b(?:endoll|enchuf|punt|llum|luz|campana|forn|horno|placa|inducci)', text or ''):
         pn_ = next((p for p in carrega() if p['nom'].startswith('Electricitat de cuina')), None)
         if pn_: return pn_   # «cablejar la cuina sencera»: la partida de la cuina, directament
+    if re.search(r'(?i)aerot[eè]rm|bomba de calor|bomba de calor', text or '') and re.search(r'(?i)aigua calenta|agua caliente|\bacs\b|termo|\d{3}\s*(?:l\b|litres|litros)', text or '') and not re.search(r'(?i)calefac|radiador|terra radiant|suelo radiante|caldera', text or ''):
+        text = 'bomba de calor per a acs aerotèrmia ' + ('100 L' if re.search(r'(?i)\b(?:80|100|110|120)\s*(?:l\b|litres|litros)', text) else '200 L')   # «aerotèrmia per a aigua calenta»: és la bomba de calor d'ACS
     if re.search(r'(?i)osmosi', text or ''): text = "equip d'osmosi inversa sota pica"
     if re.search(r'(?i)plaques solars|placas solares|panells solars|paneles solares|fotovolt|autoconsum', text or '') and not re.search(r'(?i)t[eè]rmic|aigua calenta|agua caliente|\bacs\b|aillad|aïllad|caseta|bateria sola|legalitz|ampliaci|m[oò]dul', text or ''):
         kw_ = re.search(r'(?i)(\d+(?:[.,]\d+)?)\s*(?:kw|kilovat|quilowat)', text or '')

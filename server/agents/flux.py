@@ -876,6 +876,19 @@ def cerca(entrada, ex: Execucio):
         arr = (normalitza(h.get('cerca', '')).split() or [''])[0]
         if arr: accions = [a for a in accions if a is h or not (a.get('op') == 'afegir' and not a.get('hereta_q') and arr in normalitza(str(a.get('cerca', ''))).split()[:3])]
     o_inj = entrada.get('ordre', '')
+    mc_ = re.search(r"(?i)^\s*(?:no,?\s+)?(?:millor\s+|mejor\s+|prefereixo\s+|prefiero\s+)?(?:que\s+(?:sigui|siguin|sea|sean)|fes-?l[oa]|hazlo|posa-?l[oa]|ponlo)\s+(?:de\s+|d')(\d+(?:[.,]\d+)?)\s*([a-zà-ú]+)?\s*$", o_inj)
+    if mc_ and not any(x.get('op') == 'treure' for x in accions):   # «millor que sigui de 80»: canvia l'última peça amb mida pel mateix de 80
+        ls_ = [l for c in (entrada.get('estat') or {}).get('capitols', []) for l in c.get('linies', [])]
+        for l in reversed(ls_):
+            mu_ = re.search(r"(?i)\b(\d+(?:[.,]\d+)?)\s*(l|litres?|litros?|w|kw|frig\w*|a|mm|cm)\b", l.get('art', ''))
+            if not mu_: continue
+            base_ = next((w for w in re.findall(r'[A-Za-zÀ-ÿ·]{4,}', l.get('art', ''))), '')
+            un_ = mc_.group(2) or {'l': 'litres'}.get(mu_.group(2).lower(), mu_.group(2))
+            if base_:
+                accions = [x for x in accions if x.get('op') not in ('afegir', 'modificar', 'quantitat')] + [
+                    {'op': 'treure', 'quin': l['art'], 'si_hi_es': True},
+                    {'op': 'afegir', 'cerca': f"{base_.lower()} {mc_.group(1)} {un_}", 'quantitat': l.get('q') or 1, 'hereta_q': True, 'de': l['art']}]
+            break
     if {a.get('op') for a in accions} <= {'titol', 'nota', 'pregunta', 'resposta', None} and 2 <= len(o_inj.split()) <= 25 and not re.search(r'\?\s*$', o_inj) \
             and not re.search(r"(?i)^\s*(?:no\b|millor|mejor|que sigui|que sea|en lloc|en vez|canvia-?l|cámbialo|cambialo|treu|quita|elimina|esborra|borra|puja|baixa|sube|baja|posa-?n|pon(?:le|me)?\s+\d|i\s+(?:ja|que)\b|vale|d'acord|perfecte|ok\b)", o_inj):   # una correcció («millor que sigui de 80») no és una feina nova
         net_ = re.sub(r"(?i)^(?:per a|para|pel|pels|a ca (?:la |l'|en |na )?|a cal |en casa de )[^,:]{1,40}[,:]\s*", '', o_inj)   # «per a la Montse: ...»
@@ -1105,6 +1118,21 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
+        mn_ = re.search(r'(?i)\b(\d+(?:[.,]\d+)?)\s*(l|litres?|litros?|kw|w|a|mm)\b', a.get('cerca', ''))
+        if tria is not None and mn_ and cands:   # «termo de 80 L»: no posis el de 50 L si n'hi ha un de 80
+            u_ = mn_.group(2).lower()[0] if mn_.group(2).lower()[0] == 'l' else mn_.group(2).lower()
+            pat_n = rf"(?i)(?<![\d.,]){re.escape(mn_.group(1))}\s*{'(?:l|lt|litres?|litros?)' if u_ == 'l' else re.escape(u_)}\b"
+            pat_a = rf"(?i)(?<![\d.,])\d+(?:[.,]\d+)?\s*{'(?:l|lt|litres?|litros?)' if u_ == 'l' else re.escape(u_)}\b"
+            if re.search(pat_a, cands[tria].get('descripcio', '')) and not re.search(pat_n, cands[tria].get('descripcio', '')):
+                alt_ = next((i for i, c in enumerate(cands) if re.search(pat_n, c.get('descripcio', ''))), None)
+                if alt_ is None:   # cap dels 6 primers és de la mida: torna a buscar només «aparell + mida»
+                    base_n = next((w for w in re.findall(r'[A-Za-zÀ-ÿ·]{4,}', a.get('cerca', ''))), '')
+                    try: c2_ = [c for c in cercador(ex.usuari_id).cerca(f"{base_n} {mn_.group(1)} {'litres' if u_ == 'l' else u_}", n=8, prefereix=marques) if re.search(pat_n, c.get('descripcio', ''))]
+                    except Exception: c2_ = []
+                    if c2_ and base_n and normalitza(base_n)[:4] in normalitza(c2_[0].get('descripcio', '')): cands = [c2_[0]] + cands; a['candidats'] = cands; alt_ = 0
+                if alt_ is not None: tria = alt_; a['triat'] = alt_
+        if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.fullmatch(r'(?i)\s*(?:els |los |tots els |todos los )?mecanism\w*(?:\s+el[eè]ctric\w*)?(?:\s+del pis|\s+de la casa)?\s*', a.get('cerca', '')) and re.search(r'(?i)canvi|cambi|substitu|renova', entrada.get('ordre', '')):
+            tria = None   # «canviar tots els mecanismes del pis»: és la feina de canvi per peça, no 30 caixes de mecanisme
         if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.search(r'(?i)porcel|rajol|paviment|baldos|parquet|sòcol|socol|pintura|pintar|envà|tabique|arrebossa|enguix|alicat|impermeab|autonivell|finestra|ventana|reixa|reja', a.get('cerca', '')):
             try:   # «terra porcellànic» → «TERRAJA EVA»: una feina d'obra que el catàleg no té no s'ha de cobrir amb una peça que només s'hi assembla
                 from ..pressupost import biblioteca as BIB4_

@@ -15,7 +15,7 @@ SINONIMS = {
     "caixa": "caja", "caixes": "caja", "registre": "registro empalme derivacion", "derivacio": "derivacion",
     "quadre": "cuadro caja", "diferencial": "diferencial difer", "sobretensio": "sobretensiones sobret", "sobretensions": "sobretensiones sobret", "magnetotermic": "magnetotermico magneto pia nbh nb1", "automatic": "magnetotermico magneto", "pia": "magnetotermico magneto",
     "llum": "luz alumbrado", "llums": "luz alumbrado", "bombeta": "lampara", "foco": "foco", "downlight": "downlight", "plafo": "plafon",
-    "aixeta": "grifo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
+    "aixeta": "grifo", "flexo": "latiguillo", "flexos": "latiguillo", "latiguillos": "latiguillo", "aixetes": "grifo", "lavabo": "lavabo", "rentamans": "lavabo", "dutxa": "ducha",
     "plat": "plato", "banyera": "bañera", "vater": "inodoro", "inodor": "inodoro", "wc": "inodoro", "cisterna": "cisterna",
     "termo": "termo", "escalfador": "calentador", "caldera": "caldera", "radiador": "radiador",
     "aire": "aire split", "split": "split", "conducte": "conducto", "conductes": "conducto", "reixa": "rejilla",
