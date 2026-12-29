@@ -3,7 +3,7 @@
 // reaprofita les funcions de app.js, taulell.js i la resta. L'estil antic es pot triar a Ajustos.
 (function () {
 // fins que no es posi en marxa, el nou només surt al servidor de proves (8001) o si s'ha triat a Ajustos
-if (localStorage.getItem('estil') === 'antic' || (location.port === '8000' && localStorage.getItem('estil') !== 'nou')) { afegeixTriaEstil(); return; }
+if (localStorage.getItem('estil') === 'antic') { afegeixTriaEstil(); return; }   // des del 29/12 l'estil nou és el de sempre; l'antic es tria a Ajustos
 Object.assign(TEXTOS.ca, {xn_obre_pdf: 'Obre el PDF', xn_envia: 'Envia al client', xn_canvia: 'Canvia alguna cosa', xn_intern: 'Detall intern', xn_mes: 'Més', xn_linies: '+ {n} línies més',
   xn_recorda: 'Prepara els recordatoris (els envies tu)', xn_iva: 'IVA inclòs', xn_acceptat: 'Acceptat! Posa-hi data i prepara el material amb un toc. No s\'envia res a ningú.', xn_posa_data: 'Posa-hi data', xn_material: 'Llista de material', xn_factura: 'Fes la factura', xn_ningu: 'Ningú et deu res', xn_envia_c: 'Envia', xn_canvia_c: 'Canvia', xn_intern_c: 'Intern', xn_versio: 'versió {n}', xn_que_canvio: 'Digues què vols canviar…', xn_trucar: 'Per trucar', xn_agenda: 'Avui a l\'agenda', xn_acabar: 'Per acabar',
   xn_accept: 'Acceptats sense data', xn_sub0: 'Prem el micro i explica la feina. Jo faig el pressupost.', xn_agenda_m: 'Agenda', xn_clients_m: 'Clients', xn_fac_m: 'Factures', xn_furgo_m: 'Furgoneta',
