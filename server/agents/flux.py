@@ -1092,7 +1092,11 @@ def cerca(entrada, ex: Execucio):
         if tria is not None and re.search(r'(?i)carregador|cargador|wallbox', a.get('cerca', '')) and re.search(r'(?i)cotxe|coche|vehic|\bve\b', a.get('cerca', '') + ' ' + entrada.get('ordre', '')) and not re.search(r'(?i)kw|\d', a.get('cerca', '')):
             notes_var.append({'es': "¿Qué potencia necesitas para el cargador del coche: 7,4 kW monofásico o 11 kW trifásico? Dímelo y lo pongo."}
                              .get(lang_ui, "Quina potència necessites per al carregador del cotxe: 7,4 kW monofàsic o 11 kW trifàsic? Digue-m'ho i el poso."))
-            a['triat'] = tria = None; a['pregunta'] = True   # no tria cap marca sola: primer pregunta la potència
+            a['triat'] = tria = None
+            try:
+                from ..pressupost import biblioteca as BIB5_
+                if not BIB5_.per_feina(a.get('cerca', '') + ' ' + entrada.get('ordre', ''), entrada.get('ordre', '')): a['pregunta'] = True   # no tria cap marca sola: primer pregunta la potència
+            except Exception: a['pregunta'] = True   # (si la biblioteca té el punt de recàrrega, el posa de 7,4 kW i pregunta igualment)
         sig = {normalitza(x) for x in re.findall(r'\b[A-Z]{2,4}\b', a.get('cerca', ''))} - MARQUES_NOMS
         if tria is not None and sig and len(cands) >= 3:
             ps = [c['pvp'] for c in cands if c.get('pvp')]
@@ -1101,12 +1105,23 @@ def cerca(entrada, ex: Execucio):
                 notes_var.append({'es': f"Hay varias opciones de «{a['cerca']}»: {opc}. He puesto {cands[tria]['descripcio']}; dime si quieres otra.",
                                   'en': f"There are several options for “{a['cerca']}”: {opc}. I used {cands[tria]['descripcio']}; tell me if you want another one."}
                                  .get(lang_ui, f"Hi ha diverses opcions de «{a['cerca']}»: {opc}. He posat {cands[tria]['descripcio']}; digue'm si en vols una altra."))
+        if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.search(r'(?i)porcel|rajol|paviment|baldos|parquet|sòcol|socol|pintura|pintar|envà|tabique|arrebossa|enguix|alicat|impermeab|autonivell|finestra|ventana|reixa|reja', a.get('cerca', '')):
+            try:   # «terra porcellànic» → «TERRAJA EVA»: una feina d'obra que el catàleg no té no s'ha de cobrir amb una peça que només s'hi assembla
+                from ..pressupost import biblioteca as BIB4_
+                ar_c = {w for w in BIB4_._arrels(a.get('cerca', '')) if not w.isdigit() and len(w) >= 4}
+                ar_d = set(BIB4_._arrels(cands[tria].get('descripcio', '')))
+                if ar_c and not (ar_c & ar_d) and BIB4_.per_feina(a.get('cerca', ''), entrada.get('ordre', '')): tria = None
+            except Exception: pass
         if tria is not None and not a.get('recepta') and not a.get('fix') and (cands[tria].get('pvp') or 0) < 15 and re.search(r'(?i)derivaci|escomesa|acometida|parab[oò]lica', a.get('cerca', '')):
             tria = None   # «derivació individual de 20 metres»: és una feina (per metre, amb mà d'obra), no una peça de 2 €
         if tria is None and not a.get('pregunta') and not a.get('recepta') and len(a.get('cerca', '')) > 3:   # no és al catàleg: potser és una feina de la biblioteca («balises», «rellotge horari», «autonivellant»)
             try:
                 from ..pressupost import biblioteca as BIB3_
                 p3 = BIB3_.per_feina(a.get('cerca', ''), entrada.get('ordre', ''))
+                o3_ = entrada.get('ordre', '')
+                if not p3 and len(o3_.split()) <= 20 and sum(1 for x in accions if x.get('op') == 'afegir') == 1:   # el model ha reescrit la feina com una peça («cable per al carregador»): la frase de l'instal·lador mana
+                    p3 = BIB3_.per_feina(o3_, o3_)
+                    if p3 and p3.get('unitat') in ('ud', 'u'): a['quantitat'] = BIB3_.quantitat_frase(o3_) or 1
                 if p3:
                     c3 = BIB3_.candidat(p3, cercador(ex.usuari_id), entrada.get('config') or {})
                     o3 = entrada.get('ordre', '')
@@ -1118,6 +1133,12 @@ def cerca(entrada, ex: Execucio):
             a['sense_preu'] = True   # equip que no és a les tarifes: es posa igualment, a «preu a confirmar»
         if tria is None and not a.get('pregunta') and not a.get('sense_preu') and len(a.get('cerca', '')) > 4 and _vol_linia(a, entrada):
             a['sense_preu'] = True   # una família concreta (interfon, FV, vàlvula antigel...) que no és al catàleg
+        if tria is not None and (a.get('quantitat') or 1) > 1 and not a.get('recepta'):   # «un carregador a 30 metres»: els metres no són 30 carregadors
+            q_ = a.get('quantitat') or 1; d_ = normalitza(cands[tria].get('descripcio', ''))
+            if re.search(rf"(?i)\b{int(q_) if float(q_).is_integer() else q_}\s*(?:m\b|metres?|metros?|ml\b|mts?\b)", entrada.get('ordre', '')) \
+                    and not re.search(r'\bml\b|metro|cable|tubo|tub\b|manguera|canal|rollo|corrugado|bandeja|safata|rodapie|perfil|tira|led strip|regleta', d_) \
+                    and not re.search(rf"(?i)\b{int(q_) if float(q_).is_integer() else q_}\s+(?!m\b|metres?|metros?)[a-zà-ú]", entrada.get('ordre', '')):
+                a['quantitat'] = 1; ex.log('cercador', f"«{a.get('cerca')}»: els {q_:g} m són la distància, no la quantitat", 'avis')
         if tria is None: ex.log('cercador', f"Sense resultats per «{a.get('cerca')}»", 'avis')
         else: ex.log('cercador', f"«{a.get('cerca')}» → {cands[tria]['descripcio']} ({cands[tria]['pvp']} €)")
     accions = [a for a in accions if not a.get('omet')]
