@@ -535,7 +535,13 @@ def regles(ordre):
             uv = re.search(r"(?i)\d+(?:[.,]\d+)?\s*(litres?|litros?|l\b|kw|w\b|mm|a\b|metres?|metros?)", vell)
             if re.fullmatch(r"\d+(?:[.,]\d+)?", nou) and uv: nou = f"{nou} {uv.group(1)}"   # «per un de 100» -> «100 litres»
             arrel = normalitza(base).split()[0][:5] if normalitza(base).split() else ''
-            if arrel and arrel not in normalitza(nou) and (re.match(r'\d', nou) or len(nou.split()) == 1):   # «per un de 100 litres», «per una de condensació»; no «per un termo elèctric»
+            dispositiu_ = False
+            if len(nou.split()) == 1 and not re.match(r'\d', nou) and not re.search(r"(?i)\b(?:per|por)\s+(?:un|una|uns|unes|uno|unos|unas)\s+(?:de\s|d')", t):
+                try:
+                    from ..pressupost import biblioteca as BIB6_
+                    pd_ = BIB6_.per_feina(nou, nou); dispositiu_ = bool(pd_ and set(BIB6_._arrels(nou)) & set(BIB6_._arrels(pd_['nom'])))   # «per un temporitzador»: és un altre aparell
+                except Exception: pass
+            if arrel and arrel not in normalitza(nou) and not dispositiu_ and (re.match(r'\d', nou) or len(nou.split()) == 1):   # «per un de 100 litres», «per una de condensació»; no «per un termo elèctric»
                 nou = f"{base} {nou}"   # «per un de 100 litres» -> «termo 100 litres»
             qn = 1; mn = re.match(r"(?i)(\d+)\s+([a-zà-ú·]+)", vell)
             if mn and len(normalitza(mn.group(2))) > 3:   # «canviar 4 finestres per unes d'alumini»: 4 finestres d'alumini
@@ -1593,7 +1599,8 @@ def _num_petit(m):
 def neteja_veu(ordre):
     """El que diu el micròfon: «vale apunta canviar el termo el termo de cent litres» -> «canviar el termo de 100 litres»."""
     o = (ordre or '').strip()
-    for _ in range(3):   # crossitos del principi («eh», «vale», «doncs mira», «apunta»)
+    o = re.sub(r"(?i)[\s,]+(?:y ya est[aá]|i ja est[àa]|y nada m[aá]s|i res m[ée]s|i prou|y punto|i punt)[\s.!]*$", '', o)   # «...la caldera y ya está»
+    for _ in range(6):   # crossitos del principi («eh», «vale», «doncs mira», «apunta»)
         o2 = re.sub(r"(?i)^(eh+|emm+|ehm+|mm+|vale|val|ok|okey|bueno|bé|be|doncs|pues|mira|escolta|escucha|oye|home|hombre|nada|res|vinga|venga|sisplau|si us plau|por favor|a veure|a ver|apunta(?:'m|me)?|anota(?:'m|me)?|apunt[aá]|bé doncs|i ja està)\b[\s,.:]*", '', o)
         if o2 == o: break
         o = o2
