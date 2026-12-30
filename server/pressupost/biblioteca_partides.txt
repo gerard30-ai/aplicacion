@@ -275,6 +275,7 @@ Línia de calefacció multicapa (impulsió + retorn, per metre)|m|0.35|0|tubo mu
 
 ## Climatització|Aire condicionat|3
 Split 1x1 de 2.500 frigories (fins a 3 m de línia)|ud|4|2|kit split pared txf25 sensira daikin@1@700; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
+Línia frigorífica per a split (tub de coure aïllat 1/4-3/8 i desguàs, fins a 5 m)|ud|3|0|tubo cobre frigorifico 1/4 3/8@5@12; tubo desague PVC 20@5@1.5; cable manguera 5x1,5@5@2|Sense l'aparell
 Split 1x1 de 3.000-3.500 frigories|ud|4|2|kit split pared txf35 sensira daikin@1@850; tubo cobre frigorifico 1/4 3/8@3@12; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
 Split 1x1 de 4.500-5.000 frigories|ud|4.5|2|kit split pared txf50 sensira daikin@1@1150; tubo cobre frigorifico 1/4 1/2@3@14; cable manguera 5x1,5@5@2; canal climatizacion@3@6; soporte unidad exterior@1@25
 Multisplit 2x1 (2 unitats interiors)|ud|7|4|kit multisplit pared sensira 2mxf40 daikin@1@1600; tubo cobre frigorifico 1/4 3/8@8@12; cable manguera 5x1,5@10@2; canal climatizacion@6@6; soporte unidad exterior@1@25

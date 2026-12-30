@@ -256,6 +256,11 @@ _EXTRA = re.compile(r"(?i)trif[aà]sic|industrial|comunitari|jard[ií]|exterior|
 
 def per_feina(text, ordre=''):
     """La feina d'una frase; si la frase sencera no hi encaixa, prova sense la part descriptiva («...que no té finestra», «...amb un aplic»)."""
+    if re.search(r'(?i)\b(?:l[ií]nia|l[ií]nea|circuit|circuito|cable|tub|tubo|regata|roza|preinstal\w*)\b', text or '') and re.search(r"(?i)\b(?:aire|split|clima\w*)\b", text or '') \
+            and not re.search(r'(?i)\b(?:posar|instal[·.]?lar|instalar|muntar|montar|canviar|cambiar)\s+(?:un |el |una )?(?:aire|split)\b|\d\s*(?:kw|frig)', text or ''):
+        frig_ = re.search(r'(?i)tub|tubo|coure|cobre|frigor|desgu|preinstal', text or '') and not re.search(r'(?i)el[eè]ctric|circuit|cable|magneto', text or '')
+        pl_ = next((p for p in carrega() if p['nom'].startswith('Línia frigorífica' if frig_ else 'Línia elèctrica per a aire')), None)
+        if pl_: return pl_   # «una línia nova per a l'aire»: la línia, no un split sencer
     if re.search(r"(?i)fa[çc]ana|fachada|\bpati\b|patio|exterior|jard[ií]", text or '') and re.search(r"(?i)sensor|detector", text or '') and re.search(r"(?i)\bfocs?\b|focus|foco|llum|luz|projector|proyector|aplic", text or ''):
         text = 'projector exterior amb sensor de moviment'   # «un focus a la façana amb sensor»
     if re.search(r'(?i)\baire\b|\bsplits?\b', text or '') and not re.search(r'(?i)conduct|estuf|comprim|regulador|reixa|rejilla|lossnay|recuperador|c[àa]rrega|carga|gas\b|netej|limpi|manten|revis|placa|repar|aver', text or ''):
