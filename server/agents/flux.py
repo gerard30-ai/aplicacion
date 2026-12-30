@@ -509,6 +509,7 @@ def regles(ordre):
             elif re.match(r"(?i)(un|una|el|la)\s+(termo|escalfador|calentador|aire|split|extractor|timbre|videoporter|portero|antena|carregador|cargador|punt de rec)", t):
                 extra.append({'op': 'afegir', 'cerca': re.sub(r'(?i)^(un|una|el|la)\s+', '', t), 'quantitat': 1})
         return acc + [qd] + extra
+    o = re.sub(r"(?i),\s*(?=(?:el |la )?(?:model|modelo|ref\.?|refer[eè]ncia|referencia|marca|s[eè]rie|serie|tipus|tipo)\b)", ' ', o)   # «la placa Kosner, model KSTI-36»: és la mateixa peça
     o = re.sub(r"(?i)((?:^|[,;:])\s*\w+(?:ar|er|ir|re))\s+(?:i|y)\s+(?=\w+(?:ar|er|ir|re)\b)", r"\1 ", o)   # «netejar i revisar 3 splits»: una sola feina
     for tros in re.split(r'(?<!\d),|,(?!\d)|;|\by\b|\bi\b|\btamb[eé]\b|\n', o):
         t = tros.strip(' .!?¡¿')
@@ -847,6 +848,14 @@ def cerca(entrada, ex: Execucio):
         for a_ in accions:
             if a_.get('op') == 'quadre': a_['diferencials'] = int(nd_.group(1))
     accions = expandeix_quadre(accions, lang_p, ex, lang_ui, entrada.get('config') or {})
+    _mt = re.compile(r"(?i)^(?:el |la )?(?:muntatge|montaje|instal[·.]?laci[oó]|instalaci[oó]n|col[·.]?locaci[oó]n?|ma d'obra|mà d'obra|mano de obra)\s+(?:de\s+|del\s+|dels\s+|de los\s+|de las\s+|d')?(?:els |les |los |las |el |la |l')?")
+    _af = [a_ for a_ in accions if a_.get('op') == 'afegir']
+    for a_ in list(_af):   # «2 ventiladors … i el muntatge»: el muntatge ja va a la mà d'obra; no posis l'aparell dues vegades
+        m_ = _mt.match(a_.get('cerca', ''))
+        if not m_ or a_.get('recepta') or a_.get('fix'): continue
+        rest_ = normalitza(a_['cerca'][m_.end():])[:6]
+        if len(rest_) >= 4 and any(b_ is not a_ and normalitza(b_.get('cerca', ''))[:len(rest_)] and rest_[:5] in normalitza(b_.get('cerca', '')) and not _mt.match(b_.get('cerca', '')) for b_ in _af):
+            accions.remove(a_); ex.log('cercador', f"«{a_['cerca']}»: el muntatge va a la mà d'obra de l'aparell")
     from ..pressupost import receptes as RC   # petit material que sempre hi va (FV per plaques, accessoris d'inox), ajustable per empresa
     accions, _ = RC.expandeix_fv(accions, entrada.get('ordre', ''), entrada.get('config') or {})
     accions = RC.expandeix_inox(accions, entrada.get('ordre', ''), entrada.get('config') or {})
