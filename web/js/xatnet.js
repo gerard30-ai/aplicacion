@@ -6,21 +6,21 @@
 if (localStorage.getItem('estil') === 'antic') { afegeixTriaEstil(); return; }   // des del 29/12 l'estil nou és el de sempre; l'antic es tria a Ajustos
 Object.assign(TEXTOS.ca, {xn_obre_pdf: 'Obre el PDF', xn_envia: 'Envia al client', xn_canvia: 'Canvia alguna cosa', xn_intern: 'Detall intern', xn_mes: 'Més', xn_linies: '+ {n} línies més',
   xn_recorda: 'Prepara els recordatoris (els envies tu)', xn_iva: 'IVA inclòs', xn_acceptat: 'Acceptat! Posa-hi data i prepara el material amb un toc. No s\'envia res a ningú.', xn_posa_data: 'Posa-hi data', xn_material: 'Llista de material', xn_factura: 'Fes la factura', xn_ningu: 'Ningú et deu res', xn_envia_c: 'Envia', xn_canvia_c: 'Canvia', xn_intern_c: 'Intern', xn_versio: 'versió {n}', xn_que_canvio: 'Digues què vols canviar…', xn_trucar: 'Per trucar', xn_agenda: 'Avui a l\'agenda', xn_acabar: 'Per acabar',
-  xn_accept: 'Acceptats sense data', xn_sub0: 'Prem el micro i explica la feina. Jo faig el pressupost.', xn_agenda_m: 'Agenda', xn_clients_m: 'Clients', xn_fac_m: 'Factures', xn_furgo_m: 'Furgoneta',
+  xn_accept: 'Acceptats sense data', xn_sub0: 'Toca «Parla» i explica la feina. Jo faig el pressupost.', xn_agenda_m: 'Agenda', xn_clients_m: 'Clients', xn_fac_m: 'Factures', xn_furgo_m: 'Furgoneta',
   xn_mat_m: 'Material', xn_part_m: 'Partides', xn_parts_m: 'Parts', xn_inf_m: 'Informes', xn_estil: 'Estil de l\'app', xn_estil_d: 'Si el nou et costa, pots tornar al d\'abans.', xn_nou: 'Nou (xat)', xn_antic: 'Antic',
-  xn_ex: ['Canviar el termo de 80 litres', 'Posar 4 endolls a la cuina', 'Quadre nou per a un pis', 'Instal·lar un split de 3.000 frigories'], xn_sense_client: 'Sense client', xn_fa: 'fa {d} dies'});
+  xn_ex: ['Canviar el termo de 80 litres', 'Posar 4 endolls a la cuina', 'Quadre nou per a un pis', 'Instal·lar un split de 3.000 frigories'], xn_sense_client: 'Sense client', xn_toca_pdf: 'Toca per veure el PDF', xn_n_cites: '{n} feines avui', xn_veure_client: 'Veure el del client', xn_fa: 'fa {d} dies'});
 Object.assign(TEXTOS.es, {xn_obre_pdf: 'Abrir el PDF', xn_envia: 'Enviar al cliente', xn_canvia: 'Cambiar algo', xn_intern: 'Detalle interno', xn_mes: 'Más', xn_linies: '+ {n} líneas más',
   xn_recorda: 'Preparar los recordatorios (los envías tú)', xn_iva: 'IVA incluido', xn_acceptat: '¡Aceptado! Ponle fecha y prepara el material con un toque. No se envía nada a nadie.', xn_posa_data: 'Ponerle fecha', xn_material: 'Lista de material', xn_factura: 'Hacer la factura', xn_ningu: 'Nadie te debe nada', xn_envia_c: 'Enviar', xn_canvia_c: 'Cambiar', xn_intern_c: 'Interno', xn_versio: 'versión {n}', xn_que_canvio: 'Dime qué quieres cambiar…', xn_trucar: 'Por llamar', xn_agenda: 'Hoy en la agenda', xn_acabar: 'Por acabar',
-  xn_accept: 'Aceptados sin fecha', xn_sub0: 'Pulsa el micro y explica el trabajo. Yo hago el presupuesto.', xn_agenda_m: 'Agenda', xn_clients_m: 'Clientes', xn_fac_m: 'Facturas', xn_furgo_m: 'Furgoneta',
+  xn_accept: 'Aceptados sin fecha', xn_sub0: 'Toca «Habla» y explica el trabajo. Yo hago el presupuesto.', xn_agenda_m: 'Agenda', xn_clients_m: 'Clientes', xn_fac_m: 'Facturas', xn_furgo_m: 'Furgoneta',
   xn_mat_m: 'Material', xn_part_m: 'Partidas', xn_parts_m: 'Partes', xn_inf_m: 'Informes', xn_estil: 'Estilo de la app', xn_estil_d: 'Si el nuevo te cuesta, puedes volver al de antes.', xn_nou: 'Nuevo (chat)', xn_antic: 'Antiguo',
-  xn_ex: ['Cambiar el termo de 80 litros', 'Poner 4 enchufes en la cocina', 'Cuadro nuevo para un piso', 'Instalar un split de 3.000 frigorías'], xn_sense_client: 'Sin cliente', xn_fa: 'hace {d} días'});
+  xn_ex: ['Cambiar el termo de 80 litros', 'Poner 4 enchufes en la cocina', 'Cuadro nuevo para un piso', 'Instalar un split de 3.000 frigorías'], xn_sense_client: 'Sin cliente', xn_toca_pdf: 'Toca para ver el PDF', xn_n_cites: '{n} trabajos hoy', xn_veure_client: 'Ver el del cliente', xn_fa: 'hace {d} días'});
 Object.assign(TEXTOS.en, {xn_obre_pdf: 'Open the PDF', xn_envia: 'Send to client', xn_canvia: 'Change something', xn_intern: 'Internal detail', xn_mes: 'More', xn_linies: '+ {n} more lines',
   xn_recorda: 'Draft the reminders (you send them)', xn_iva: 'VAT included', xn_acceptat: 'Accepted! Schedule it and prepare the materials in one tap. Nothing is sent to anyone.', xn_posa_data: 'Schedule it', xn_material: 'Materials list', xn_factura: 'Invoice it', xn_ningu: 'Nobody owes you anything', xn_envia_c: 'Send', xn_canvia_c: 'Change', xn_intern_c: 'Internal', xn_versio: 'version {n}', xn_que_canvio: 'Tell me what to change…', xn_trucar: 'To call', xn_agenda: 'Today in the diary', xn_acabar: 'To finish',
-  xn_accept: 'Accepted, no date', xn_sub0: 'Press the mic and describe the job. I write the quote.', xn_agenda_m: 'Diary', xn_clients_m: 'Clients', xn_fac_m: 'Invoices', xn_furgo_m: 'Van stock',
+  xn_accept: 'Accepted, no date', xn_sub0: 'Tap “Talk” and describe the job. I write the quote.', xn_agenda_m: 'Diary', xn_clients_m: 'Clients', xn_fac_m: 'Invoices', xn_furgo_m: 'Van stock',
   xn_mat_m: 'Materials', xn_part_m: 'Bundles', xn_parts_m: 'Timesheets', xn_inf_m: 'Reports', xn_estil: 'App style', xn_estil_d: 'If the new one is hard, go back to the old one.', xn_nou: 'New (chat)', xn_antic: 'Old',
-  xn_ex: ['Replace an 80-litre water heater', 'Add 4 sockets in the kitchen', 'New consumer unit for a flat', 'Install a 3,000 frigorie split'], xn_sense_client: 'No client', xn_fa: '{d} days ago'});
+  xn_ex: ['Replace an 80-litre water heater', 'Add 4 sockets in the kitchen', 'New consumer unit for a flat', 'Install a 3,000 frigorie split'], xn_sense_client: 'No client', xn_toca_pdf: 'Tap to see the PDF', xn_n_cites: '{n} jobs today', xn_veure_client: 'Client version', xn_fa: '{d} days ago'});
 
-Object.assign(ICONES, {lock: ICONES.lock || '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+Object.assign(ICONES, {chev: '<path d="m9 18 6-6-6-6"/>', send: ICONES.send || '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>', lock: ICONES.lock || '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   user: ICONES.user || '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', receipt: ICONES.receipt || '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'});
 const B = document.body; B.classList.add('xn');
 document.querySelector('meta[name=theme-color]')?.setAttribute('content', document.documentElement.dataset.tema === 'fosc' ? '#15181b' : '#ecedea');
@@ -56,12 +56,15 @@ pintaInici = async function (ps) {
   const acabar = ps.filter(p => p.estat === 'esborrany' && p.total > 0).slice(0, 4);
   const fila = (p, cls, dr) => `<button type="button" class="xn-fila ${cls || ''}" onclick="obre(${p.id})"><span class="tx"><b>${esc(p.client || t('xn_sense_client'))}</b><small>${esc(p.obra || t('sense_titol'))} · ${esc(p.numero)}</small></span><span class="dr">${dr}</span></button>`;
   const blc = (i, k, h) => h ? `<section class="xn-blc"><h3>${ic(i)}<span>${esc(t(k))}</span></h3>${h}</section>` : '';
-  el.innerHTML = `<h1 class="xn-h1">${esc(salut())}</h1><p class="xn-sub">${esc(truca.length || acabar.length ? resumT(truca.length, acabar.length) : t('xn_sub0'))}</p>
-    <div class="xn-exemples">${t('xn_ex').map(x => `<button type="button" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
+  // 30/12: s'obre directament com un xat nou: salutació i el botó de parlar; la resta, plegada en una línia
+  const n_ = cites.length + truca.length + acabar.length;
+  el.innerHTML = `<div class="xn-buit"><h1 class="xn-h1">${esc(salut())}</h1><p class="xn-sub">${esc(t('xn_sub0'))}</p></div>`
+    + (n_ ? `<details class="xn-pendent"><summary>${ic('list')}<span>${esc([cites.length ? t('xn_n_cites', {n: cites.length}) : '', truca.length || acabar.length ? resumT(truca.length, acabar.length) : ''].filter(Boolean).join(' · '))}</span>${ic('chev')}</summary>` : '')
     + blc('clock', 'xn_agenda', cites.map(c => `<button type="button" class="xn-fila agenda" onclick="${c.pressupost_id ? `obre(${c.pressupost_id})` : `pagina('agenda')`}"><span class="tx"><b>${esc(c.hora || '—')} · ${esc(c.client || c.obra || c.nota || '')}</b><small>${esc([c.obra, c.nota, c.treballador].filter(Boolean).join(' · '))}</small></span></button>`).join(''))
     + blc('phone', 'xn_trucar', truca.length ? truca.map(p => fila(p, 'avisa', `<b>${eur(p.total || 0)}</b><small>${esc(t('xn_fa', {d: dies(p.actualitzat)}))}</small>`)).join('')
         + (typeof obreSeguiment === 'function' ? `<button type="button" class="xn-recorda" onclick="obreSeguiment()">${ic('send')}<span>${esc(t('xn_recorda'))}</span></button>` : '') : '')
-    + blc('list', 'xn_acabar', acabar.map(p => fila(p, '', `<b>${eur(p.total || 0)}</b><small>+ IVA</small>`)).join(''));
+    + blc('list', 'xn_acabar', acabar.map(p => fila(p, '', `<b>${eur(p.total || 0)}</b><small>+ IVA</small>`)).join(''))
+    + (n_ ? '</details>' : '');
   el.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { txt.value = b.dataset.ex; ajusta(); txt.focus(); });
 };
 
@@ -72,41 +75,54 @@ function linies(d, tot) {
   ls.sort((a, b) => (b.q * (b.p || 0)) - (a.q * (a.p || 0)));
   return ls;
 }
-function targeta(nova) {
+function targeta(nova) {   // com Claude mostra un document: una línia dins del missatge; en tocar-la s'obre el PDF a pantalla completa
   if (!P || !(P.dades.capitols || []).some(c => c.linies.length) && !(P.totals || {}).ma_obra) return;
-  msgs.querySelectorAll('.tg').forEach(x => x.classList.add('vella'));
   if (nova) versio++;
-  const d = P.dades, tot = P.totals || {}, ls = linies(d, tot), cli = (d.client || [])[0] || P.client || '', obra = d.titol || P.obra || `${t('pressupost')} ${P.numero}`;
-  const e = document.createElement('div'); e.className = 'tg';
-  const q = x => String(x).replace('.', ',');
-  e.innerHTML = `<div class="tg-cap"><span class="ofi">${ic(ofici({obra, client: cli}))}</span><span class="tx"><b>${esc(obra)}</b><small>${esc([cli || t('xn_sense_client'), (d.client || [])[2], '#' + P.numero].filter(Boolean).join(' · '))}</small></span>${versio > 1 ? `<span class="tg-ver">${esc(t('xn_versio', {n: versio}))}</span>` : ''}</div>
-    <div class="tg-total"><b>${eur(tot.total || 0)}</b><small>${esc(t('xn_iva'))}</small></div>
-    <ul class="tg-lin">${ls.slice(0, 4).map(l => `<li><span class="q">${q(l.q)}</span><span class="a">${esc(l.art)}</span></li>`).join('')}${tot.ma_obra ? `<li><span class="q">${ic('clock')}</span><span class="a">${esc(t('i_mo'))} · ${eur(tot.ma_obra)}</span></li>` : ''}${ls.length > 4 ? `<li class="mes">${esc(t('xn_linies', {n: ls.length - 4}))}</li>` : ''}</ul>
-    <div class="tg-acc"><button type="button" class="pri" data-a="pdf">${ic('doc')}<span>${esc(t('xn_obre_pdf'))}</span></button>
-      <button type="button" data-a="envia">${ic('send')}<span class="llarg">${esc(t('xn_envia'))}</span><span class="curt">${esc(t('xn_envia_c'))}</span></button>
-      <button type="button" data-a="canvia">${ic('edit')}<span class="llarg">${esc(t('xn_canvia'))}</span><span class="curt">${esc(t('xn_canvia_c'))}</span></button>
-      ${P.estat === 'acceptat' ? `<button type="button" data-a="agenda">${ic('clock')}<span>${esc(t('xn_posa_data'))}</span></button><button type="button" data-a="material">${ic('list')}<span>${esc(t('xn_material'))}</span></button>${esProp2() ? `<button type="button" data-a="factura">${ic('receipt')}<span>${esc(t('xn_factura'))}</span></button>` : ''}` : ''}
-      ${esProp2() ? `<button type="button" data-a="intern">${ic('lock')}<span class="llarg">${esc(t('xn_intern'))}</span><span class="curt">${esc(t('xn_intern_c'))}</span></button>` : ''}
-      <span class="tg-mes esq"><button type="button" data-a="mes">${ic('menu')}<span>${esc(t('xn_mes'))}</span></button><ul></ul></span></div>`;
-  const pid = P.id;
-  e.querySelector('.tg-acc').onclick = async ev => {
-    const b = ev.target.closest('[data-a]'); if (!b) return;
-    if (P.id !== pid) await obre(pid);
-    const a = b.dataset.a;
-    if (a === 'pdf') window.open(`/api/pressupostos/${pid}/pdf/client`, '_blank');
+  const d = P.dades, tot = P.totals || {}, cli = (d.client || [])[0] || P.client || '', obra = d.titol || P.obra || '';
+  const e = document.createElement('button'); e.type = 'button'; e.className = 'xn-doc';
+  e.innerHTML = `<span class="ico">${ic('doc')}</span><span class="tx"><b>${esc(t('pressupost'))} ${esc(P.numero)}${obra ? ' · ' + esc(obra) : ''}</b><small>${esc([cli, versio > 1 ? t('xn_versio', {n: versio}) : ''].filter(Boolean).join(' · ') || t('xn_toca_pdf'))}</small></span><span class="eur">${eur(tot.total || 0)}</span><span class="fl">${ic('chev')}</span>`;
+  const pid = P.id; e.onclick = () => visor(pid);
+  msgs.append(e); conv.scrollTop = 1e9;
+}
+// ---------- visor del PDF a pantalla completa (les pàgines com a imatges: es veu igual a tots els mòbils) ----------
+async function visor(pid, versio = 'client') {
+  if (!P || P.id !== pid) await obre(pid);
+  let v = document.getElementById('xnVisor');
+  if (!v) { v = document.createElement('div'); v.id = 'xnVisor'; document.body.append(v); history.pushState({visor: 1}, ''); }
+  const prop = esProp2(), acc = P.estat === 'acceptat';
+  const it = (a, i, k, cls = '') => `<button type="button" class="${cls}" data-a="${a}">${ic(i)}<span>${esc(t(k))}</span></button>`;
+  v.innerHTML = `<header><button type="button" class="tanca" data-a="tanca" aria-label="${esc(t('tancar'))}">${ic('back')}</button>
+    <span class="tit"><b>${esc(versio === 'intern' ? t('xn_intern') : t('pressupost') + ' ' + P.numero)}</b><small>${esc(eur((P.totals || {}).total || 0))} · ${esc(t('xn_iva'))}</small></span>
+    ${it('envia', 'send', 'xn_envia_c', 'pri')}${it('canvia', 'edit', 'xn_canvia_c', 'nomes-gran')}
+    <span class="v-mes"><button type="button" data-a="mes" aria-label="${esc(t('xn_mes'))}">${ic('dots')}</button><div class="menu">
+      ${it('canvia', 'edit', 'xn_canvia')}${prop ? it(versio === 'intern' ? 'client' : 'intern', versio === 'intern' ? 'doc' : 'lock', versio === 'intern' ? 'xn_veure_client' : 'xn_intern') : ''}
+      ${it('pdf', 'download', 't_m_pdf')}${acc ? it('agenda', 'clock', 'xn_posa_data') + it('material', 'list', 'xn_material') + (prop ? it('factura', 'receipt', 'xn_factura') : '') : ''}
+      ${it('duplica', 'copy', 't_m_dup')}${it('opcio', 'layers', 't_m_opc')}${typeof programaP === 'function' && !acc ? it('agenda', 'clock', 'ag_prog') : ''}</div></span></header>
+    <div class="pags"><div class="carrega">${esc(t('treballant'))}…</div></div>`;
+  const pags = v.querySelector('.pags');
+  try { const inf = await api(`/api/pressupostos/${pid}/visor/${versio}`);
+    pags.innerHTML = Array.from({length: inf.pagines}, (_, n) => `<img alt="" loading="${n ? 'lazy' : 'eager'}" src="/api/pressupostos/${pid}/visor/${versio}/${n}.png?v=${inf.mtime}">`).join(''); }
+  catch (x) { pags.innerHTML = `<div class="carrega">${esc(x.message || 'Error')}</div>`; }
+  v.onclick = async ev => {
+    const b = ev.target.closest('[data-a]'); if (!b) { if (!ev.target.closest('.v-mes')) v.querySelector('.v-mes')?.classList.remove('obert'); return; }
+    const a = b.dataset.a; v.querySelector('.v-mes').classList.toggle('obert', a === 'mes' && !v.querySelector('.v-mes').classList.contains('obert'));
+    if (a === 'mes') return;
+    if (a === 'intern' || a === 'client') return visor(pid, a);
+    if (a === 'pdf') return window.open(`/api/pressupostos/${pid}/pdf/${versio}`, '_blank');
+    tancaVisor();
     if (a === 'envia') enviaClient();
+    if (a === 'canvia') { txt.placeholder = t('xn_que_canvio'); txt.focus(); }
     if (a === 'agenda') programaP();
     if (a === 'material') comandaMat();
     if (a === 'factura') obreFactura();
-    if (a === 'canvia') { txt.placeholder = t('xn_que_canvio'); txt.focus(); }
-    if (a === 'intern') {
-      let x = e.querySelector('.tg-int'); if (x) { x.remove(); return; }
-      x = document.createElement('div'); x.className = 'tg-int'; x.innerHTML = `<p class="priv">${esc(t('i_privat'))}</p>…`; e.querySelector('.tg-acc').before(x);
-      await pintaIntern(); x.innerHTML = `<p class="priv">${esc(t('i_privat'))}</p>` + intDet.innerHTML; }
-    if (a === 'mes') { const s = b.parentElement, ul = s.querySelector('ul'); pintaMes(); ul.innerHTML = tMesL.innerHTML; s.classList.toggle('obert'); ul.onclick = () => s.classList.remove('obert'); }
+    if (a === 'duplica') duplica();
+    if (a === 'opcio') opcioMillor();
   };
-  msgs.append(e); conv.scrollTop = 1e9;
 }
+function tancaVisor() { const v = document.getElementById('xnVisor'); if (!v) return; v.remove(); if (history.state && history.state.visor) history.back(); }
+window.addEventListener('popstate', () => document.getElementById('xnVisor')?.remove());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tancaVisor(); });
+window.visor = visor;
 document.addEventListener('click', e => { if (!e.target.closest('.tg-mes')) document.querySelectorAll('.tg-mes.obert').forEach(x => x.classList.remove('obert')); });
 function avisosXat(llista) {
   if (!llista || !llista.length) return;

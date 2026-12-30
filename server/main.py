@@ -5,8 +5,9 @@ try:
 except Exception: pass
 from email.message import EmailMessage
 from fastapi import FastAPI, Request, HTTPException, Depends, UploadFile, File
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from . import db, config, veu
 from .agents import runner, flux, llm
@@ -219,6 +220,24 @@ async def api_veu(audio: UploadFile = File(...), u=Depends(cal_usuari)):
     text = await asyncio.to_thread(veu.transcriu, dades)
     print(f"Veu: {len(dades)} bytes ({audio.content_type}) -> {len(text or '')} lletres", flush=True)   # per saber què ha passat si «el micro no va»
     return {'text': text}
+
+@app.get('/api/veu/directe')
+async def api_veu_directe(u=Depends(cal_usuari)):
+    """Testimoni curt perquè el navegador faci el dictat en directe amb Azure (el text surt mentre parles)."""
+    try: return await asyncio.to_thread(veu.testimoni)
+    except Exception as e: print('Azure testimoni ha fallat:', str(e)[:120], flush=True); return {}
+
+class Parla(BaseModel):
+    text: str
+    idioma: str = 'ca'
+
+@app.post('/api/veu/parla')
+async def api_veu_parla(p: Parla, u=Depends(cal_usuari)):
+    """Llegeix en veu alta la resposta (mode furgoneta)."""
+    if not veu.azure_actiu() or not p.text.strip(): raise HTTPException(501, 'Sense veu al servidor')
+    try: mp3 = await asyncio.to_thread(veu.parla, p.text, p.idioma)
+    except Exception as e: print('Azure TTS ha fallat:', str(e)[:120], flush=True); raise HTTPException(502, 'La veu no ha respost')
+    return Response(mp3, media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})
 
 @app.post('/api/veu/diag')
 async def api_veu_diag(req: Request, u=Depends(cal_usuari)):
@@ -578,6 +597,29 @@ def api_pdf(pid: int, versio: str, u=Depends(cal_oficial)):
     if not os.path.exists(f): raise HTTPException(404, 'Encara no hi ha PDF: afegeix alguna cosa al pressupost')
     nom = f"{p['numero']} - {p['client'] or 'client'}{' - DETALL INTERN' if versio == 'intern' else ''}.pdf"
     return FileResponse(f, media_type='application/pdf', filename=nom, content_disposition_type='inline')
+
+def _pdf_f(u, pid, versio):
+    p = _pres(u['id'], pid)
+    if versio not in ('client', 'intern'): raise HTTPException(404)
+    if versio == 'intern' and u.get('rol_empresa', 'propietari') != 'propietari': raise HTTPException(403, 'El detall intern només el veu el propietari')
+    f = os.path.join(flux.carpeta(u['id'], p['numero']), f"{p['numero']}_{versio}.pdf")
+    if not os.path.exists(f): raise HTTPException(404, 'Encara no hi ha PDF: afegeix alguna cosa al pressupost')
+    return f
+
+@app.get('/api/pressupostos/{pid}/visor/{versio}')
+def api_visor(pid: int, versio: str, u=Depends(cal_oficial)):
+    """Quantes pàgines té el PDF (el visor del xat les mostra com a imatges: es veu igual a tots els mòbils)."""
+    if versio == 'client': _pres(u['id'], pid); _refresca_opcions(u['id'], pid)
+    import fitz
+    with fitz.open(_pdf_f(u, pid, versio)) as d: return {'pagines': d.page_count, 'mtime': int(os.path.getmtime(_pdf_f(u, pid, versio)))}
+
+@app.get('/api/pressupostos/{pid}/visor/{versio}/{n}.png')
+def api_visor_pag(pid: int, versio: str, n: int, u=Depends(cal_oficial)):
+    import fitz
+    with fitz.open(_pdf_f(u, pid, versio)) as d:
+        if not 0 <= n < d.page_count: raise HTTPException(404)
+        png = d[n].get_pixmap(dpi=150).tobytes('png')
+    return Response(png, media_type='image/png', headers={'Cache-Control': 'private, max-age=60'})
 
 @app.post('/api/pressupostos/{pid}/ordre')
 async def api_ordre(pid: int, req: Request, u=Depends(cal_oficial)):

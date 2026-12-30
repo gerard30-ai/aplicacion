@@ -10,7 +10,7 @@ def a_internet(): return os.environ.get('COOKIE_SEGURA') == '1' or os.environ.ge
 MIN_PW = 10
 SESSIO_DIES = 90
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
-       "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self'")
+       "font-src 'self' data:; connect-src 'self' wss://*.stt.speech.microsoft.com https://*.stt.speech.microsoft.com; worker-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self'")
 
 def capcaleres(r):
     r.headers['X-Content-Type-Options'] = 'nosniff'; r.headers['X-Frame-Options'] = 'SAMEORIGIN'

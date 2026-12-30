@@ -62,3 +62,31 @@ def transcriu(dades: bytes, idioma=None) -> str:
         return ' '.join(x.text.strip() for x in segs).strip()
     finally:
         os.remove(p)
+
+
+# ---------- veu en directe (el navegador parla amb Azure amb un testimoni de 10 min; la clau no surt mai del servidor) ----------
+_tok = {'t': '', 'fins': 0}
+def regio(): return os.environ.get('AZURE_SPEECH_REGION', '')
+
+def testimoni() -> dict:
+    """Testimoni curt d'Azure Speech per al dictat en directe. Es reutilitza 8 minuts."""
+    import time, urllib.request
+    if not (os.environ.get('AZURE_SPEECH_KEY') and regio()): return {}
+    if _tok['fins'] > time.time(): return {'token': _tok['t'], 'regio': regio()}
+    req = urllib.request.Request(f"https://{regio()}.api.cognitive.microsoft.com/sts/v1.0/issueToken", data=b'', method='POST',
+                                 headers={'Ocp-Apim-Subscription-Key': os.environ['AZURE_SPEECH_KEY'], 'Content-Length': '0'})
+    with urllib.request.urlopen(req, timeout=15) as r: t = r.read().decode()
+    _tok.update(t=t, fins=time.time() + 480)
+    return {'token': t, 'regio': regio()}
+
+VEUS = {'ca': ('ca-ES', 'ca-ES-JoanaNeural'), 'es': ('es-ES', 'es-ES-ElviraNeural'), 'en': ('en-GB', 'en-GB-SoniaNeural')}
+def parla(text: str, idioma='ca') -> bytes:
+    """Resposta parlada (Azure TTS neuronal). Torna MP3."""
+    import urllib.request
+    from xml.sax.saxutils import escape
+    loc, veu_ = VEUS.get(idioma or 'ca', VEUS['ca'])
+    ssml = f"<speak version='1.0' xml:lang='{loc}'><voice name='{veu_}'><prosody rate='-5%'>{escape(text[:700])}</prosody></voice></speak>".encode('utf-8')
+    req = urllib.request.Request(f"https://{regio()}.tts.speech.microsoft.com/cognitiveservices/v1", data=ssml, method='POST',
+                                 headers={'Ocp-Apim-Subscription-Key': os.environ['AZURE_SPEECH_KEY'], 'Content-Type': 'application/ssml+xml',
+                                          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'pressupost-per-veu'})
+    with urllib.request.urlopen(req, timeout=20) as r: return r.read()

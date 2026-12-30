@@ -35,8 +35,9 @@ def genera(d, versio, sortida, empresa=None):
         try: _afegeix_opcions(sortida, ops, V, emp)
         except Exception as e: print('Opcions: pàgina no afegida:', str(e)[:120])
         return r
+    # si hi ha plantilla pròpia feta a mida, mana sobre el format clonat (el clonat deixava restes del PDF d'exemple i no posava els totals)
     fmt_pdf = emp.get('format_pdf')   # format clonat d'un PDF d'exemple del client (server/pressupost/clona.py)
-    if fmt_pdf and versio == 'client' and os.path.exists(fmt_pdf) and os.path.exists(fmt_pdf + '.json'):
+    if fmt_pdf and versio == 'client' and not _plantilla_propia(emp.get('plantilla_pdf')) and os.path.exists(fmt_pdf) and os.path.exists(fmt_pdf + '.json'):
         try:
             from . import clona
             return clona.genera(json.load(open(fmt_pdf + '.json', encoding='utf-8')), fmt_pdf, V, sortida)

@@ -1139,6 +1139,9 @@ def cerca(entrada, ex: Execucio):
                 if alt_ is not None: tria = alt_; a['triat'] = alt_
         if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.fullmatch(r'(?i)\s*(?:els |los |tots els |todos los )?mecanism\w*(?:\s+el[eè]ctric\w*)?(?:\s+del pis|\s+de la casa)?\s*', a.get('cerca', '')) and re.search(r'(?i)canvi|cambi|substitu|renova', entrada.get('ordre', '')):
             tria = None   # «canviar tots els mecanismes del pis»: és la feina de canvi per peça, no 30 caixes de mecanisme
+        if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.search(r'(?i)\b(?:punts?|presa|preses|toma|tomas|puntos?)\b.*\b(?:xarxa|red|ethernet|dades|datos|rj ?45|cat ?6)\b|\b(?:xarxa|ethernet|rj ?45)\b', a.get('cerca', '')) \
+                and not re.search(r'(?i)rj ?45|toma|presa|conector|base', cands[tria].get('descripcio', '')):
+            tria = None   # «3 punts de xarxa cat6»: és la presa amb cable i mà d'obra, no un PAU
         if tria is not None and not a.get('recepta') and not a.get('fix') and not a.get('marca') and re.search(r'(?i)porcel|rajol|paviment|baldos|parquet|sòcol|socol|pintura|pintar|envà|tabique|arrebossa|enguix|alicat|impermeab|autonivell|finestra|ventana|reixa|reja', a.get('cerca', '')):
             try:   # «terra porcellànic» → «TERRAJA EVA»: una feina d'obra que el catàleg no té no s'ha de cobrir amb una peça que només s'hi assembla
                 from ..pressupost import biblioteca as BIB4_
