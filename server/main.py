@@ -914,6 +914,10 @@ async def adm_directe(req: Request, a=Depends(cal_admin)):
 # ---------- parts de feina (server/parts.py) ----------
 from . import parts as _parts
 _parts.instala(app, cal_usuari)
+from . import apartats as _apartats
+_apartats.instala(app, cal_oficial, cal_propietari)
+from . import negoci as _negoci
+_negoci.instala(app, cal_propietari, config_usuari, desa_config)
 from . import agenda as _agenda
 _agenda.instala(app, cal_usuari, cal_oficial)
 from . import seguiment as _seg

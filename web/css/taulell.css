@@ -302,3 +302,27 @@ button.cl-l{cursor:pointer}.cl-l span:first-child{display:flex;flex-direction:co
  #kpis .card{min-width:0!important;width:auto!important}#p-informes .col>div[style*="1.4fr"]{grid-template-columns:1fr!important}
  #p-informes .card{overflow-x:auto;max-width:100%}#p-informes table{min-width:100%}
  #p-informes th{white-space:normal;font-size:10.5px;letter-spacing:.02em;padding-left:6px;padding-right:6px}#p-informes td{padding-left:6px;padding-right:6px}}
+
+/* Contrast AA a tots dos temes (31/12): res de fons foscos al tema clar; colors de la paleta del tema, no valors fixos */
+#p-partides .bib-oficis button{background:var(--surf,var(--card,#fff))!important;color:var(--fg)!important;border:1px solid var(--line2,var(--line))!important}
+#p-partides .bib-oficis button.on{background:var(--accent)!important;color:var(--accent-fg,#fff)!important;border-color:var(--accent)!important}
+#p-partides .bib-oficis button.tot{background:transparent!important;color:var(--accent)!important;border-color:var(--accent)!important}
+#p-partides .bib-tabs button,#p-partides .bib-tabs button.on{background:none!important}
+#p-partides .bib-tabs button.on{color:var(--fg)!important;border-bottom-color:var(--accent)!important}
+#p-partides .bib-tabs span,#p-partides .bib-tabs button.on span{color:var(--mut)!important}
+#p-partides .bib-it:hover,#p-partides .bib-it.on{background:var(--hover)!important;color:var(--fg)!important}
+#p-partides .bib-it.on .mut,#p-partides .bib-it.on small,#p-partides .bib-it .mut{color:var(--mut)!important}
+#p-partides .bib-it.on .bib-preu,#p-partides .bib-it.on b{color:var(--fg)!important}
+#p-partides .bib-kpis div{background:var(--hover)!important;color:var(--fg)!important}
+#p-partides .bib-kpis div.t{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}
+#p-partides .bib-kpis small{opacity:1!important;color:inherit!important}
+.kpi.gran small{opacity:1!important;color:inherit!important}
+body.xn .kpi.gran{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}
+body.xn .ple,body.xn .b.ple,body.xn .bt.ple,body.xn button.on:not(.bib-it):not([data-v]){background:var(--accent)!important;color:var(--accent-fg,#fff)!important;border-color:var(--accent)!important}
+body.xn #env.rod{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}
+#bibDet .bib-kpis div{background:var(--hover)!important;color:var(--fg)!important}
+#bibDet .bib-kpis div.t{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}
+#bibDet .bib-kpis small{opacity:1!important;color:inherit!important}
+.bib-hores{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 4px}.bib-hores label{display:flex;align-items:center;gap:8px;font-weight:600}
+.bib-num{width:84px!important;font-size:17px!important;padding:8px 10px!important;text-align:right;border:1.5px solid var(--line2,var(--line))!important;border-radius:10px;background:var(--input)!important;color:var(--fg)!important}
+.bib-mat .bib-num{width:100%!important}

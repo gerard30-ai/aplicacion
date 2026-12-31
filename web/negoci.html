@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><link rel="manifest" href="/static/pwa/manifest.webmanifest"><title>El meu negoci</title>
+<script>(function(){var t=localStorage.getItem('tema')||'fosc';var f=t==='fosc'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=f?'fosc':'clar'})()</script>
+<link rel="stylesheet" href="/static/css/estil.css"><style>
+:root{--bg:#faf9f6;--fg:#262624;--mut:#6f6e69;--line:#d6d3ca;--line2:#bfbcb2;--hover:#e9e7e0;--input:#fff;--paper:#fff;--accent:#2f6fe4;--ok:#1f8a4c}
+html[data-tema=fosc]{--bg:#1f1f1d;--fg:#ecebe6;--mut:#a09e97;--line:#3c3b37;--line2:#55534d;--hover:#2b2a27;--input:#2a2927;--paper:#262624;--accent:#6f9dfa;--ok:#4fc07f}
+body{min-height:100vh;background:var(--bg);color:var(--fg);font-size:18px}
+.dalt{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;gap:10px}
+main{max-width:720px;margin:0 auto;padding:10px 20px 140px}
+h1{font-family:ui-serif,Georgia,serif;font-weight:400;font-size:36px;margin:6px 0 6px}
+h2{font-size:21px;margin:0 0 4px}
+.desc{color:var(--mut);margin:0 0 16px;font-size:16.5px}
+.bloc{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:18px}
+.fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--line)}.fila:last-child{border-bottom:0}
+.fila b{flex:1;font-weight:500}.fila span{color:var(--mut);min-width:44px}
+.hora-gran input{font-size:28px;width:150px;padding:14px 16px;font-weight:600}.hora-gran .fila b{font-size:21px}
+input{font-size:19px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--fg);width:120px;text-align:right}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);background:none;color:var(--fg);border-radius:999px;padding:14px 26px;font:inherit;font-size:18px;cursor:pointer}
+.bt:hover{background:var(--hover)}.bt.ple{background:var(--fg);color:var(--bg);border-color:var(--fg)}.bt:disabled{opacity:.5}
+.zona{border:2px dashed var(--line2);border-radius:16px;padding:28px;text-align:center;cursor:pointer;margin-top:8px}.zona:hover,.zona.sobre{border-color:var(--accent)}
+.prop{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1.5px solid var(--line)}.prop p{flex:1;margin:0}.prop small{display:block;color:var(--mut);font-size:14.5px;margin-top:3px}
+.prop .bt{padding:10px 18px;font-size:17px}.prop .si.on{background:var(--ok);border-color:var(--ok);color:#fff}.prop .no.on{background:var(--fg);color:var(--bg)}
+.peu{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:14px 20px;display:flex;justify-content:center;gap:12px}
+.passos{padding-left:24px;margin:0}.passos li{margin:0 0 14px;padding-left:4px}.passos li::marker{font-weight:700;color:var(--accent)}
+@media(max-width:560px){h1{font-size:29px}.fila{flex-wrap:wrap}input{width:100px}}
+.xips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.xips a{border:1.5px solid var(--line2);border-radius:999px;padding:9px 15px;color:var(--fg);text-decoration:none;font-size:16px;background:var(--paper)}
+.xips a:hover{background:var(--hover)}
+.mat{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line)}.mat p{flex:1;margin:0;min-width:0}.mat small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.estrella{border:0;background:none;font-size:28px;cursor:pointer;color:var(--line2);padding:4px;line-height:1}.estrella.on{color:#c98a00}
+.mat input{width:110px}.cerca{width:100%!important;text-align:left!important;margin:8px 0}
+.dte input.nom{width:auto;flex:1;text-align:left}.dte .x{border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer}
+.marca-x{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line2);border-radius:999px;padding:7px 8px 7px 14px;margin:4px 6px 4px 0}
+.marca-x button{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer}
+.exemple{color:var(--mut);font-size:15.5px;margin:6px 0 0}
+.apres li{margin:0 0 8px}
+@media(max-width:560px){.mat{flex-wrap:wrap}.mat p{flex-basis:100%}}
+</style><link rel="stylesheet" href="/static/css/marca.css"><link rel="stylesheet" href="/static/css/lletres.css"><link rel="stylesheet" href="/static/css/disseny.css"></head>
+<body>
+<div class="dalt"><a class="marca" href="/app"><i></i><span data-marca></span></a><a class="bt" href="/app">← Tornar</a></div>
+<main>
+ <h1>El meu negoci</h1>
+ <p class="desc">Aquí ho controles tot: com cobres, què compres i a quin preu. L'app ho fa servir a cada pressupost. Només ho veus tu.</p>
+ <div class="xips"><a href="#preus">Preus i hores</a><a href="#materials">Els meus materials</a><a href="#descomptes">Descomptes</a><a href="#antics">Pressupostos antics</a><a href="#marques">Marques i empresa</a></div>
+
+ <div class="bloc hora-gran" id="preus"><h2>Preu per hora</h2>
+  <p class="desc">El que cobres per cada hora de feina.</p>
+  <div class="fila"><b>Oficial</b><input id="preu_oficial" type="number" step="0.5" min="0" inputmode="decimal"><span>€/h</span></div>
+  <div class="fila"><b>Ajudant</b><input id="preu_ajudant" type="number" step="0.5" min="0" inputmode="decimal"><span>€/h</span></div>
+  <p class="exemple">Les hores de cada feina i el marge per família del material es canvien a <a href="/preus">Els meus preus</a>.</p>
+ </div>
+
+ <div class="bloc" id="materials"><h2>Els meus materials</h2>
+  <p class="desc">Els que més fas servir, trets dels teus pressupostos. Toca l'estrella perquè l'app triï sempre aquest. Si poses un preu, aquest mana sobre la tarifa.</p>
+  <input class="cerca" id="cercaMat" type="search" placeholder="Busca: diferencial, cable, termo...">
+  <div id="llistaMat"><p class="desc">Carregant...</p></div>
+ </div>
+
+ <div class="bloc" id="descomptes"><h2>Descomptes de compra</h2>
+  <p class="desc">El que et fa cada proveïdor o marca. Serveix per saber què et costa i quin marge guanyes (al client li surt el preu de tarifa).</p>
+  <div id="llistaDte"></div>
+  <button class="bt" id="nouDte" style="margin-top:10px">+ Afegeix un proveïdor</button>
+  <p class="exemple" id="exDte"></p>
+ </div>
+
+ <div class="bloc" id="antics"><h2>Pressupostos antics: que l'app aprengui com treballes</h2>
+  <p class="desc">Puja els teus PDF (un o molts) a <a href="/preus">Els meus preus → Aprèn-ho dels meus pressupostos</a>. L'app en treu les hores, els preus i el format, i te'ls proposa perquè els acceptis o els canviïs.</p>
+  <h3 style="font-size:18px;margin:12px 0 8px">El que ja faig servir de tu</h3>
+  <ul class="apres" id="apres"></ul>
+ </div>
+
+ <div class="bloc" id="marques"><h2>Marques preferides</h2>
+  <p class="desc">Sempre que hi hagi aquesta marca, la poso. Si n'hi ha una de més barata, només t'ho dic.</p>
+  <div id="llistaMarques"></div>
+  <div class="fila"><input id="novaMarca" type="text" placeholder="Per exemple: Efapel, Chint, Hager" style="width:100%;text-align:left"><button class="bt" id="afMarca">Afegeix</button></div>
+  <h2 style="margin-top:18px">Dades de l'empresa i plantilla del PDF</h2>
+  <p class="desc" id="empInfo"></p>
+  <a class="bt" href="/configuracio">Canvia les dades de l'empresa</a>
+ </div>
+ <p class="desc" style="margin-top:18px">També m'ho pots dir pel xat: «cobro 40 € l'hora», «el meu descompte de Saltoki és un 35 %». Te'l pregunto abans de desar-ho.</p>
+</main>
+<div class="peu"><button class="bt ple" id="desa">Desa</button></div>
+<script src="/static/js/comu.js"></script><script src="/static/js/negoci.js"></script>
+</body></html>

@@ -193,6 +193,8 @@ MEC_GEN = {'interruptor': ('interruptor', 7, _NO_MEC + r'|conmut|cruzam|pulsa', 
            'rj45': ('toma rj45 cat 6', 18, _NO_MEC + r'|tv', 'PRESA DADES RJ45')}
 # Hores d'oficial per mecanisme col·locat (estimació; els circuits Salfon ja porten la seva mà d'obra)
 HORES_MECANISME = 0.15
+# Hores d'oficial per metre de circuit encastat (regata, tub, cable i connexions); les mateixes que les partides per metre
+HORES_METRE_CIRCUIT = {'circ_llum': 0.26, 'circ_endolls': 0.28, 'circ_forca': 0.3, 'circ_cuina': 0.32}
 
 NOMS_EST = {
     'vestibul': {'ca': 'Vestíbul', 'es': 'Vestíbulo', 'en': 'Hall'},
@@ -389,6 +391,19 @@ def installacio(q, lang='ca', cercador=None):
         if mec.get(clau): posa(clau, mec[clau])
     n_mec = sum(mec.values())
     hores_mec = round(n_mec * HORES_MECANISME * 4) / 4
+    # hores dels circuits: si la partida per metre ja porta la mà d'obra (hores_ofi_u), van incloses al preu; si és cable sol, es cobren a part
+    h_inc = round(sum(l['q'] * l['hores_ofi_u'] for l in linies if l.get('hores_ofi_u')), 1)
+    h_cab = round(sum(int(math.ceil(v / 5.0) * 5) * HORES_METRE_CIRCUIT.get(k, 0.25) for k, v in metres.items() if v)
+                  - sum(l['q'] * HORES_METRE_CIRCUIT.get(next((k for k in metres if REF[k][1] == l['art']), ''), 0.25) for l in linies if l.get('hores_ofi_u')), 1)
+    h_cab = max(0.0, h_cab)
+    hores_r = {'oficial': hores_mec + h_cab}
+    if h_cab: hores_r['ajudant'] = round(h_cab * 0.3 * 2) / 2
+    if not q.get('nomes'):   # sentit comú: un pis sencer (regates, tub, cable, mecanismes i quadre) mai és menys de ~0,6 h/m² ni de 40 h
+        m2_ = q.get('m2') or sum(m for _, m, _, _ in per_est) or 70
+        minim = max(40.0, 0.6 * m2_)
+        tot_ = h_inc + sum(hores_r.values()) + 10   # +10: quadre (6 h oficial + 4 h ajudant)
+        if tot_ < minim: hores_r['oficial'] = round((hores_r['oficial'] + minim - tot_) * 2) / 2
+    hores_r = {k: round(v * 4) / 4 for k, v in hores_r.items()}
     quadre = {'op': 'quadre', 'tipus': 'elevada' if elevada else 'basica', 'extres': extres, 'muntatge': 'superficie'}
     if q.get('nomes'):   # una estança: circuits nous al quadre que hi ha, no un quadre sencer
         quadre = None
@@ -424,4 +439,4 @@ def installacio(q, lang='ca', cercador=None):
                       {'ca': 'la instal·lació nova', 'es': 'la instalación nueva', 'en': 'the new installation'}[L], expl) + \
             {'ca': ' Els circuits nous van al quadre que ja hi ha (un magnetotèrmic per circuit).', 'es': ' Los circuitos nuevos van al cuadro existente (un magnetotérmico por circuito).',
              'en': ' The new circuits go to the existing board (one breaker per circuit).'}[L]
-    return {'linies': linies, 'hores': {'oficial': hores_mec}, 'explicacio': expl, 'quadre': quadre, 'estances': per_est, 'circuits': circuits}
+    return {'linies': linies, 'hores': hores_r, 'hores_incloses': h_inc, 'explicacio': expl, 'quadre': quadre, 'estances': per_est, 'circuits': circuits}

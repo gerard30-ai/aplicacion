@@ -194,6 +194,17 @@ def interpret(entrada, ex: Execucio):
         if nota:
             ex.log('interpret', 'Busco equivalents més barats a les tarifes')
             return {**entrada, 'accions': [{'op': 'nota', 'text': nota}], 'resposta': '', 'resposta_fixa': nota, 'via': 'regles'}
+    try:   # «cobro 40 € l'hora», «el meu descompte de Saltoki és un 35 %»: és un ajust del negoci (es confirma abans de desar)
+        from .. import negoci as NG
+        tn = NG.torn(ex.usuari_id, ordre, entrada.get('idioma_ui', 'ca'), estat, entrada.get('pressupost_id'))
+        if tn:
+            ex.log('interpret', "Ajust del negoci (preu per hora o descompte)")
+            return {**entrada, 'accions': [{'op': 'nota', 'text': tn}], 'resposta': '', 'resposta_fixa': tn, 'via': 'regles'}
+    except Exception as e_: ex.log('interpret', f'Ajust del negoci: error {e_}')
+    qh = queixa_hores(ordre, estat, entrada.get('idioma_ui', 'ca'))
+    if qh:
+        ex.log('interpret', "Queixa de les hores: no toco el material")
+        return {**entrada, 'accions': qh[0] + [{'op': 'nota', 'text': qh[1]}], 'resposta': '', 'resposta_fixa': qh[1], 'via': 'regles'}
     ultima = ultima_resposta(entrada.get('pressupost_id'))
     resp = resposta_a_pregunta(ordre, ultima, estat)
     if resp:
@@ -786,7 +797,7 @@ def expandeix_installacio(accions, lang, ex, idioma_ui='ca', cfg=None):
             out.append({'op': 'afegir', 'cerca': l['art'], 'quantitat': l['q'], 'partida': nom, 'candidats': [c], 'triat': 0, 'fix': True, 'silenci': True})
         out.append({'op': 'nota', 'text': r['explicacio']})
         if r['quadre'] is None: out.append({'op': 'ma_obra', **{k: v + 0.5 * len(r['circuits']) if k == 'oficial' else v for k, v in r['hores'].items()}, 'silenci': True, 'suma': True})   # circuits nous al quadre existent
-        else: out.append({**r['quadre'], 'hores_extra': r['hores']})
+        else: out.append({**r['quadre'], 'hores_extra': r['hores'], 'hores_incloses': r.get('hores_incloses') or 0})
         ex.log('cercador', f"Recepta REBT instal·lació: {len(r['linies'])} línies + quadre {(r['quadre'] or {}).get('tipus', 'existent')}")
     return out
 
@@ -814,7 +825,12 @@ def expandeix_quadre(accions, lang, ex, idioma_ui='ca', cfg=None):
             fmt = lambda v: f"{v:g}".replace('.', ',') if idioma_ui != 'en' else f"{v:g}"
             nh = {'ca': ("h d'oficial", "h d'ajudant", "Mà d'obra total (estimació)"), 'es': ('h de oficial', 'h de ayudante', 'Mano de obra total (estimación)'),
                   'en': ('h tradesman', 'h assistant', 'Total labour (estimate)')}.get(idioma_ui, ("h d'oficial", "h d'ajudant", "Mà d'obra total (estimació)"))
-            nota = r['curta'] + f" {nh[2]}: " + ' + '.join(f"{fmt(v)} {nh[0] if k == 'oficial' else nh[1]}" for k, v in h.items()) + '.'
+            hi_ = a.get('hores_incloses') or 0
+            tot_h = sum(h.values()) + hi_
+            inc_t = {'ca': f" ({fmt(hi_)} h ja van incloses al preu per metre dels circuits)", 'es': f" ({fmt(hi_)} h ya van incluidas en el precio por metro de los circuitos)",
+                     'en': f" ({fmt(hi_)} h already included in the per-metre circuit price)"}.get(idioma_ui, '') if hi_ else ''
+            tot_t = {'ca': f"en total unes {fmt(round(tot_h))} h de feina", 'es': f"en total unas {fmt(round(tot_h))} h de trabajo", 'en': f"about {fmt(round(tot_h))} h of work in total"}.get(idioma_ui, '')
+            nota = r['curta'] + f" {nh[2]}: {tot_t}" + inc_t + ': ' + ' + '.join(f"{fmt(v)} {nh[0] if k == 'oficial' else nh[1]}" for k, v in h.items()) + {'ca': ' a part.', 'es': ' aparte.', 'en': ' on top.'}.get(idioma_ui, '.')
         if sense_preu:
             nota += {'es': ' Sin precio en tus tarifas (pon la tarifa CHINT en el panel de administración o dime el precio): ',
                      'en': ' No price in your price lists (upload the CHINT price list in the admin panel or tell me the price): '}.get(idioma_ui,
@@ -1321,10 +1337,16 @@ def calcula(entrada, ex: Execucio):
         if a['op'] == 'afegir' and a.get('sense_preu') and a.get('triat') is None:
             a['linia'] = {'art': a.get('cerca', '').strip().upper() + ' (PREU A CONFIRMAR)', 'q': a.get('quantitat') or 1, 'p': 0.0}
         if a['op'] == 'afegir' and a.get('triat') is not None:
+            mp_ = (entrada.get('config') or {}).get('materials_propis') or {}
+            if mp_:   # «Els meus materials»: si entre els candidats n'hi ha un de preferit, mana aquest
+                pf_ = next((i for i, c_ in enumerate(a['candidats'][:8]) if (mp_.get(str(c_.get('ref') or c_.get('codi') or '')) or {}).get('preferit')), None)
+                if pf_ is not None and pf_ != a['triat']: ex.log('cercador', f"Material preferit: {a['candidats'][pf_]['descripcio'][:50]}"); a['triat'] = pf_
             c = a['candidats'][a['triat']]
             es_article = c.get('tipus') != 'partida' and c.get('components') is None
             a['linia'] = {'art': c['descripcio'], 'q': a.get('quantitat') or 1, 'p': M.preu_venda(c['pvp'], entrada.get('config'), c.get('descripcio', '')) if es_article else c['pvp'],
                           'ref': c.get('ref') or c.get('codi'), 'font': c['font'], 'categoria': c.get('categoria')}
+            pp_ = (mp_.get(str(c.get('ref') or c.get('codi') or '')) or {}).get('preu') if mp_ else None
+            if es_article and pp_: a['linia']['p'] = float(pp_)   # preu que l'instal·lador ha posat a «Els meus materials»
             mr = re.search(r'(?i)\b(?:rollo|bobina|rotllo|couronne|caja|caja de|caixa)\b[^0-9]{0,8}(\d+)\s*m\b|\b(\d+)\s*m\s+(?:rollo|bobina)', c['descripcio'])
             if es_article and mr and c.get('pvp') and (a.get('unitat') == 'm' or re.search(r'(?<![\d.,])' + f"{a.get('quantitat') or 1:g}" + r'\s*(?:m|ml|metres?|metros?)\b', entrada.get('ordre', ''), re.I)):   # demanen metres i l'article es ven per rotlle: preu per metre
                 lg = float(mr.group(1) or mr.group(2))
@@ -1631,8 +1653,54 @@ def neteja_veu(ordre):
     return o[:1].lower() + o[1:] if o and o != (ordre or '').strip() else (o or ordre)
 
 
+_ES = re.compile(r"(?i)\b(quiero|quieres|hagas|hazme|haz|ponme|pon|cómo|como|qué|cuánto|cuantos|cuántas|horas|piso|baño|cocina|habitaciones|también|solo|sólo|pero|enchufes?|cuadro|grifo|ducha|cambiar|poner|necesito|tengo|hago|día|presupuesto|y|el cliente|está|muy|para|con)\b")
+_CA = re.compile(r"(?i)\b(vull|vols|fes|fes-me|posa|com|què|quant|hores|pis|bany|cuina|habitacions|també|només|però|endolls?|quadre|aixeta|dutxa|canviar|posar|necessito|tinc|faig|dia|pressupost|i|amb|molt|per|està|els|les)\b")
+def idioma_frase(ordre, ui='ca'):
+    """En quin idioma respondre: el de la frase si és clarament castellà o català; si no, el de la pantalla."""
+    if ui not in ('ca', 'es'): return ui
+    es, ca = len(_ES.findall(ordre or '')), len(_CA.findall(ordre or ''))
+    if es >= 2 and es > ca * 1.5: return 'es'
+    if ca >= 2 and ca > es * 1.5: return 'ca'
+    return ui
+
+def queixa_hores(ordre, estat, lang='ca'):
+    """«¿Cómo quieres que solo sean 10 horas?», «això ho faig en un dia?», «són poques hores»: és una queixa de les hores, no una feina nova.
+    Mai toca el material: explica el càlcul i, si les hores són poques per al que hi ha, les puja a un mínim de sentit comú."""
+    o = ordre or ''
+    if not re.search(r"(?i)\bhor(?:es|as|a)\b|\bh\b d'?oficial|en un d[ií]a\b|en dos d[ií]es|en dos d[ií]as|m[àa] d'obra|mano de obra|massa barat|muy barato|demasiado barato|massa car\b|muy caro|demasiado caro", o): return None
+    baix = re.search(r"(?i)\bnom[ée]s\b|\bs[óo]lo\b|\bpoques\b|\bpocas\b|\bpoc\b|\bpoco\b|c[oó]mo quieres|com vols|com pot ser|c[oó]mo puede|no pot ser|no puede ser|en un d[ií]a|barat|barato|falten hores|faltan horas|me'n falten|me faltan|segur que|seguro que", o)
+    alt = re.search(r"(?i)massa hores|demasiadas horas|moltes hores|muchas horas|\bcar\b|\bcaro\b|sobren|sobran", o)
+    if not (baix or alt): return None
+    if re.search(r"(?i)\b(?:posa|pon|posa-hi|ponle|que siguin|que sean|fes-ho|hazlo)\b[^.]*\d", o) and not baix: return None   # «posa 60 hores»: ho fa el flux normal
+    mo = dict(estat.get('ma_obra') or {})
+    hf = float(mo.get('oficial') or 0); ha = float(mo.get('ajudant') or 0)
+    lin = [l for c in estat.get('capitols') or [] for l in c.get('linies', [])]
+    inc = round(sum((l.get('q') or 0) * (l.get('hores_ofi_u') or 0) for l in lin), 1)
+    tot = hf + ha + inc
+    inst = any('INSTAL' in (c.get('nom') or '').upper() and 'EL' in (c.get('nom') or '').upper() for c in estat.get('capitols') or [])
+    m2 = 0
+    mm = re.search(r'(\d{2,3})\s*m(?:²|2|\b)', ' '.join(str(x) for x in [estat.get('titol') or '', estat.get('obra') or ''] + [n for n in estat.get('notes') or [] if isinstance(n, str)]))
+    if mm: m2 = int(mm.group(1))
+    minim = max(40.0, 0.6 * (m2 or 70)) if inst else round(tot * 1.5 * 2) / 2
+    f = lambda v: f"{v:g}".replace('.', ',')
+    accions = []
+    if baix and tot < minim:
+        nou = round((hf + minim - tot) * 2) / 2
+        accions.append({'op': 'ma_obra', 'oficial': nou})
+        hf, tot = nou, minim
+        txt = {'ca': f"Tens raó, eren poques. Ara hi ha unes {f(round(tot))} h de feina en total", 'es': f"Tienes razón, eran pocas. Ahora hay unas {f(round(tot))} h de trabajo en total"}
+    else:
+        txt = {'ca': f"{'No són tan poques: e' if baix else 'E'}n total hi ha unes {f(round(tot))} h de feina", 'es': f"{'No son tan pocas: e' if baix else 'E'}n total hay unas {f(round(tot))} h de trabajo"}
+    det = {'ca': (f": {f(inc)} h ja van incloses al preu per metre dels circuits i " if inc else ": ") + f"{f(hf)} h d'oficial" + (f" i {f(ha)} h d'ajudant" if ha else '') + " a part.",
+           'es': (f": {f(inc)} h ya van incluidas en el precio por metro de los circuitos y " if inc else ": ") + f"{f(hf)} h de oficial" + (f" y {f(ha)} h de ayudante" if ha else '') + " aparte."}
+    cua = {'ca': " Si ho fas d'una altra manera, digue'm quantes hores hi poso (per exemple: «posa 60 hores d'oficial i 30 d'ajudant»). No he tocat el material.",
+           'es': " Si lo haces de otra manera, dime cuántas horas pongo (por ejemplo: «pon 60 horas de oficial y 30 de ayudante»). No he tocado el material."}
+    l_ = lang if lang in ('ca', 'es') else 'ca'
+    return accions, txt[l_] + det[l_] + cua[l_]
+
 def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config=None, idioma='ca'):
     ordre = neteja_veu(ordre)
+    idioma = idioma_frase(ordre, idioma)   # respon en l'idioma en què li parlen
     p = db.q("SELECT * FROM pressupostos WHERE id=? AND usuari_id=?", (pressupost_id, usuari_id), un=True)
     estat = json.loads(p['dades']); import copy; estat0 = copy.deepcopy(estat)
     ex = Execucio(usuari_id, ordre, pressupost_id, on_event=on_event)
@@ -1687,6 +1755,12 @@ def executa(usuari_id, pressupost_id, ordre, empresa=None, on_event=None, config
         if r2:
             ex.log('revisor', 'Resposta redactada per l\'agent conversador')
             resposta = r2
+        try:   # el client es pregunta una sola vegada: si ja s'ha demanat abans (o ja hi és), es treu la frase
+            if resposta and (((d.get('client') or [None])[0]) or re.search(r"(?i)client|cliente", ultima_resposta(pressupost_id))):
+                fr_ = re.split(r'(?<=[.!?])\s+', resposta)
+                net_ = [x_ for x_ in fr_ if not re.search(r"(?i)\b(?:i |y )?(?:el |del |al )?(?:nom del |nombre del )?client[ea]?\b.*\?|\bfalta (?:el )?(?:nom|nombre)[^.]*client|per a qui|para qui[eé]n", x_)]
+                if net_ and len(net_) < len(fr_): resposta = ' '.join(net_)
+        except Exception: pass
         ex.acaba()
         return {'execucio': ex.id, 'estat': d, 'totals': t, 'avisos': x['avisos'], 'resposta': resposta, 'pdfs': bool(x.get('pdfs'))}
     except Exception as e:
